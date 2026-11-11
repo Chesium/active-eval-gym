@@ -65,6 +65,7 @@ class CartPoleRecoveryConditionSampler(gym.Wrapper):
             raise ValueError("Sampled conditions must share one failure cutoff.")
         self._cdf = _cumulative(probabilities, len(conditions))
         self._sampling = sampling
+        self._live_condition: int | None = None
         self._episode_steps = 0
         self._condition_rng = condition_rng
         self._reset_seed = reset_seed
@@ -85,8 +86,13 @@ class CartPoleRecoveryConditionSampler(gym.Wrapper):
         episode_index = self._next_episode
         reset_seed = self._reset_seed(episode_index)
         draw = float(self._condition_rng.random())
-        cdf = self._cdf if self._sampling is None else self._sampling.cdf
-        index = int(np.searchsorted(cdf, draw, side="right"))
+        if self._sampling is None:
+            index = int(np.searchsorted(self._cdf, draw, side="right"))
+        else:
+            if self._live_condition is not None:
+                self._sampling.release(self._live_condition)
+            index, selection_probability = self._sampling.select(draw)
+            self._live_condition = index
         self._next_episode += 1
         self._episode_steps = 0
 
@@ -105,7 +111,7 @@ class CartPoleRecoveryConditionSampler(gym.Wrapper):
         }
         if self._sampling is not None:
             self._episode |= {
-                "selection_probability": float(self._sampling.probabilities[index]),
+                "selection_probability": selection_probability,
                 "sampling_revision": self._sampling.revision,
             }
         return observation, {
@@ -119,10 +125,13 @@ class CartPoleRecoveryConditionSampler(gym.Wrapper):
         state = self._state()
         observation, reward, terminated, truncated, info = self.env.step(action)
         self._episode_steps += 1
-        if self._sampling is not None and (terminated or truncated):
-            self._sampling.observe_completion(
-                self._episode["condition_index"], self._episode_steps
-            )
+        if self._sampling is not None:
+            self._sampling.observe_transition(self._episode["condition_index"])
+            if terminated or truncated:
+                self._sampling.observe_completion(
+                    self._episode["condition_index"], self._episode_steps
+                )
+                self._live_condition = None
         record = {
             **self._episode,
             "state": state,

@@ -486,6 +486,8 @@ def migrate_parent(
         learning_rate=continuation.learning_rate,
         clip_range=continuation.clip_range,
         n_epochs=continuation.hyperparameters["n_epochs"],
+        # Explicit so a declared value is applied; undeclared means the parent's None.
+        target_kl=continuation.hyperparameters.get("target_kl"),
         seed=seed,
         force_reset=True,
     )
@@ -515,6 +517,8 @@ def resolved_settings(model: PPO, continuation: ContinuationSpec) -> dict[str, A
     for name in DECLARED_MODEL_SETTINGS:
         if getattr(model, name) != continuation.hyperparameters[name]:
             raise RuntimeError(f"Continuation model has an undeclared {name}.")
+    if model.target_kl != continuation.hyperparameters.get("target_kl"):
+        raise RuntimeError("Continuation model has an undeclared target_kl.")
     learning_rates = {model.lr_schedule(1.0), model.lr_schedule(0.0)}
     clip_ranges = {model.clip_range(1.0), model.clip_range(0.0)}
     if learning_rates != {continuation.learning_rate}:

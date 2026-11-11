@@ -1,0 +1,17 @@
+schema_version = 3
+study_id = "cartpole-ppo-boundary-v8-kl"
+# As v7-phased, except that PPO stops an update once KL exceeds 1.5 * target_kl.
+base_config = "cartpole_ppo_boundary_v4_long.toml"
+baseline_study = "../../artifacts/experiments/cartpole-ppo-boundary-v4-long"
+historical_summary = "../../artifacts/experiments/cartpole-ppo-boundary-v4-focus/long-run/summary.json"
+rounds = 10
+transitions_per_round = 25600
+replicate_ids = [0, 1, 2]
+empty_frontier_action = "stop-seed"
+discovery_workers_per_seed = 4
+reference_workers = 12
+transition_controller = "transition-deficit-phased-v1"
+frontier_rule = "current-frontier-v1"
+
+[ppo_overrides]
+target_kl = 0.002

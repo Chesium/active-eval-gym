@@ -21,7 +21,7 @@ PPO_BOUNDARY_SUPPORTS = ("discovery", "reference", "smoke")
 PPO_BOUNDARY_SEED_ROLES = ("discovery", "training", "confirmatory", "pilot", "smoke")
 PPO_BOUNDARY_TIERS = ("smoke", "pilot", "confirmatory")
 # How hard each rollout is optimized may change; the task and batch geometry may not.
-PPO_BOUNDARY_TUNABLE_SETTINGS = ("n_epochs",)
+PPO_BOUNDARY_TUNABLE_SETTINGS = ("n_epochs", "target_kl")
 PPO_BOUNDARY_SNAPSHOT_MODES = ("none", "if-s6-headroom")
 PPO_BOUNDARY_PROBABILITY_BAND_RULE = "ppo-boundary-targets-v1"
 PPO_BOUNDARY_FRONTIER_RULE = "ppo-boundary-targets-v2"

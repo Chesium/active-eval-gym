@@ -45,7 +45,11 @@ from active_eval_gym.ppo_boundary_evaluation import (
     run_jobs,
     write_or_match_json,
 )
-from active_eval_gym.ppo_boundary_targets import construct_arms, frontier_mask
+from active_eval_gym.ppo_boundary_targets import (
+    construct_arms,
+    frontier_mask,
+    retention_frontier_mask,
+)
 from active_eval_gym.ppo_boundary_training import (
     OptimizerStepRecorder,
     TransitionCapture,
@@ -56,7 +60,9 @@ from active_eval_gym.ppo_boundary_training import (
 )
 from active_eval_gym.ppo_transition_sampling import (
     InverseLengthSampler,
+    TransitionDeficitSampler,
     load_calibration,
+    phase_generator,
 )
 from active_eval_gym.serialization import (
     read_transition_shard,
@@ -64,6 +70,19 @@ from active_eval_gym.serialization import (
     write_json_new,
     write_transition_shard,
 )
+
+CURRENT_FRONTIER = "current-frontier-v1"
+RETENTION_FRONTIER = "retention-frontier-v1"
+INVERSE_LENGTH_CONTROLLER = "inverse-episode-length-v1"
+DEFICIT_CONTROLLER = "transition-deficit-v1"
+PHASED_DEFICIT_CONTROLLER = "transition-deficit-phased-v1"
+# The only PPO setting an adaptive study may change from its base configuration.
+PPO_OVERRIDES = {"target_kl"}
+TRANSITION_CONTROLLERS = {
+    INVERSE_LENGTH_CONTROLLER,
+    DEFICIT_CONTROLLER,
+    PHASED_DEFICIT_CONTROLLER,
+}
 
 
 @dataclass(frozen=True)
@@ -78,6 +97,9 @@ class AdaptiveStudySpec:
     empty_frontier_action: str
     discovery_workers_per_seed: int
     reference_workers: int
+    transition_controller: str
+    frontier_rule: str
+    ppo_overrides: dict
 
     @property
     def total_transitions(self) -> int:
@@ -86,7 +108,14 @@ class AdaptiveStudySpec:
 
 def load_adaptive_study(path: Path) -> tuple[AdaptiveStudySpec, PPOBoundaryStudySpec]:
     data = tomllib.loads(path.read_text())
-    if data.pop("schema_version", None) != 1:
+    schema = data.pop("schema_version", None)
+    if schema == 1:
+        # v5 predates these choices; its behavior is exactly these two values.
+        data["transition_controller"] = INVERSE_LENGTH_CONTROLLER
+        data["frontier_rule"] = CURRENT_FRONTIER
+    if schema in (1, 2):
+        data["ppo_overrides"] = {}
+    elif schema != 3:
         raise ValueError("Unsupported adaptive study schema.")
     expected = set(AdaptiveStudySpec.__dataclass_fields__)
     if set(data) != expected:
@@ -98,6 +127,20 @@ def load_adaptive_study(path: Path) -> tuple[AdaptiveStudySpec, PPOBoundaryStudy
     data["replicate_ids"] = tuple(data["replicate_ids"])
     settings = AdaptiveStudySpec(**data)
     base = load_ppo_boundary_study(settings.base_config)
+    if set(settings.ppo_overrides) - PPO_OVERRIDES:
+        raise ValueError(f"PPO overrides may only set {sorted(PPO_OVERRIDES)}.")
+    if settings.ppo_overrides:
+        target_kl = settings.ppo_overrides["target_kl"]
+        if type(target_kl) is not float or not target_kl > 0:
+            raise ValueError("target_kl must be a positive float.")
+        continuation = replace(
+            base.continuation,
+            hyperparameters={
+                **base.continuation.hyperparameters,
+                **settings.ppo_overrides,
+            },
+        )
+        base = replace(base, continuation=continuation)
     if not settings.study_id or Path(settings.study_id).name != settings.study_id:
         raise ValueError("Adaptive study_id must be a simple directory name.")
     if not 1 <= settings.rounds < 100:
@@ -114,6 +157,10 @@ def load_adaptive_study(path: Path) -> tuple[AdaptiveStudySpec, PPOBoundaryStudy
         raise ValueError(
             "Rounds must align with scheduled duration-controller refreshes."
         )
+    if settings.transition_controller not in TRANSITION_CONTROLLERS:
+        raise ValueError("Unknown adaptive transition controller.")
+    if settings.frontier_rule not in {CURRENT_FRONTIER, RETENTION_FRONTIER}:
+        raise ValueError("Unknown adaptive frontier rule.")
     if settings.empty_frontier_action != "stop-seed":
         raise ValueError("This study declares stop-seed for an empty frontier.")
     if (
@@ -283,7 +330,7 @@ def collect_and_analyze(
     return read(summary_path), summary_path
 
 
-def select_frontier(base, discovery):
+def select_frontier(base, discovery, *, rule=CURRENT_FRONTIER, reference=None):
     expected = tuple(c.condition_id for c in support_conditions(base, "discovery"))
     if (
         discovery["support"] != "discovery"
@@ -302,23 +349,35 @@ def select_frontier(base, discovery):
     )
     accepted = counts / episodes >= base.acceptance.primary_tau
     mask = frontier_mask(accepted, shape)
-    arm = construct_arms(
+    shares = construct_arms(
         counts, episodes, base.acceptance.primary_tau, base.curriculum, grid_shape=shape
-    )["acceptance_boundary"]
+    )["acceptance_boundary"].probabilities
+    retention = {}
+    if rule == RETENTION_FRONTIER:
+        reference = np.asarray(reference, dtype=bool)
+        mask = retention_frontier_mask(accepted, reference, shape)
+        retention = {
+            "reference_accepted_mask": reference,
+            "regressed_mask": reference & ~accepted,
+        }
+        if mask.any():
+            mixture = base.curriculum.mixture_lambda
+            shares = (1.0 - mixture) / mask.size + mixture * mask / mask.sum()
+    elif rule != CURRENT_FRONTIER:
+        raise ValueError(f"Unknown frontier rule {rule!r}.")
     reason = None
-    if not mask.any():
-        reason = (
-            "no-accepted-conditions"
-            if not accepted.any()
-            else "all-conditions-accepted"
-        )
+    if not accepted.any():
+        reason = "no-accepted-conditions"
+    elif not mask.any():
+        reason = "all-conditions-accepted"
     return {
         "condition_ids": expected,
         "recovery_counts": counts,
         "accepted_mask": accepted,
         "frontier_mask": mask,
-        "target_transition_shares": arm.probabilities,
+        "target_transition_shares": shares,
         "stop_reason": reason,
+        **retention,
     }
 
 
@@ -498,14 +557,31 @@ def support_conditions_ids(base):
     return [c.condition_id for c in support_conditions(base, "discovery")]
 
 
+def make_sampler(settings, base, replicate, target_shares, initial_lengths):
+    controller = settings.transition_controller
+    if controller == INVERSE_LENGTH_CONTROLLER:
+        return InverseLengthSampler(target_shares, initial_lengths, base.sampling)
+    rng = None
+    if controller == PHASED_DEFICIT_CONTROLLER:
+        rng = phase_generator(base.seeds.master_seed, replicate)
+    return TransitionDeficitSampler(
+        target_shares, initial_lengths, base.sampling, phase_rng=rng
+    )
+
+
 def sampler_state(sampling):
-    return {
+    state = {
         "target_transition_shares": sampling.target_shares,
         "current_reset_probabilities": sampling.probabilities,
         "current_length_estimates": sampling.length_estimates,
         "completed_episodes": sampling.completed_episodes,
         "revision": sampling.revision,
     }
+    if isinstance(sampling, TransitionDeficitSampler):
+        state |= {"transition_credit": sampling.credit, "live_episodes": sampling.live}
+        if sampling.phase.any():
+            state["selection_phase"] = sampling.phase
+    return state
 
 
 def train_adaptive_seed(config_path: str, study_path: str, replicate: int) -> dict:
@@ -516,12 +592,22 @@ def train_adaptive_seed(config_path: str, study_path: str, replicate: int) -> di
         raise ValueError("Source changed after adaptive launch.")
     torch.set_num_threads(base.continuation.torch_threads)
     initial = read(study / "initial-discovery/summary.json")
-    target = select_frontier(base, initial)
+    # Parent acceptance is fixed before training and shared by all seeds.
+    reference = select_frontier(base, initial)["accepted_mask"]
+
+    def choose_target(summary):
+        return select_frontier(
+            base, summary, rule=settings.frontier_rule, reference=reference
+        )
+
+    target = choose_target(initial)
     calibration = read(Path(protocol["initial_calibration"]["summary_path"]))
-    sampling = InverseLengthSampler(
+    sampling = make_sampler(
+        settings,
+        base,
+        replicate,
         target["target_transition_shares"],
         np.array(calibration["initial_mean_lengths"]),
-        base.sampling,
     )
     parent_dir = Path(protocol["parent_artifact_dir"])
     _, parent = load_policy_artifact(parent_dir, require_frozen=True)
@@ -630,7 +716,7 @@ def train_adaptive_seed(config_path: str, study_path: str, replicate: int) -> di
                 assert_rng_unchanged(before_rng)
                 if state_sha256(model.policy.state_dict()) != before_weights:
                     raise RuntimeError("Discovery evaluation changed training weights.")
-                target = select_frontier(base, discovery)
+                target = choose_target(discovery)
         recorder.close()
         if records and (
             recorder.first_learning_rate != base.continuation.learning_rate

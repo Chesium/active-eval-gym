@@ -51,6 +51,26 @@ def build_lqr_artifact(config_path: Path, output_dir: Path) -> PolicyArtifactMet
     return metadata
 
 
+def write_fixed_gain_artifact(
+    design: PolicyDesignSpec,
+    output_dir: Path,
+    gain: np.ndarray,
+    summary: dict[str, Any],
+) -> PolicyArtifactMetadata:
+    """Record one fixed state-feedback gain, loaded as a quantized law."""
+
+    _prepare_new_directory(output_dir)
+    model_path = output_dir / "model.json"
+    _write_json_new(model_path, {"k": np.asarray(gain, dtype=np.float64).tolist()})
+    metadata = _artifact_metadata(design, model_path, "active-eval-lqr-json-v1")
+    _write_json_new(output_dir / MANIFEST_FILENAME, metadata)
+    _write_json_new(
+        output_dir / TRAINING_SUMMARY_FILENAME,
+        {"schema_version": 1, "policy_id": design.policy_id, **summary},
+    )
+    return metadata
+
+
 def train_learned_artifact(
     config_path: Path, output_dir: Path
 ) -> PolicyArtifactMetadata:

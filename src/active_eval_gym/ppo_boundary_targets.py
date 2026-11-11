@@ -69,6 +69,19 @@ def frontier_mask(accepted: np.ndarray, grid_shape: tuple[int, int]) -> np.ndarr
     return (neighbour & ~grid).ravel()
 
 
+def retention_frontier_mask(
+    accepted: np.ndarray, reference: np.ndarray, grid_shape: tuple[int, int]
+) -> np.ndarray:
+    """Mark the current frontier, regressed reference cells, and the outer rim.
+
+    Equals `dilate(reference | accepted) & ~accepted`. Subtracting only the current
+    set keeps a forgotten reference cell in the target; treating it as accepted
+    would hide exactly the cells that need relearning.
+    """
+
+    return frontier_mask(accepted | reference, grid_shape) | (reference & ~accepted)
+
+
 def construct_arms(
     counts: np.ndarray,
     episodes: int,

@@ -1,0 +1,16 @@
+schema_version = 2
+study_id = "cartpole-ppo-boundary-v6-deficit"
+# One cell of the retention x tracker factorial; v5 is the fourth, existing cell.
+# Identical to v5 except the two declared factors and worker counts, which do not
+# change results; three arms share this machine.
+base_config = "cartpole_ppo_boundary_v4_long.toml"
+baseline_study = "../../artifacts/experiments/cartpole-ppo-boundary-v4-long"
+historical_summary = "../../artifacts/experiments/cartpole-ppo-boundary-v4-focus/long-run/summary.json"
+rounds = 10
+transitions_per_round = 25600
+replicate_ids = [0, 1, 2]
+empty_frontier_action = "stop-seed"
+discovery_workers_per_seed = 3
+reference_workers = 7
+transition_controller = "transition-deficit-v1"
+frontier_rule = "current-frontier-v1"

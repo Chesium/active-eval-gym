@@ -1,0 +1,6 @@
+schema_version = 1
+study_id = "cartpole-ppo-boundary-v7-phased-replay"
+# Replays the source study's training exactly, adding per-update recording only.
+source_config = "cartpole_ppo_boundary_v7_phased.toml"
+source_study = "../../artifacts/experiments/cartpole-ppo-boundary-v7-phased"
+replicate_ids = [0, 1, 2]

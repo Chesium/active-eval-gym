@@ -10,6 +10,9 @@ from active_eval_gym.config import TransitionSamplingSpec
 
 CALIBRATION_DIRECTORY = "sampling-calibration"
 CALIBRATION_SUMMARY = "summary.json"
+DEFICIT_TIE_TOLERANCE = 1e-9
+MAX_EPISODE_STEPS = 500
+PHASE_STREAM_TAG = 20
 
 
 class InverseLengthSampler:
@@ -44,6 +47,18 @@ class InverseLengthSampler:
         self.completed_episodes = np.zeros(len(target), dtype=np.int64)
         self.revision = 0
         self._set_probabilities()
+
+    def select(self, draw: float) -> tuple[int, float]:
+        """Map one uniform draw to a condition and its selection probability."""
+
+        index = int(np.searchsorted(self.cdf, draw, side="right"))
+        return index, float(self.probabilities[index])
+
+    def observe_transition(self, condition_index: int) -> None:
+        """Open-loop law: realized transitions do not change selection."""
+
+    def release(self, condition_index: int) -> None:
+        """Open-loop law: an abandoned episode holds nothing."""
 
     def observe_completion(self, condition_index: int, length: int) -> None:
         if not 1 <= length <= 500:
@@ -82,6 +97,88 @@ class InverseLengthSampler:
         self.probabilities = weights / weights.sum()
         self.cdf = np.cumsum(self.probabilities)
         self.cdf[self.cdf >= self.cdf[-1]] = 1.0
+
+
+class TransitionDeficitSampler(InverseLengthSampler):
+    """Closed-loop transition shares, with no model of episode length.
+
+    Each cell earns its target share of every transition and pays one for each
+    transition it receives. A reset goes to the cell holding the most credit, so
+    errors in any episode-length belief cannot accumulate. Credit is signed and
+    survives target changes: zeroing it would forgive long-episode overshoot and
+    bias exposure toward long episodes.
+
+    At most one live episode runs per cell, because workers resetting together
+    would otherwise pile onto one cell before any transition is counted. Length
+    estimates are still updated, as a diagnostic only.
+
+    With credit alone, every cell is visited once early and repays at the same
+    time, so long episodes return in synchronized bursts. `phase_rng` adds a phase
+    used only to rank cells: drawn over one maximum episode at the start, then
+    redrawn over each finished episode's realized length, so short episodes barely
+    move it. The ledger stays exact and error stays bounded, because a phase is
+    replaced and never accumulated. No length model is involved.
+    """
+
+    def __init__(
+        self,
+        target_shares: np.ndarray,
+        initial_lengths: np.ndarray,
+        settings: TransitionSamplingSpec,
+        *,
+        phase_rng: np.random.Generator | None = None,
+    ) -> None:
+        super().__init__(target_shares, initial_lengths, settings)
+        size = len(self.target_shares)
+        self.credit = np.zeros(size, dtype=np.float64)
+        self.live = np.zeros(size, dtype=np.int64)
+        self._phase_rng = phase_rng
+        self.phase = (
+            np.zeros(size)
+            if phase_rng is None
+            else -MAX_EPISODE_STEPS * phase_rng.random(size)
+        )
+
+    def select(self, draw: float) -> tuple[int, float]:
+        """Choose the richest idle cell; the draw only breaks exact ties."""
+
+        reachable = self.target_shares > 0
+        eligible = reachable & (self.live == 0)
+        if not eligible.any():
+            eligible = reachable
+        score = self.credit + self.phase
+        best = score[eligible].max()
+        tied = np.flatnonzero(eligible & (score >= best - DEFICIT_TIE_TOLERANCE))
+        index = int(tied[min(int(draw * len(tied)), len(tied) - 1)])
+        self.live[index] += 1
+        return index, 1.0 / len(tied)
+
+    def observe_transition(self, condition_index: int) -> None:
+        self.credit += self.target_shares
+        self.credit[condition_index] -= 1.0
+
+    def release(self, condition_index: int) -> None:
+        if self.live[condition_index] < 1:
+            raise RuntimeError("Released a cell with no live episode.")
+        self.live[condition_index] -= 1
+
+    def observe_completion(self, condition_index: int, length: int) -> None:
+        super().observe_completion(condition_index, length)
+        self.release(condition_index)
+        if self._phase_rng is not None:
+            self.phase[condition_index] = (self._phase_rng.random() - 0.5) * length
+
+    def _set_probabilities(self) -> None:
+        # Selection never reads these; the record shows the target, not a law.
+        self.probabilities = self.target_shares.copy()
+        self.cdf = np.cumsum(self.probabilities)
+
+
+def phase_generator(master_seed: int, replicate_id: int) -> np.random.Generator:
+    """Return a dedicated phase stream, apart from every training stream."""
+
+    stream = np.random.SeedSequence([master_seed, PHASE_STREAM_TAG, replicate_id])
+    return np.random.default_rng(stream)
 
 
 def calibrate_lengths(
