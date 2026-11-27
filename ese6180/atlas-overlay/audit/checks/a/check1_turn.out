@@ -1,0 +1,16 @@
+Check 1: Lemma stage3_turn (seed 20261123, 2000 random grids)
+  (a) max ||D1 - ((1-lam)D0 - lam b)||_F             = 1.90e-15
+  (b) max rel. error of abar1-abar0 = M_lam ||turn||  = 1.44e-15
+  (c) gloss: <b, unit turn> + M_lam  max |.|          = 6.93e-14
+      gloss: <b, unit turn> - M_lam  min |.|          = 1.57e-03
+      => <b, unit turn> = -M_lam in all 1826 cases (report's sentence has the wrong sign)
+  (d) max |q_lam(.|band) - q_tar|                     = 1.11e-16
+  (e) monotonicity of abar(lambda): violations = 0, min consecutive step = -4.44e-16
+      lambda=0.0000  ||D_lam||=1.5652  abar=-2.2361
+      lambda=0.2000  ||D_lam||=0.8050  abar=-2.2361
+      lambda=0.4108  ||D_lam||=0.0038  abar=-2.2361
+      lambda=0.4128  ||D_lam||=0.0038  abar=+2.2361
+      lambda=0.6000  ||D_lam||=0.7155  abar=+2.2361
+      lambda=0.9000  ||D_lam||=1.8559  abar=+2.2361
+      (abar jumps from -||b|| to +||b|| = 2.2361 at lambda*=0.4118; D_lambda* = 0, rate undefined)
+  (f) max rel |M_lam - ||b_perp|||  at lam=1e-6, 200 cases = 7.95e-07

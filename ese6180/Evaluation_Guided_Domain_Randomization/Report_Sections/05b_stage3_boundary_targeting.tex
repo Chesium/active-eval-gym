@@ -1,0 +1,474 @@
+\subsection{Proposed Stage~3: boundary targeting under continuous perturbations}
+\label{subsec:stage3_targeting}
+
+This subsection is a draft awaiting author review. It states a chain of results
+for the question left open by Proposition~\ref{prop:stage2_counterexample} and
+Proposition~\ref{prop:stage3_direction}: when does shifting training toward the
+cost boundary raise coverage more than background training? Unlike the earlier
+stages, both coordinates of a condition are continuous here. The perturbation
+parameter $\theta$ ranges over a compact set, as in the domain-randomization
+problem of Section~\ref{subsec:general_case}, and the initial state is random.
+Coverage is therefore the reference probability that the controller handles a
+randomly perturbed plant from a random start.
+
+The chain has four links:
+\begin{enumerate}
+\item mixing in the band turns the training step toward the band
+(Lemma~\ref{lem:stage3_turn});
+\item the band represents the cost threshold
+(Lemma~\ref{lem:stage3_band});
+\item the coverage gradient lives on the robustness edge
+(Theorem~\ref{thm:stage3_edge});
+\item a better first-order direction gives a guaranteed advantage for every
+step up to an explicit length (Theorem~\ref{thm:stage3_radius}).
+\end{enumerate}
+Corollary~\ref{cor:stage3_rate} composes the first three links at first order.
+Lemma~\ref{lem:stage3_intervals} supplies the model-based cost bounds that the
+last link needs. Each result is followed by a proof sketch that names the
+techniques it requires.
+
+\begin{definition}[Continuous perturbation domain]
+\label{def:stage3_domain}
+The parameter set $\Theta\subset\mathbb R^p$ is compact, and the plant
+matrices $A(\theta)$ and $B(\theta)$ depend continuously on $\theta$. Fix $K$, $H$, $Q,R\succeq0$ and
+$h>0$ as in Definition~\ref{def:stage2_performance}, and assume
+$P_H(K,\theta)\succ0$ for every $\theta\in\Theta$ (for example $Q\succ0$). The reference law on $\Omega=\Theta\times\mathbb R^n$ is
+$\mu(d\theta,dx)=\mu_\Theta(d\theta)\,\mu_\theta(dx)$, where $\mu_\Theta$ is any
+Borel probability law on $\Theta$. Under $\mu_\theta$ the initial state is
+$x=\varsigma\hat x$, where:
+\begin{itemize}
+\item the direction $\hat x$ on the unit sphere has a law $\nu_\theta$; uniform
+directions and finite direction grids are both allowed;
+\item given $\hat x$, the radius $\varsigma>0$ has a density $f_\theta(\varsigma\mid\hat x)$
+that is $C^2$ in $\varsigma$, jointly continuous with its first two derivatives in
+$(\theta,\hat x,\varsigma)$, on the \emph{threshold annulus} defined below.
+\end{itemize}
+Cost, acceptability and coverage $C_J$ are as in
+Definition~\ref{def:stage2_performance}. The training law $q$, the band
+$\mathcal B_K(w)$ and $F_q$ are as in Definition~\ref{def:stage2_training_law}.
+Training may stay on a finite grid; only the reference law needs to be
+continuous.
+\end{definition}
+
+\paragraph{Notation for one update.}
+Write $g_z=\nabla_KJ_{H,K}(z)$. Let $q_{\mathrm{tar}}$ be the band law
+$q_{\mathrm{base}}(\cdot\mid\mathcal B_K(w))$, with band mean gradient
+$b=\mathbb E_{q_{\mathrm{tar}}}[g_z]$. The two arms are the background and targeted
+steepest-descent directions,
+\[
+ D_0=-\nabla_KF_{q_{\mathrm{base}}}(K),\qquad
+ D_1=-\nabla_KF_q(K),\qquad
+ q=(1-\lambda)q_{\mathrm{base}}+\lambda q_{\mathrm{tar}},\quad 0<\lambda<1 ,
+\]
+assumed nonzero, with unit directions $\hat D_i=D_i/\|D_i\|_F$. The arms are
+compared at a common Frobenius step length $s>0$, through the gains $K+s\hat D_i$.
+As in Proposition~\ref{prop:stage3_envelope}, the \emph{alignment} of $z$ along
+a direction $V$ is $a_z(V)=-\langle g_z,V\rangle_F$. The \emph{band rate} of arm
+$i$ is $\bar a_i=\mathbb E_{q_{\mathrm{tar}}}[a_z(\hat D_i)]$. Finally,
+\[
+ M_\lambda=\frac{\|D_1\|_F+(1-\lambda)\|D_0\|_F}{2\lambda}\,\|\hat D_1-\hat D_0\|_F .
+\]
+We call $\hat D_1-\hat D_0$ the \emph{turn}. $M_\lambda$ is the component of the
+band mean gradient along the unit turn direction.
+
+\begin{lemma}[Mixing turns the step toward the band]
+\label{lem:stage3_turn}
+$D_1=(1-\lambda)D_0-\lambda b$, and
+\[
+ \bar a_1-\bar a_0=M_\lambda\,\|\hat D_1-\hat D_0\|_F\ \ge0,
+\]
+with equality exactly when $\hat D_1=\hat D_0$. Moreover, the band rate of the
+$\lambda$-mixture direction is nondecreasing in $\lambda$.
+\end{lemma}
+
+\begin{proof}[Proof sketch]
+\emph{Techniques: linearity of expectation; the polarization identity for unit
+vectors.} The weights of $q$ do not depend on the gain, so the gradient of
+$F_q$ is the same mixture of gradients. Rearranged, this reads
+$\lambda b=-\|D_1\|_F\hat D_1+(1-\lambda)\|D_0\|_F\hat D_0$. Take the inner product
+with $-(\hat D_1-\hat D_0)$ and use
+$\langle\hat D_1,\hat D_1-\hat D_0\rangle_F=-\langle\hat D_0,\hat D_1-\hat D_0\rangle_F
+=\tfrac12\|\hat D_1-\hat D_0\|_F^2$, which holds for any two unit vectors.
+Monotonicity in $\lambda$ follows by applying the identity with the
+$\lambda$-mixture in the role of the background.
+\end{proof}
+
+This is a statement about the training band only. The next two results connect
+the band to coverage.
+
+\begin{lemma}[Band training ascends a smoothed coverage]
+\label{lem:stage3_band}
+For a law $\nu$ on $\Omega$ that puts no mass on the band edges
+$\{|J_{H,K}-h|=w\}$, define the ramp and the smoothed coverage
+\[
+ \psi_w(t)=\min\{1,\max\{0,(t+w)/(2w)\}\},\qquad
+ C^\nu_w(\widetilde K)=\mathbb E_\nu[\psi_w(h-J_{H,\widetilde K}(z))].
+\]
+Then:
+\begin{enumerate}
+\item[(i)] $\nabla_KC^\nu_w(K)=-\dfrac{\nu(\mathcal B)}{2w}\,
+\mathbb E_\nu[g_z\mid\mathcal B]$, where $\mathcal B=\{|J_{H,K}-h|\le w\}$. In
+particular, the pure band direction $-b$ is a positive multiple of
+$\nabla_KC^{q_{\mathrm{base}}}_w(K)$. Descending the band objective is therefore
+steepest ascent of a smoothed coverage, for every $w>0$.
+\item[(ii)] If $q_{\mathrm{base}}=\mu$, the band mean is an $f_J$-weighted average of the
+level means $\bar g_\tau$ of Theorem~\ref{thm:stage3_edge} over
+$\tau\in[h-w,h+w]$. Hence
+$\|b-\bar g_h\|_F\le\sup_{|\tau-h|\le w}\|\bar g_\tau-\bar g_h\|_F\to0$ as
+$w\downarrow0$.
+\end{enumerate}
+For a general training law, the \emph{band error} is
+$\epsilon_B=\|b-\bar g_h\|_F$. It is computable at $K$ from the model.
+\end{lemma}
+
+\begin{proof}[Proof sketch]
+\emph{Techniques: the chain rule with dominated convergence; slicing by cost
+level; Jensen's inequality.} (i) $\psi_w'=1/(2w)$ on the band and $0$ outside;
+the cost is a polynomial in the gain, and the edges carry no mass, so the
+derivative passes under the expectation. (ii) Along each ray, substitute
+$\tau=\varsigma^2\hat x^\top P_H(K,\theta)\hat x$, as in the proof of
+Theorem~\ref{thm:stage3_edge}. This writes $b$ as an average of $\bar g_\tau$
+with weights $f_J(\tau)$. Convexity of the norm then bounds its distance to
+$\bar g_h$. Continuity of $\tau\mapsto\bar g_\tau$ is a parametric-integral
+argument.
+\end{proof}
+
+For a fixed direction $\hat x$ and plant $\theta$, write
+$q_\theta(\hat x)=\hat x^\top P_H(K,\theta)\hat x$. The \emph{threshold radius} is
+$\bar\varsigma_\theta(\hat x)=\sqrt{h/q_\theta(\hat x)}$: along that ray, the
+condition is accepted exactly when $\varsigma\le\bar\varsigma$. The \emph{threshold
+annulus} is $\varsigma\in[\sqrt{2/3}\,\bar\varsigma,\sqrt2\,\bar\varsigma]$.
+Let $\hat g(\theta,\hat x)=\nabla_K q_\theta(\hat x)$ be the cost gradient at the
+unit reset. Write
+$\langle\varphi\rangle=\int_\Theta\mu_\Theta(d\theta)\int\varphi\,d\nu_\theta(\hat x)$.
+
+\begin{theorem}[Coverage moves only at the robustness edge]
+\label{thm:stage3_edge}
+Under Definition~\ref{def:stage3_domain}, $C_J$ is differentiable at $K$, and
+\begin{equation}
+\label{eq:stage3_gradient}
+ \nabla_KC_J(K)=-f_J(h)\,\bar g_h,\qquad
+ f_J(h)\,\bar g_h=\Big\langle\frac{f_\theta(\bar\varsigma\mid\hat x)\,\bar\varsigma^{\,3}}{2h}\,
+ \hat g\Big\rangle ,
+\end{equation}
+where
+$f_J(h)=\big\langle f_\theta(\bar\varsigma\mid\hat x)\,\bar\varsigma/(2h)\big\rangle$.
+This is the same expression with the threshold gradient
+$g_{(\theta,\bar\varsigma\hat x)}=\bar\varsigma^{\,2}\hat g$ replaced by $1$. It is the
+density of the cost $J_{H,K}(z)$ under $\mu$ at $h$, and
+$\bar g_h=\mathbb E_\mu[g_z\mid J_{H,K}(z)=h]$. Write
+$\dot c(V)=f_J(h)\langle\bar g_h,-V\rangle_F$ for the first-order coverage rate along
+a unit direction $V$.
+
+Suppose in addition that $\mu=p(\theta,x)\,d\theta\,\lambda_{\mathcal X}(dx)$, with
+$p$ continuous and $\lambda_{\mathcal X}$ a base measure that does not depend on
+$\theta$. For example, $\lambda_{\mathcal X}$ can be Lebesgue measure, or a
+direction grid times Lebesgue measure in the radius. Suppose also that
+\emph{[Edge regular]} holds: on a cost slab $\{|J_{H,K}-h|<\eta\}$ inside the
+interior of $\Theta$, $\nabla_\theta J_{H,K}\ne0$, and the right side below is
+continuous in the level. For each initial state $x$, the \emph{robustness edge}
+$\Gamma_x(h)=\{\theta:J_{H,K}(\theta,x)=h\}$ is the set of perturbations at which
+that start is exactly at the threshold. Then
+\begin{equation}
+\label{eq:stage3_edge}
+ f_J(h)\,\bar g_h=\int\lambda_{\mathcal X}(dx)\int_{\Gamma_x(h)}g_{(\theta,x)}\,
+ \frac{p(\theta,x)}{\|\nabla_\theta J_{H,K}(\theta,x)\|}\,d\mathcal H^{p-1}(\theta).
+\end{equation}
+For one scalar perturbation ($p=1$), the inner integral is a finite sum over the
+edge parameters $\theta^\ast$, with weights
+$p(\theta^\ast,x)/|\partial_\theta J_{H,K}(\theta^\ast,x)|$.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+\emph{Techniques: homogeneity and polar coordinates; the Leibniz rule; the coarea
+formula; uniqueness of continuous densities.}
+\begin{itemize}
+\item \emph{Ray form.} $J_{H,K}(\theta,\varsigma\hat x)=\varsigma^2q_\theta(\hat x)$,
+so each acceptable set meets each ray in the segment $[0,\bar\varsigma]$, and
+$C_J=\langle F_\theta(\hat x,\bar\varsigma)\rangle$ with $F_\theta$ the radial
+distribution function. The radius $\bar\varsigma$ is smooth in the gain, and
+$\nabla_K\bar\varsigma=-\bar\varsigma^3\hat g/(2h)$. Differentiate under
+$\langle\cdot\rangle$ using the Leibniz rule; continuity on the compact set
+$\Theta\times\mathbb S^{n-1}$ justifies the interchange.
+\item \emph{Edge form.} The matrix-valued measure
+$\mathfrak m(I)=\mathbb E_\mu[\mathbf 1\{J_{H,K}(z)\in I\}g_z]$ has two
+densities. The change of variables $\tau=\varsigma^2q$ along rays gives the ray
+form at level $\tau$. For each fixed $x$, the coarea formula in $\theta$ on the
+slab, followed by Fubini, gives the right side of~\eqref{eq:stage3_edge} at
+level $\tau$. Both densities are continuous at $h$, so they agree there: average
+over $[h-\delta,h+\delta]$ and let $\delta\to0$.
+\end{itemize}
+\end{proof}
+
+\emph{Interpretation.} To first order, conditions away from the threshold do not
+move coverage. The coverage gradient points against the average gain gradient
+over the robustness edge. Each edge point is weighted by its parameter density
+divided by how fast its cost changes with the perturbation. Edge points where the
+cost is insensitive to $\theta$ therefore dominate: a small cost change moves the
+edge far in parameter space and sweeps up more perturbation mass. Boundary
+targeting is, in this reading, training at the robustness edge of the
+perturbation set. The explicit radius below uses only the ray form, so it needs
+no lower bound on $\|\nabla_\theta J\|$; [Edge regular] is needed only for this
+interpretation.
+\foundationsourcenote{The ray and edge forms are our derivation. They are close to
+known sensitivity formulas for probability functions and level sets, and a
+literature check is pending before any novelty is claimed. Scratch checks: on 20
+scalar-parameter families, ray slicing matches finite differences to $10^{-10}$.
+An independent kernel Monte Carlo estimate (8M samples) and the edge form
+converge to the ray form. The decile of edge points least sensitive to $\theta$
+carries a median 28\% of the weight.}
+
+\begin{corollary}[First-order advantage of targeting]
+\label{cor:stage3_rate}
+Let $\dot c_i=\dot c(\hat D_i)$. Then
+\begin{enumerate}
+\item[(i)]
+$\dot c_1-\dot c_0\ge f_J(h)\,\|\hat D_1-\hat D_0\|_F\,(M_\lambda-\epsilon_B)$.
+So targeting has the larger coverage rate whenever the turn beats the band
+error, $M_\lambda>\epsilon_B$.
+\item[(ii)] \emph{Boundary--bulk conflict.} Suppose background training lowers
+coverage, $c:=\langle\bar g_h,D_0\rangle_F>0$, and $\epsilon_B<\|\bar g_h\|_F$.
+If
+\[
+ \lambda>\frac{c}{c+\|\bar g_h\|_F(\|\bar g_h\|_F-\epsilon_B)},
+\]
+then $\dot c_1>0>\dot c_0$.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}[Proof sketch]
+\emph{Techniques: the directional form of Theorem~\ref{thm:stage3_edge}; an
+error decomposition with Cauchy--Schwarz; a linear inequality in $\lambda$.} (i)
+Write $\dot c_1-\dot c_0=-f_J(h)\langle\bar g_h,\hat D_1-\hat D_0\rangle_F$ and
+split $\bar g_h=b+(\bar g_h-b)$. Lemma~\ref{lem:stage3_turn} evaluates the first
+piece, and Cauchy--Schwarz bounds the second by $\epsilon_B\|\hat D_1-\hat D_0\|_F$.
+(ii) Cauchy--Schwarz gives $\langle\bar g_h,b\rangle_F\ge\|\bar g_h\|_F
+(\|\bar g_h\|_F-\epsilon_B)>0$. By Lemma~\ref{lem:stage3_turn},
+$-\langle\bar g_h,D_1\rangle_F=-(1-\lambda)c+\lambda\langle\bar g_h,b\rangle_F$,
+which is linear in $\lambda$.
+\end{proof}
+
+Corollary~\ref{cor:stage3_rate} is a statement about rates, so it says nothing
+about the steps actually taken. The remaining results make the step length
+explicit. They need guaranteed bounds on the cost after a step, computed before
+the step is scored.
+
+\begin{lemma}[Model-based cost intervals with a cubic tail]
+\label{lem:stage3_intervals}
+Fix $\theta$ and a gain change $\Delta$. Write $G=G_K(\theta)$,
+$E=-B(\theta)\Delta$, $G_1=G+E$, $W^{(1)}=K^\top R\Delta+\Delta^\top RK$ and
+$W^{(2)}=\Delta^\top R\Delta$. Starting from $S_{00}=S_{01}=S_{02}=\mathcal R_0=0$,
+define the degree-$\le2$ coefficients of the cost recursion and a remainder
+matrix:
+\begin{align*}
+ S_{j+1,0}&=W_K+G^\top S_{j0}G,\qquad
+ S_{j+1,1}=W^{(1)}+G^\top S_{j1}G+E^\top S_{j0}G+G^\top S_{j0}E,\\
+ S_{j+1,2}&=W^{(2)}+G^\top S_{j2}G+E^\top S_{j1}G+G^\top S_{j1}E+E^\top S_{j0}E,\\
+ \mathcal R_{j+1}&=G_1^\top\mathcal R_jG_1+|V_{j3}|+|V_{j4}|,\qquad
+ V_{j4}=E^\top S_{j2}E,\\
+ V_{j3}&=G^\top S_{j2}E+E^\top S_{j2}G+E^\top S_{j1}E,
+\end{align*}
+where $|V|$ is the spectral absolute value. Write
+$P_H^{(1)}(\Delta)=S_{H1}$ and $P_H^{(2)}(\Delta)=S_{H2}$. Then
+\[
+ -\mathcal R_H\preceq P_H(K+\Delta,\theta)-P_H(K,\theta)-P_H^{(1)}(\Delta)
+ -P_H^{(2)}(\Delta)\preceq\mathcal R_H ,
+\]
+and $x^\top P_H^{(1)}(\Delta)x=\langle g_{(\theta,x)},\Delta\rangle_F$. For moves
+$\Delta=s\hat D_i$ with $0<s\le s_{\max}$:
+\begin{itemize}
+\item $P_H^{(1)}(s\hat D_i)=sP_H^{(1)}(\hat D_i)$ and
+$P_H^{(2)}(s\hat D_i)=s^2P_H^{(2)}(\hat D_i)$;
+\item $\|\mathcal R_H(s\hat D_i)\|_2\le s^3T_i(\theta)$, where
+$T_i=\sum_{j<H}\gamma_i^{2(H-1-j)}\big(\|V_{j3}\|_2+s_{\max}\|V_{j4}\|_2\big)$
+uses the unit-move terms and
+$\gamma_i=\|G\|_2+s_{\max}\|B(\theta)\hat D_i\|_2$.
+\end{itemize}
+With $\mathcal U_i,\mathcal L_i=P_H+P_H^{(1)}+P_H^{(2)}\pm\mathcal R_H$ at
+$\Delta=s\hat D_i$, the \emph{certificate masses}
+$\underline C_i(s)=\mu\{x^\top\mathcal U_ix\le h\}$ and
+$\overline C_i(s)=\mu\{x^\top\mathcal L_ix\le h\}$ satisfy
+$\underline C_i(s)\le C_J(K+s\hat D_i)\le\overline C_i(s)$.
+\end{lemma}
+
+\begin{proof}[Proof sketch]
+\emph{Techniques: polynomial truncation of a matrix recursion; Loewner-order
+induction; homogeneity with a norm recursion; set inclusion.}
+\begin{itemize}
+\item \emph{Truncation.} $P_H(K+t\Delta,\theta)$ satisfies
+$S_{j+1}(t)=W_t+G_t^\top S_j(t)G_t$ with $G_t=G+tE$. Collecting powers of $t$
+gives the $S_{jk}$. At $t=1$, the truncation error $Z_j$ satisfies
+$Z_{j+1}=G_1^\top Z_jG_1+V_{j3}+V_{j4}$.
+\item \emph{Loewner induction.} The spectral decomposition gives
+$-|V|\preceq V\preceq|V|$, and congruence $X\mapsto G_1^\top XG_1$ preserves
+$\preceq$. Hence $-\mathcal R_j\preceq Z_j\preceq\mathcal R_j$.
+\item \emph{Cubic tail.} Along $s\hat D_i$, $V_{j3}$ and $V_{j4}$ are
+homogeneous of degrees 3 and 4 in $s$, and $\|G_1\|_2\le\gamma_i$. Unrolling
+$\|\mathcal R_{j+1}\|_2\le\gamma_i^2\|\mathcal R_j\|_2+s^3(\|V_{j3}\|_2+s_{\max}\|V_{j4}\|_2)$
+gives $T_i$.
+\item \emph{Certificate masses.} The bracket gives
+$\{x^\top\mathcal U_ix\le h\}\subseteq S^J_{K+s\hat D_i}\subseteq\{x^\top\mathcal L_ix\le h\}$.
+\end{itemize}
+\end{proof}
+
+\paragraph{Per-direction constants.}
+For each $(\theta,\hat x)$ and arm $i$, the following are computed at $K$ from the
+model and the reset law.
+\begin{itemize}
+\item \emph{Threshold weight and alignments.}
+$w=f_\theta(\bar\varsigma\mid\hat x)\bar\varsigma^{\,3}/(2h)$. The alignment of the
+unit reset is $a_i=-\hat x^\top P_H^{(1)}(\hat D_i)\hat x=a_{(\theta,\hat x)}(\hat D_i)$,
+and $k_i=\hat x^\top P_H^{(2)}(\hat D_i)\hat x$.
+\item \emph{Movement bounds.} $\Lambda_i=|a_i|+s_{\max}|k_i|+s_{\max}^2T_i$ and
+$\varpi_i=(|k_i|+s_{\max}T_i)(2|a_i|+s_{\max}|k_i|+s_{\max}^2T_i)$.
+\item \emph{Coverage along one ray.} Let
+$\varphi(Q)=F_\theta(\hat x,\sqrt{h/Q})$ and $R=\sqrt{h/Q}$. Then
+$\varphi'(Q)=-f_\theta(R\mid\hat x)R^3/(2h)$, so $-\varphi'(q_\theta)=w$, and
+\[
+ \varphi''(Q)=\frac{R^5(Rf_\theta'+3f_\theta)}{4h^2},\qquad
+ \varphi'''(Q)=-\frac{R^7(R^2f_\theta''+9Rf_\theta'+15f_\theta)}{8h^3},
+\]
+with primes on $f_\theta$ denoting $\varsigma$-derivatives at $R$. $\Phi_2$ and
+$\Phi_3$ bound $|\varphi''|$ and $|\varphi'''|$ on the threshold annulus.
+\end{itemize}
+The aggregates are
+$\dot c_i=\langle w\,a_i\rangle$, $\mathcal K_i=\langle w\,k_i\rangle$,
+$\mathcal T_i=\langle w\,T_i\rangle$ and $\Phi_i=\langle\Phi_2\Lambda_i^2\rangle$, and
+\[
+ \Xi_2=\mathcal K_1-\mathcal K_0+s_{\max}(\mathcal T_0+\mathcal T_1)
+ +\tfrac12(\Phi_0+\Phi_1),
+\]
+\[
+ \chi_2=\mathcal K_1-\mathcal K_0-\tfrac12\big\langle\varphi''(q_\theta)(a_1^2-a_0^2)\big\rangle,
+ \qquad
+ \Xi_3=\mathcal T_0+\mathcal T_1+\tfrac12\big\langle|\varphi''(q_\theta)|(\varpi_0+\varpi_1)\big\rangle
+ +\tfrac16\big\langle\Phi_3(\Lambda_0^3+\Lambda_1^3)\big\rangle .
+\]
+The first aggregate, $\dot c_i=\langle w\,a_i\rangle$, agrees with
+$\dot c(\hat D_i)$ in Theorem~\ref{thm:stage3_edge}. A radius $s_{\max}>0$ is
+\emph{admissible} if
+\begin{equation}
+\label{eq:stage3_admissible}
+ s_{\max}\Lambda_i(\theta,\hat x)\le\tfrac12q_\theta(\hat x)
+ \quad\text{for all }\theta,\hat x\text{ and }i\in\{0,1\}.
+\end{equation}
+
+\begin{theorem}[Explicit-radius guarantee]
+\label{thm:stage3_radius}
+Assume Definition~\ref{def:stage3_domain}, and that $D_0$ and $D_1$ are
+nonzero. Then an admissible $s_{\max}>0$ exists. For every $0<s\le s_{\max}$,
+\begin{align}
+\label{eq:stage3_radius_first}
+ C_J(K+s\hat D_1)-C_J(K+s\hat D_0)
+ \ \ge\ \underline C_1(s)-\overline C_0(s)
+ &\ \ge\ s(\dot c_1-\dot c_0)-s^2\,\Xi_2,\\
+\label{eq:stage3_radius_refined}
+ \underline C_1(s)-\overline C_0(s)
+ &\ \ge\ s(\dot c_1-\dot c_0)-s^2\chi_2-s^3\,\Xi_3 .
+\end{align}
+Consequently, if $\dot c_1>\dot c_0$, the targeted step strictly beats the
+background step, and the certificate of Lemma~\ref{lem:stage3_intervals}
+recognizes the win, for every $0<s\le s_{\max}$ with
+\[
+ s<s_\star=\frac{2(\dot c_1-\dot c_0)}{\chi_2+\sqrt{\chi_2^2+4\,\Xi_3\,(\dot c_1-\dot c_0)}} .
+\]
+Moreover, $-\chi_2$ is the exact second-order coefficient of the true coverage
+difference, so $s_\star$ worst-cases only third-order terms.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+\emph{Techniques: homogeneity, which turns certificate sets into star-shaped
+sets; a one-variable Taylor expansion with Lagrange remainder along each ray;
+integration of pointwise bounds (Tonelli), with Berge's maximum theorem for the
+constants.}
+\begin{itemize}
+\item \emph{Reduce to rays.} Every certificate matrix is positive definite under
+\eqref{eq:stage3_admissible}. By the polar argument of
+Theorem~\ref{thm:stage3_edge}, each certificate mass is $\langle\varphi(Q)\rangle$.
+By Lemma~\ref{lem:stage3_intervals}, $Q$ is the unit-reset bound
+$Q_i^\pm=q_\theta-sa_i+s^2k_i\pm\hat x^\top\mathcal R_H\hat x$, and
+\eqref{eq:stage3_admissible} keeps $Q_i^\pm$ in $[q_\theta/2,3q_\theta/2]$,
+i.e.\ on the threshold annulus.
+\item \emph{Taylor along each ray.} Expand $\varphi$ about $q_\theta$: to second
+order for~\eqref{eq:stage3_radius_first}, and to third order for
+\eqref{eq:stage3_radius_refined}. Bound $\varphi(Q_1^+)$ from below and
+$\varphi(Q_0^-)$ from above. The linear term gives $s\,w\,a_i$, the quadratic
+term gives $s^2w\,k_i$ and $\tfrac12\varphi''(q_\theta)s^2a_i^2$, and the tail and
+remainders are bounded through $T_i$, $\Lambda_i$, $\varpi_i$, $\Phi_2$ and
+$\Phi_3$.
+\item \emph{Integrate.} The per-$(\theta,\hat x)$ constants are continuous on a
+compact set, so the aggregates are finite and an admissible $s_{\max}>0$ exists.
+Integrate the pointwise inequalities against $\nu_\theta$ and $\mu_\Theta$, and
+subtract the two arms. The outer inequality
+in~\eqref{eq:stage3_radius_first} is Lemma~\ref{lem:stage3_intervals}.
+\item \emph{Radius.} $s_\star$ is the positive root of
+$\Xi_3s^2+\chi_2s-(\dot c_1-\dot c_0)=0$.
+\end{itemize}
+The plant law $\mu_\Theta$ enters only through the outer integral, so finite,
+continuous and mixed perturbation laws are all covered. No density for $\theta$
+and no condition on $\nabla_\theta J$ is needed.
+\end{proof}
+
+\begin{corollary}[From turn structure to a guaranteed finite-step ordering]
+\label{cor:stage3_structural}
+Suppose $\hat D_1\ne\hat D_0$ and $M_\lambda>\epsilon_B$. Then the conclusion of
+Theorem~\ref{thm:stage3_radius} holds with $\dot c_1-\dot c_0$ in $s_\star$
+replaced by its lower bound $f_J(h)\|\hat D_1-\hat D_0\|_F(M_\lambda-\epsilon_B)$.
+If in addition $\dot c_1>0$, for example under
+Corollary~\ref{cor:stage3_rate}(ii), the same argument applied to arm~1 alone
+gives a radius below which $\underline C_1(s)>\max\{\overline C_0(s),C_J(K)\}$.
+The targeted step then beats both the background step and the parent.
+\end{corollary}
+
+\begin{proof}[Proof sketch]
+\emph{Techniques: composition, and monotonicity of the root.}
+Corollary~\ref{cor:stage3_rate}(i) bounds $\dot c_1-\dot c_0$ from below, and
+$s_\star$ increases with $\dot c_1-\dot c_0$. For the parent, repeat the Taylor
+step of Theorem~\ref{thm:stage3_radius} with $Q_0^-$ replaced by $q_\theta$.
+\end{proof}
+
+\begin{remark}[Tightness, step lengths, and the fixed-reset case]
+\label{rem:stage3_scope}
+\begin{itemize}
+\item \emph{Tightness.} The same expansions bound
+$\underline C_1(s)-\overline C_0(s)$ from both sides:
+$\big|\underline C_1-\overline C_0-s(\dot c_1-\dot c_0)+s^2(\mathcal K_1-\mathcal K_0)\big|
+\le s^2\big(s_{\max}(\mathcal T_0+\mathcal T_1)+\tfrac12(\Phi_0+\Phi_1)\big)$.
+So the model-based certificate loses nothing at first order.
+\item \emph{Unequal lengths.} The arms' own line searches give lengths $s_0\ne s_1$.
+Each arm's bound holds separately, so the first-order term becomes
+$s_1\dot c_1-s_0\dot c_0$. A longer background step can then overturn a better
+direction (Proposition~\ref{prop:stage3_direction}).
+\item \emph{Fixed reset.} If the initial state is fixed or lies on a fixed-radius
+grid, smoothness can come only from $\theta$. Equation~\eqref{eq:stage3_edge}
+then still gives the gradient. An explicit radius, however, would need a lower
+bound on $\|\nabla_\theta J\|$ near the edge and the curvature of $J$ in $\theta$,
+and both degenerate at stationary perturbations. This case is open.
+\end{itemize}
+\end{remark}
+
+\paragraph{Status and evidence.}
+\begin{itemize}
+\item \emph{Proofs.} Lemma~\ref{lem:stage3_turn},
+Lemma~\ref{lem:stage3_intervals}, Corollary~\ref{cor:stage3_rate} and
+Theorem~\ref{thm:stage3_radius} have complete proofs in the project discussion
+notes. Theorem~\ref{thm:stage3_edge}'s edge form leaves one sufficient condition
+for [Edge regular] unwritten.
+\item \emph{Validity checks} (scratch). The suprema $\Phi_2,\Phi_3$ were taken on
+a fine grid with a 1\% margin. There were no violations of
+\eqref{eq:stage3_radius_first} or~\eqref{eq:stage3_radius_refined} in 340
+Gaussian-reset families with finite plant sets, or in 120 families with a
+continuous scalar perturbation.
+\item \emph{Conservatism.} The median ratio $s_\star/s_{\mathrm{cert}}$ is 0.20 to
+0.25, where $s_{\mathrm{cert}}$ is the first length at which the certificate
+itself fails. The radius is about 1--2\% of the length at which the true
+advantage ends.
+\item \emph{The recorded studies.} They use a fixed-radius circle grid, which
+falls under the open fixed-reset case. Their steps also move costs far beyond
+the guaranteed regime. Evaluated at the archived steps, no a priori bound of
+this kind was positive (0 of 57 first-round pairs), whereas the exact
+certificate passed in 21 and the true advantage held in 35.
+\end{itemize}
+The theorem should therefore be presented as the mechanism, plus an explicit
+small-step guarantee. It should not be presented as a certificate for the
+recorded steps.

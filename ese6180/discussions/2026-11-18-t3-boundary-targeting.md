@@ -4,7 +4,7 @@
 
 At a fixed step length, shifting weight to the band **always improves the band's mean first-order cost reduction if it turns the update**. For that turn to improve coverage, it must help reference conditions close enough to change status. The theorem below measures the agreement of their gradients with the training band, the cost reduction needed to cross, and the error made by using a first-order prediction. An exact three-plant example increases coverage from $2/3$ to $1$ under targeting while uniform training stays at $2/3$. A second example gives the opposite outcome.
 
-I recommend the finite-grid theorem and three-plant example for the final report. They use the project's measured coverage and actual step rule. The continuous-circle result below explains why a narrow band is a natural choice. The final comparison is **one update from a common parent**. Each subsequent round would need a new comparison at its own parent.
+For the final report, lead with the finite-grid guarantee for **net coverage** and use the three-plant example to explain how a change in direction buys a crossing. A follow-up check found that only 7 of 265 observed joint wins could satisfy the all-condition test even with perfect endpoint information. The net-coverage test with signed curvature recognized 182 of those wins, compared with 33 using the original bound. The continuous-circle result explains why a narrow band is a natural choice. The comparison is **one update from a common parent**. [Strength of the certificate, proof, and disjoint-family check](2026-11-18-t3-certificate-strength.md)
 
 ## 1. A finite-step theorem for the measured coverage
 
@@ -12,7 +12,7 @@ A condition $z=(\theta,x_0)$ specifies a known plant and a reset. Write $J_z=J_{
 
 On the **training** grid, let $q_0$ be the background law and $q_B$ its conditional law on the band $|e_z|\le w$, assumed to have positive $q_0$-mass. The study uses uniform $q_0$. Fix $0<\lambda<1$ and freeze $q_1=(1-\lambda)q_0+\lambda q_B$ for this update. Write $m_0,b,m_1$ for the mean cost gradients under $q_0,q_B,q_1$, respectively. Thus $m_1=(1-\lambda)m_0+\lambda b$. If the band is empty the implemented targeting rule falls back to $q_0$.
 
-Write the actual proposals as $K-v_i$, with $v_i=s_i m_i$, $r_i=\|v_i\|_F$, and $i=0,1$. Initially the gain and verified Lyapunov matrix are common. Each arm uses its own frozen objective for Armijo and the same safety rule. All inner products below are Frobenius. For a **reference** condition compute
+Write the actual update proposals as $K-v_i$, with $v_i=s_i m_i$, $r_i=\|v_i\|_F$, and $i=0,1$. Initially the gain and verified Lyapunov matrix are common. Each arm uses its own frozen objective for Armijo and the same safety rule. All inner products below are Frobenius. For a **reference** condition compute
 $$
 p_{iz}=\langle g_z,v_i\rangle
 =s_i\sum_{j\in\mathrm{train}}q_i(j)\langle g_z,g_j\rangle,
@@ -50,7 +50,7 @@ r\|u_1-u_0\|_F(M_\lambda-\delta)\ \ge\ \max_{z\in A}(E_{1z}+E_{0z}).
 $$
 Only the component $\langle b-g_z,n\rangle\le\delta$ is needed. The two arms may both help every plant. A negative off-diagonal Gram entry is unnecessary. The witness window in check 2 specifies how much of the improved alignment actually buys a crossing. For unequal radii, replace the left side by $\langle b,v_1-v_0\rangle-\delta\|v_1-v_0\|_F$ using the norm bound. This charges targeting for any physical step it loses to the safety test or Armijo.
 
-**Corollary for the final report (one interval of old costs).** At matched radius $r$, suppose $\|g_z-b\|_F\le\delta$ and $E_{iz}\le E$ throughout $A$. Compute just two band averages $a_i=\langle b,u_i\rangle$. If positive reference mass in $A$ has old cost excess in
+**Corollary for coherent gradients (one interval of old costs).** At matched radius $r$, suppose $\|g_z-b\|_F\le\delta$ and $E_{iz}\le E$ throughout $A$. Compute just two band averages $a_i=\langle b,u_i\rangle$. If positive reference mass in $A$ has old cost excess in
 $$
 \boxed{\quad \max\{0,\ r(a_0+\delta)+E\}< e_z\le r(a_1-\delta)-E,\quad}
 $$
@@ -144,6 +144,6 @@ uv run python scripts/t3_targeting_check.py
 
 Three parallel investigations informed the choice. The finite-grid proof supplied the turn identity and crossing window. The population proof supplied an explicit weight threshold and the circle-grid resolution limit. The independent LQR construction tested whether the actual safety and Armijo rules could realize both a win and a reversal. The archive check then tested how often the sufficient conditions held on the original experiment.
 
-For the main text, follow the safe-descent counterexample with the finite-grid theorem and the three-plant example. Use the two-reset reversal to motivate the reachable-mass assumption. The population calculation and coefficient check fit in the supplement. This closes the feedback loop: evaluation finds a cost band, the band changes training weights, the controller moves in a different direction, and the next evaluation can count which conditions crossed. The stability certificate limits the feasible move. The gradient and margin conditions govern its performance consequences. The derivation covers known finite-horizon linear systems and one update; PPO and multi-round learning remain empirical here.
+For the main text, follow the safe-descent counterexample with the net-coverage guarantee. State when the evaluator can select a targeted proposal with a guaranteed advantage over uniform. Use the turn identity and three-plant example to explain the mechanism, and the two-reset reversal to motivate the reachable-mass assumption. Report the first-order and signed-curvature results together. The population calculation and remainder proof fit in the supplement. Evaluation finds a cost band, the band changes training weights, and the next evaluation counts which conditions crossed. The stability certificate limits the feasible move. The gradient and margin conditions govern its performance consequences. The derivation covers known finite-horizon linear systems and one update. PPO and multi-round learning remain empirical here. [Quantitative comparison and selection rule](2026-11-18-t3-certificate-strength.md)
 
 Chapter 3 provides the quadratic Lyapunov test behind the admissible step. Chapter 8, Proposition 8.3, gives a methodological parallel: a derivative and a curvature bound turn local information into a guarantee over a neighborhood. TaSIL applies this argument to imitation errors around expert states. Here the derivative is with respect to the feedback gain and the quantity being bounded is a thresholded cost. [Chapter 3](<../resources/ch3 Dynamics, Stability, and Basic Lyapunov Theory-1.pdf>) · [Chapter 8](<../resources/ch8 Taylor Series Imitation Learning.pdf>) · [Pfrommer et al., TaSIL](https://proceedings.neurips.cc/paper_files/paper/2022/hash/7f10c3d66c3b7863a9cda255dcac5bb7-Abstract-Conference.html)

@@ -89,3 +89,31 @@ Closed-loop conformal prediction: conformal prediction provides a systematic app
 Q: For the midterm report, should all of the problem-related content we included in the original proposal also be included verbatim in the midterm report, or should we be doing a shorter summary of the related works & problem formulation in this report and mostly including new content on how we are approaching the problem?
 
 A: I would recommend emphasizing the progress that you have made since the initial project proposal, making sure to outline your solution approach, current progress and preliminary results, as well as highlight challenges that you are facing.  You can compress the related work and motivation, and provide a shorter summary of the problem formulation if you need the space to fit within the 4 pages.  It is also fine to reference your project proposal if needed, but do your best to make the report as self-contained as possible.
+
+
+
+Here is the information for the final presentations.
+
+Dates: final two classes, 12/01 and 12/03;
+
+Length: 5min presentation + 2min for questions; this is so that all 23 projects can be presented across 2x90min lectures.  Please note that we will use the full 90min for both of these lectures in order to accommodate everyone.
+
+Content: Your presentation should be approximately five slides, each taking roughly 1min to go over.  You can deviate from the proposed format below a little bit as needed, but this should serve as a guideline.
+
+Slide 1: Problem formulation: what is the problem you are trying to solve, why is it interesting, and where are the feedback loops
+
+Slide 2: Main result: what is the main thing you were able to show/prove/test. 
+
+Slide 3: Key ideas: what were the key ideas in developing your main result.  There won't be time to walk through a full proof, but you should convey the "big ideas"/"key steps" you took to get to the main result.
+
+Slide 4: Simulations or more Key Ideas: present computational verification of your theory, if applicable.  Alternatively, you can use the slide for more details on your big ideas/key steps.
+
+Slide 5: Main takeaways + future work: What are the consequences of your results, what are the main takeaways that you learned. What would the next steps be if someone wanted to keep working in this area.
+
+Evaluation: Your final presentation will be evaluated by 
+
+How clearly the criteria used to evaluate the final report (merit, technical depth, results) are communicated.
+
+Respecting the time limit of 5min (I will be very strict about time!)
+
+Answering questions appropriately: I will ask every presenter at least one technical question about their work.  You should be prepared to answer these properly, i.e., if you leaned heavily on AI to generate your presentation and/or results, make sure you understand what you are presenting!!!

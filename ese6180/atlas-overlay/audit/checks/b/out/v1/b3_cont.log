@@ -1,0 +1,131 @@
+/home/chesi/active-eval-gym/ese6180/atlas-overlay/audit/checks/b/b3_radius_theorem.py:274: RuntimeWarning: invalid value encountered in divide
+  "min (grid*1.01)/exact Phi2": float(np.min(pcg["Phi2"] / pc["Phi2"])),
+/home/chesi/active-eval-gym/ese6180/atlas-overlay/audit/checks/b/b3_radius_theorem.py:275: RuntimeWarning: invalid value encountered in divide
+  "min (grid*1.01)/exact Phi3": float(np.min(pcg["Phi3"] / pc["Phi3"])),
+/home/chesi/active-eval-gym/ese6180/atlas-overlay/audit/checks/b/b3_radius_theorem.py:276: RuntimeWarning: invalid value encountered in divide
+  "max exact/(grid without margin) Phi2": float(np.max(pc["Phi2"] / (pcg["Phi2"] / 1.01))),
+/home/chesi/active-eval-gym/ese6180/atlas-overlay/audit/checks/b/b3_radius_theorem.py:277: RuntimeWarning: invalid value encountered in divide
+  "max exact/(grid without margin) Phi3": float(np.max(pc["Phi3"] / (pcg["Phi3"] / 1.01))),
+/home/chesi/active-eval-gym/ese6180/atlas-overlay/audit/checks/b/b3_radius_theorem.py:237: RuntimeWarning: invalid value encountered in divide
+  gbar = fJg / fJ
+{
+ "families": 80,
+ "violations_total": {
+  "outer": 0,
+  "first": 0,
+  "refined": 0,
+  "pw2": 0,
+  "pw3": 0,
+  "tight": 0,
+  "true3": 0,
+  "cert3": 0,
+  "parent": 0,
+  "annulus": 0,
+  "tail": 0,
+  "star_cert": 0,
+  "star_true": 0,
+  "par_joint": 0
+ },
+ "min_slack_over_families": {
+  "outer": 0.0,
+  "first": 0.0,
+  "refined": 0.0,
+  "pw2": 0.0,
+  "pw3": 0.0,
+  "tight": 0.0,
+  "true3": 0.0,
+  "cert3": 0.0,
+  "parent": -5.494066833937246e-31
+ },
+ "families_dc_positive": 0,
+ "chi2_rel_err_true": {
+  "n": 80,
+  "median": 0.0,
+  "q25": 0.0,
+  "q75": 0.0,
+  "max": 0.0
+ },
+ "chi2_rel_err_cert": {
+  "n": 80,
+  "median": 0.0,
+  "q25": 0.0,
+  "q75": 0.0,
+  "max": 0.0
+ },
+ "s_star/s_cert (unclipped)": {
+  "n": 0,
+  "median": null,
+  "q25": null,
+  "q75": null,
+  "max": null
+ },
+ "min(s_star,s_max)/s_cert": {
+  "n": 0,
+  "median": null,
+  "q25": null,
+  "q75": null,
+  "max": null
+ },
+ "best-fraction s_eff/s_cert": {
+  "n": 0,
+  "median": null,
+  "q25": null,
+  "q75": null,
+  "max": null
+ },
+ "s_cert censored (never failed before 50 s_max)": 0,
+ "s_star/s_true, censored excluded": {
+  "n": 0,
+  "median": null,
+  "q25": null,
+  "q75": null,
+  "max": null
+ },
+ "s_true censored (true advantage past 50 s_max)": 0,
+ "s_star/s_true, censored at upper bound s_star/cap": {
+  "n": 0,
+  "median": null,
+  "q25": null,
+  "q75": null,
+  "max": null
+ },
+ "min(s_star,s_max)/s_true, censored excluded": {
+  "n": 0,
+  "median": null,
+  "q25": null,
+  "q75": null,
+  "max": null
+ },
+ "s_cert/s_true": {
+  "n": 0,
+  "median": null,
+  "q25": null,
+  "q75": null,
+  "max": null
+ },
+ "s_max binds (s_max < s_star)": 0,
+ "Phi grid*1.01 below exact (count of families)": 0,
+ "Phi exact/grid(no margin) worst": NaN,
+ "s_star grid/exact": {
+  "n": 0,
+  "median": null,
+  "q25": null,
+  "q75": null,
+  "max": null
+ },
+ "structural: M>epsB": 0,
+ "structural: L <= dc violations": 79,
+ "structural: s_star(L)/s_star": {
+  "n": 0,
+  "median": null,
+  "q25": null,
+  "q75": null,
+  "max": null
+ },
+ "structural: cdot consistency max": 1.1479437019748901e-41,
+ "cdot1 > 0 and dc > 0": 0,
+ "median best s_max fraction": 1.0,
+ "seconds": 190.66052055358887,
+ "seed": 20261125,
+ "variant": "cont"
+}

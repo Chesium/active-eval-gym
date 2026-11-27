@@ -1,0 +1,37 @@
+/* Stage 3 overlay tokens. One color per quantity, as in the public tokens.css:
+   map lines; the background arm (arm 0) and the targeted arm (arm 1); the training band; the acceptance edge.
+   Accepted and rejected conditions are shown by shape (filled dot / hollow ring), not by color.
+   Figure developers: check contrast in both themes before relying on a new pairing. */
+:root {
+  --line-stage3: #c2410c;
+  --line-prooftools: #64748b;
+  --arm0: #5b6573;      --arm0-ink: #4a5361;
+  --arm1: #15803d;      --arm1-ink: #116a33;
+  --band: #d97706;      --band-ink: #a35a05;   --band-fill: rgba(217, 119, 6, 0.16);
+  --edge: #1b1b19;
+  --turn: #be185d;      --turn-ink: #a3154f;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --line-stage3: #fb923c;
+    --line-prooftools: #94a3b8;
+    --arm0: #a3aebd;    --arm0-ink: #b9c2ce;
+    --arm1: #4ade80;    --arm1-ink: #6ee7a0;
+    --band: #f59e0b;    --band-ink: #fbbf24;   --band-fill: rgba(245, 158, 11, 0.18);
+    --edge: #f2f1ec;
+    --turn: #f472b6;    --turn-ink: #f9a8d4;
+  }
+}
+:root[data-theme="dark"] {
+  --line-stage3: #fb923c;
+  --line-prooftools: #94a3b8;
+  --arm0: #a3aebd;    --arm0-ink: #b9c2ce;
+  --arm1: #4ade80;    --arm1-ink: #6ee7a0;
+  --band: #f59e0b;    --band-ink: #fbbf24;   --band-fill: rgba(245, 158, 11, 0.18);
+  --edge: #f2f1ec;
+  --turn: #f472b6;    --turn-ink: #f9a8d4;
+}
+
+/* Shared figure helpers for overlay figures (coordinator-owned). */
+.stage3-readout { text-align: center; font-size: 14px; color: var(--ink-2); margin: 6px 0 0; }
+/* Mobile label size is left to each figure: a global SVG text rule would overlap tightly laid-out labels. */

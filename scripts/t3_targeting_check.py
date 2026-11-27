@@ -44,8 +44,8 @@ def angular_coverage_gradient(family, gain, horizon, threshold, ids, weights):
     return result
 
 
-def cost_interval(family, grid, gain, delta, horizon, old_costs):
-    """Bound the change at t=1 in x' S_H(K+t delta) x around its initial slope."""
+def cost_coefficients(family, gain, delta, horizon):
+    """One cost matrix per polynomial degree and plant on the proposed gain ray."""
     loops = family.closed_loops(gain)
     perturbation = -family.b @ delta
     transposed = loops.transpose(0, 2, 1)
@@ -69,6 +69,12 @@ def cost_interval(family, grid, gain, delta, horizon, old_costs):
         for power, weight in enumerate(weights):
             new[power] += weight
         coef = new
+    return coef
+
+
+def cost_interval(family, grid, gain, delta, horizon, old_costs):
+    """Bound the change at t=1 in x' S_H(K+t delta) x around its initial slope."""
+    coef = cost_coefficients(family, gain, delta, horizon)
     ids, resets = grid
     slope = np.einsum("zi,zij,zj->z", resets, coef[1, ids], resets)
     tail = np.linalg.norm(coef[2:], ord=2, axis=(-2, -1)).sum(axis=0)

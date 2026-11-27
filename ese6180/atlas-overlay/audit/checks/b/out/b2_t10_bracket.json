@@ -1,0 +1,56 @@
+{
+  "exact_rational": {
+    "truncated coefficients equal true t^0,t^1,t^2": true,
+    "Z recursion identity at t=1": true
+  },
+  "random_instances": {
+    "n_instances": 3000,
+    "coef_rel_err": 2.3163133093939242e-15,
+    "sym_rel_err": 6.663987858548077e-16,
+    "bracket_worst_violation_in_eps_units": 7.679954127917069,
+    "bracket_violations_beyond_tolerance": 0,
+    "bracket_worst_violation_rel_R_when_R_above_1em8_cost": 1.5287666567866578e-08,
+    "quad_ratio_max": 1.0000000181016298,
+    "grad_rel_err": 7.065936778897484e-05,
+    "homog_rel_err": 2.8128964499158007e-14,
+    "tail_ratio_max": 0.9999998446240999,
+    "n_tail_points": 37219,
+    "tolerance": "violation counted if > 1000 * eps * max(||P_H(K+Delta)||, ||S_Hk||)"
+  },
+  "mutation_sensitivity": {
+    "G instead of G1 in remainder": {
+      "bracket: worst violation (eps units)": 4503575387144465.0,
+      "bracket: violations beyond tolerance (400 instances)": 369,
+      "tail: max ||R_H||/(s^3 T)": 0.9999977136207909,
+      "tail: violations": 0
+    },
+    "drop E'S1E": {
+      "bracket: worst violation (eps units)": 1439550234812396.2,
+      "bracket: violations beyond tolerance (400 instances)": 436,
+      "tail: max ||R_H||/(s^3 T)": 11.07093075574128,
+      "tail: violations": 625
+    },
+    "E'S1E moved from V3 to V4": {
+      "bracket: worst violation (eps units)": 5.257399172797791,
+      "bracket: violations beyond tolerance (400 instances)": 0,
+      "tail: max ||R_H||/(s^3 T)": 4.5218175670258764,
+      "tail: violations": 550
+    },
+    "V3 uses S_{j+1} (index shift)": {
+      "bracket: worst violation (eps units)": 72758301841416.38,
+      "bracket: violations beyond tolerance (400 instances)": 12,
+      "tail: max ||R_H||/(s^3 T)": 0.9337379482575298,
+      "tail: violations": 0
+    }
+  },
+  "parity_quadratic_model": {
+    "max |S1 - s1|": 5.551115123125783e-17,
+    "max |S2 - s2|": 1.1102230246251565e-16,
+    "max |R_H - tail|": 6.938893903907228e-18,
+    "scale max|S1|,|S2|,|R|": [
+      0.5149691225639471,
+      0.31460532590611007,
+      0.07937627798391295
+    ]
+  }
+}

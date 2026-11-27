@@ -1,0 +1,129 @@
+/home/chesi/active-eval-gym/ese6180/atlas-overlay/audit/checks/b/b3_radius_theorem.py:274: RuntimeWarning: invalid value encountered in divide
+  "min (grid*1.01)/exact Phi2": float(np.min(pcg["Phi2"] / pc["Phi2"])),
+/home/chesi/active-eval-gym/ese6180/atlas-overlay/audit/checks/b/b3_radius_theorem.py:275: RuntimeWarning: invalid value encountered in divide
+  "min (grid*1.01)/exact Phi3": float(np.min(pcg["Phi3"] / pc["Phi3"])),
+/home/chesi/active-eval-gym/ese6180/atlas-overlay/audit/checks/b/b3_radius_theorem.py:276: RuntimeWarning: invalid value encountered in divide
+  "max exact/(grid without margin) Phi2": float(np.max(pc["Phi2"] / (pcg["Phi2"] / 1.01))),
+/home/chesi/active-eval-gym/ese6180/atlas-overlay/audit/checks/b/b3_radius_theorem.py:277: RuntimeWarning: invalid value encountered in divide
+  "max exact/(grid without margin) Phi3": float(np.max(pc["Phi3"] / (pcg["Phi3"] / 1.01))),
+{
+ "families": 40,
+ "violations_total": {
+  "outer": 0,
+  "first": 0,
+  "refined": 0,
+  "pw2": 0,
+  "pw3": 0,
+  "tight": 0,
+  "true3": 0,
+  "cert3": 0,
+  "parent": 0,
+  "annulus": 0,
+  "tail": 0,
+  "star_cert": 0,
+  "star_true": 0,
+  "par_joint": 0
+ },
+ "min_slack_over_families": {
+  "outer": -3.092431014411954e-15,
+  "first": 6.002532683959409e-13,
+  "refined": 6.119892006449272e-17,
+  "pw2": 0.0,
+  "pw3": -7.701848870857172e-17,
+  "tight": 6.00250830588785e-13,
+  "true3": -1.6367243303312789e-15,
+  "cert3": 5.876111320358748e-17,
+  "parent": 3.3091453773195514e-17
+ },
+ "families_dc_positive": 25,
+ "chi2_rel_err_true": {
+  "n": 40,
+  "median": 1.219995916967783e-06,
+  "q25": 1.0717241696327877e-07,
+  "q75": 8.837393136388286e-05,
+  "max": 6642.857205725134
+ },
+ "chi2_rel_err_cert": {
+  "n": 40,
+  "median": 2.4581994838471043e-05,
+  "q25": 7.248265208919403e-07,
+  "q75": 0.0029815099467749144,
+  "max": 13208.77119109742
+ },
+ "s_star/s_cert (unclipped)": {
+  "n": 25,
+  "median": 0.29646416124232006,
+  "q25": 0.25057571668396045,
+  "q75": 0.39954330610142136,
+  "max": 99.99999999999999
+ },
+ "min(s_star,s_max)/s_cert": {
+  "n": 25,
+  "median": 0.29646416124232006,
+  "q25": 0.25057571668396045,
+  "q75": 0.39954330610142136,
+  "max": 99.99999999999999
+ },
+ "best-fraction s_eff/s_cert": {
+  "n": 25,
+  "median": 0.39824620803962485,
+  "q25": 0.3564424792624855,
+  "q75": 0.5591111298486017,
+  "max": 100.01997767346019
+ },
+ "s_cert censored (never failed before 50 s_max)": 0,
+ "s_star/s_true, censored excluded": {
+  "n": 24,
+  "median": 0.06043396391235156,
+  "q25": 0.023754050337775452,
+  "q75": 0.19389112478928294,
+  "max": 99.99999999999999
+ },
+ "s_true censored (true advantage past 50 s_max)": 1,
+ "s_star/s_true, censored at upper bound s_star/cap": {
+  "n": 25,
+  "median": 0.05542771431279471,
+  "q25": 0.015194190140222434,
+  "q75": 0.18223168676907628,
+  "max": 99.99999999999999
+ },
+ "min(s_star,s_max)/s_true, censored excluded": {
+  "n": 24,
+  "median": 0.06043396391235156,
+  "q25": 0.023754050337775452,
+  "q75": 0.19389112478928294,
+  "max": 99.99999999999999
+ },
+ "s_cert/s_true": {
+  "n": 24,
+  "median": 0.2944431081352595,
+  "q25": 0.07079693675434251,
+  "q75": 0.6166170555593584,
+  "max": 1.0
+ },
+ "s_max binds (s_max < s_star)": 0,
+ "Phi grid*1.01 below exact (count of families)": 0,
+ "Phi exact/grid(no margin) worst": 1.0000656815969056,
+ "s_star grid/exact": {
+  "n": 25,
+  "median": 0.9983567621433879,
+  "q25": 0.9979324507599912,
+  "q75": 0.9986923609794174,
+  "max": 0.9999999937170887
+ },
+ "structural: M>epsB": 11,
+ "structural: L <= dc violations": 0,
+ "structural: s_star(L)/s_star": {
+  "n": 11,
+  "median": 0.7973609497188159,
+  "q25": 0.6317420485954688,
+  "q75": 0.9488988369089099,
+  "max": 0.9989684735838857
+ },
+ "structural: cdot consistency max": 6.862566070964249e-15,
+ "cdot1 > 0 and dc > 0": 24,
+ "median best s_max fraction": 0.25,
+ "seconds": 20.54063081741333,
+ "seed": 20261126,
+ "variant": "grid"
+}

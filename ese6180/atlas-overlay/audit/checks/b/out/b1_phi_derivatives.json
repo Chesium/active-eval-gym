@@ -1,0 +1,40 @@
+{
+  "generic_density_symbolic": {
+    "phi^(1) - report": "0",
+    "phi^(2) - report": "0",
+    "phi^(3) - report": "0"
+  },
+  "rayleigh_symbolic": {
+    "phi^(1) closed form check": "0",
+    "phi^(2) closed form check": "0",
+    "phi^(3) closed form check": "0",
+    "report phi^(1) with Rayleigh f minus exact": "0",
+    "report phi^(2) with Rayleigh f minus exact": "0",
+    "report phi^(3) with Rayleigh f minus exact": "0",
+    "d/du g2 / exp(-u)": "u**2*(u**2 - 6*u + 6)",
+    "d/du g3 / exp(-u)": "-u**3*(u**3 - 12*u**2 + 36*u - 24)",
+    "g3 critical points (numeric)": [
+      0.935822227524088,
+      3.3054072893322797,
+      7.758770483143631
+    ],
+    "global sup_u |g2|": 2.549960274452253,
+    "global sup_u |g3|": 30.398507730983003
+  },
+  "report_formula_vs_mpmath_diff_max_rel_err": {
+    "1": 6.933464061195175e-15,
+    "2": 1.58867995669654e-13,
+    "3": 1.7770878499730808e-14
+  },
+  "closed_form_vs_mpmath_diff_max_rel_err": {
+    "1": 1.5378575604301956e-15,
+    "2": 2.986782185491825e-14,
+    "3": 1.3462311819047618e-14
+  },
+  "annulus": {
+    "R at Q=3q/2 over sbar": 0.816496580927726,
+    "sqrt(2/3)": 0.816496580927726,
+    "R at Q=q/2 over sbar": 1.414213562373095,
+    "sqrt(2)": 1.4142135623730951
+  }
+}

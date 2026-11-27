@@ -1,0 +1,137 @@
+# Private research overlay for the ESE6180 course build of RL Atlas (C:\C\rl_atlas).
+# The public build never reads this folder. See CONTRACT.md for layout, ownership and commands.
+id = "stage3"
+title = "Stage 3: boundary targeting"
+row_title = "Research: boundary targeting"
+
+# Loaded after the public scripts and stylesheets, in this order. Globs expand in sorted order.
+scripts = ["lab/coverage.js", "figures/*.js", "scenes/*.js"]
+styles = ["css/*.css"]
+# Story scenes the overlay scripts register (RL.scenes.name), validated beside the public scenes.
+scenes = ["coverage"]
+
+[lines]
+stage3 = "Stage 3"
+prooftools = "Proof toolbox"
+
+[[part]]
+n = 19
+title = "The Stage 3 question"
+line = "stage3"
+folder = "19-stage3-question"
+stations = [
+  { id = "t3-question", title = "Does training at the boundary raise coverage?", short = "The Stage 3 question" },
+  { id = "t3-setting", title = "Plants, gains, starts and the H-step cost", short = "Setting and cost" },
+  { id = "t3-acceptance", title = "Acceptance, coverage and the edge", short = "Acceptance and coverage" },
+  { id = "t3-arms", title = "Two training laws, two steps", short = "The two arms" },
+]
+
+[[part]]
+n = 20
+title = "Proof toolbox"
+line = "prooftools"
+folder = "20-proof-toolbox"
+stations = [
+  { id = "tool-arrows", title = "Matrices as arrows: inner products, projections and Cauchy–Schwarz", short = "Arrows and projections" },
+  { id = "tool-matrix-gradient", title = "Gradients with respect to a matrix", short = "Matrix gradients" },
+  { id = "tool-probability", title = "Probability as mass: laws, densities and conditioning", short = "Probability as mass" },
+  { id = "tool-polar", title = "Rays, homogeneity and star-shaped sets", short = "Rays and star shapes" },
+  { id = "tool-integrals", title = "Differentiating integrals and swapping their order", short = "Moving integrals" },
+  { id = "tool-coarea", title = "Level sets and the coarea formula", short = "Coarea" },
+  { id = "tool-taylor", title = "Taylor's formula with a remainder bound", short = "Taylor remainders" },
+  { id = "tool-matrix-order", title = "Symmetric matrices and the Loewner order", short = "Matrix order" },
+  { id = "tool-compactness", title = "Compactness: why the constants are finite", short = "Compactness" },
+]
+
+[[part]]
+n = 21
+title = "The boundary-targeting chain"
+line = "stage3"
+folder = "21-stage3-chain"
+stations = [
+  { id = "t3-turn", title = "Mixing turns the step toward the band", short = "The turn", kind = "result" },
+  { id = "t3-edge", title = "Coverage moves only at the acceptance edge", short = "The acceptance edge", kind = "result" },
+  { id = "t3-edge-parameter", title = "The robustness edge in parameter space", short = "Robustness edge", kind = "result" },
+  { id = "t3-band", title = "Band training ascends a smoothed coverage", short = "Band as a ramp", kind = "result" },
+  { id = "t3-rate", title = "First-order advantage of targeting", short = "Rate comparison", kind = "result" },
+  { id = "t3-intervals", title = "Model-based cost intervals with a cubic tail", short = "Cost intervals", kind = "result" },
+  { id = "t3-radius", title = "An explicit radius for the advantage", short = "Explicit radius", kind = "result" },
+  { id = "t3-structural", title = "From turn structure to a guaranteed ordering", short = "The headline", kind = "result" },
+]
+
+[[part]]
+n = 22
+title = "Scope and limits"
+line = "stage3"
+folder = "22-stage3-limits"
+stations = [
+  { id = "t3-limits", title = "What the Stage 3 results do not say", short = "Limits" },
+  { id = "t3-grid-certificates", title = "Finite grids: certificates instead of rates", short = "Grid certificates" },
+]
+
+# Frozen sources (SHA-256 of the files as audited on 2026-11-23). Paths are relative to this folder.
+# The overlay build warns when a hash no longer matches.
+[[source]]
+id = "05b"
+path = "../Evaluation_Guided_Domain_Randomization/Report_Sections/05b_stage3_boundary_targeting.tex"
+sha256 = "22ac7cc1bdf5f541c1ba4ae6927c3a5d8b22a3021f9b006b556754a1e526c572"
+
+[[source]]
+id = "05"
+path = "../Evaluation_Guided_Domain_Randomization/Report_Sections/05_theoretical_results.tex"
+sha256 = "e2b6f9b5c8da35a746a4acb5203bb5b998e9701b1ee3d7777a1da09f98b71443"
+
+[[source]]
+id = "02"
+path = "../Evaluation_Guided_Domain_Randomization/Report_Sections/02_problem_formulation.tex"
+sha256 = "45851d96099a52c08deada76a89ecd651669fc26164715cc276aabf1a5b950ed"
+
+[[source]]
+id = "chain"
+path = "../discussions/2026-11-19-coverage-chain-theorems.md"
+sha256 = "e6920e03db50c07762093b70b5da91a3d7af38bbd58ad53df947353d951cf293"
+
+[[source]]
+id = "radius"
+path = "../discussions/2026-11-20-explicit-radius-theorem.md"
+sha256 = "f385bce00efa0b3818115a0541073a1ff2d5c97d968c1dd176cfc812085491e5"
+
+[[source]]
+id = "circle"
+path = "../discussions/2026-11-20-explicit-radius-circle.md"
+sha256 = "ed272a992e80c9fde2cbaeaccf3491629e272139e0c7a9f7493c761353efefb7"
+
+[[source]]
+id = "map"
+path = "../discussions/2026-11-18-t2-t3-result-map.md"
+sha256 = "360629780c367b931b716ca86cfe68a2bdab6efe20f674391da0ab53530e7e22"
+
+[[source]]
+id = "targeting"
+path = "../discussions/2026-11-18-t3-boundary-targeting.md"
+sha256 = "1cddf3351b9e7bad239fdb93690e05ca1aa10b3439b5869e55ddc50e71d9d504"
+
+[[source]]
+id = "strength"
+path = "../discussions/2026-11-18-t3-certificate-strength.md"
+sha256 = "ce84c846b5ba7d2749381828017fe43969913c32efa55cc78d716c8c959bbd3c"
+
+[[source]]
+id = "toy"
+path = "../discussions/2026-11-19-analytic-toy-family.md"
+sha256 = "98b8652c8e8b5657c749fa02d0d2ee6e251797b6bd71ae772bf9b78139d0bf3c"
+
+[[source]]
+id = "nov11"
+path = "../discussions/2026-11-11-t2-t3-coverage-bound-and-targeting.md"
+sha256 = "6b98561fc30d4a10bf0e0be94231a1c1b5f801f2a6cf9f771546ee523492233b"
+
+[[source]]
+id = "qa1"
+path = "../discussions/q_and_a.md"
+sha256 = "548640be3097ef14e48fa4f4ffcc2f3192ebd30cff533b8d7a41a69b46f9f32e"
+
+[[source]]
+id = "qa2"
+path = "../discussions/q_and_a_2.md"
+sha256 = "c275e741a253f3d7f6369c3ae5691a4cc6dfc2e714f71ea921d609b0462c15f4"

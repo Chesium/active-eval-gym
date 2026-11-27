@@ -1,0 +1,28 @@
+% Standalone note: boundary targeting in a one-step contraction model.
+% Not part of main_report.tex. Build from this directory with pdflatex and BibTeX
+% (output directory build/), as for the main report.
+\documentclass{l4dc2026}
+
+% amsmath, amssymb, natbib, graphicx, url, algorithm2e are loaded by the class.
+\usepackage{times}
+
+\title[One-Step Contraction Model]{Boundary Targeting in a One-Step Contraction Model}
+
+\author{%
+ \Name{Shimin Chen} \Email{cshimin@engineering.upenn.edu}
+}
+
+% Blank the proceedings banner, as in main_report.tex.
+\makeatletter
+\g@addto@macro\ps@jmlrtps{\def\@oddhead{}\let\@evenhead\@oddhead}
+\makeatother
+
+\begin{document}
+
+\maketitle
+
+\input{Report_Sections/08_one_step_contraction}
+
+\bibliography{references.bib}
+
+\end{document}

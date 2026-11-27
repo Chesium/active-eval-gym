@@ -1,0 +1,348 @@
+\section{Boundary targeting in a one-step contraction model}
+\label{sec:onestep}
+
+The general explicit-radius theorem for boundary targeting (research note,
+Section~5.8) needs several technical ingredients: model-based cost intervals
+built from a truncated matrix recursion, a Taylor expansion along every ray of
+initial states, and a separate argument relating the training band to the cost
+threshold. This section imposes three constraints. The cost looks one step
+ahead, the plants are fully actuated, and the radius of the initial state has a
+Rayleigh law. Under these constraints coverage has a closed form, and every
+claim has a short proof. The plant family is finite, and the initial directions
+may lie on a finite grid; only the radius is random.
+
+The claims are:
+\begin{enumerate}
+\item \emph{Stability meaning} (Proposition~\ref{prop:onestep_stability}).
+Acceptance is one-step contraction into a target ball. A plant succeeds in
+every direction exactly when its closed loop is a $\gamma$-contraction, and
+coverage lies between the worst-case and best-case one-step gains.
+\item \emph{Coverage ascent is reweighted least squares}
+(Theorem~\ref{thm:onestep_gradient}). The coverage gradient is a least-squares
+training direction with explicit weights $\omega(p)=(1-p)\ln^2(1-p)$, where $p$
+is the current success probability of a plant--direction pair. Training with
+these weights is exactly steepest coverage ascent.
+\item \emph{Exact steps} (Lemma~\ref{lem:onestep_step}). A gain step changes
+each squared one-step gain by an exact quadratic whose curvature is at most~2.
+\item \emph{An explicit finite-step guarantee}
+(Theorem~\ref{thm:onestep_radius} and Corollary~\ref{cor:onestep_targeting}).
+For every common step length below an explicit radius, boundary-targeted
+training raises coverage more than uniform training. No hypothesis on the
+band error is needed.
+\end{enumerate}
+
+\subsection{Setting}
+
+\begin{definition}[One-step contraction model]
+\label{def:onestep}
+\begin{itemize}
+\item \emph{Plants and controller.} $\Theta$ is a finite set of plants with
+weights $\mu_\theta>0$, $\sum_\theta\mu_\theta=1$. Each plant is fully actuated,
+$x^+=A_\theta x+u$ with $A_\theta\in\mathbb R^{n\times n}$, and the controller
+is $u=-Kx$. The closed loop is $G_\theta(K)=A_\theta-K$.
+\item \emph{Initial states.} $x=\varsigma\hat x$. The direction $\hat x$ has a
+law $\nu$ on the unit sphere, for example $N$ equally spaced directions on the
+circle. Independently, the radius $\varsigma\ge0$ is Rayleigh with scale
+$\sigma>0$, so that $\Pr(\varsigma^2\le t)=1-e^{-t/(2\sigma^2)}$.
+\item \emph{Acceptance.} A plant--state pair $(\theta,x)$ is accepted under $K$
+if one step lands in the target ball of radius $\rho>0$:
+$\|G_\theta(K)x\|_2\le\rho$. This is the threshold rule $J\le h$ for the
+one-step cost $J=\|x_1\|_2^2$, that is, horizon $H=1$, terminal weight $I$,
+$R=0$ and $h=\rho^2$.
+\item \emph{Coverage.} $C(K)$ is the probability that a random plant--state
+pair is accepted.
+\end{itemize}
+Write $c=\rho^2/(2\sigma^2)$, $g_\theta(\hat x)=\|G_\theta(K)\hat x\|_2$ for the
+\emph{one-step gain} in direction $\hat x$, and $p_\theta(\hat x)$ for the
+\emph{success probability} of the pair $(\theta,\hat x)$, the probability over
+$\varsigma$ that $(\theta,\varsigma\hat x)$ is accepted. Let
+$\pi(t)=1-e^{-c/t}$ for $t>0$ and $\pi(0)=1$.
+\end{definition}
+
+In two dimensions with uniformly distributed directions, $x$ is simply
+$N(0,\sigma^2I)$. A fixed radius would make every $p_\theta(\hat x)$ equal to 0 or
+1, as in the recorded studies; the random radius is what makes coverage smooth.
+
+\begin{lemma}[Closed form]
+\label{lem:onestep_closed}
+$p_\theta(\hat x)=\pi\big(g_\theta(\hat x)^2\big)$ and
+$C(K)=\sum_\theta\mu_\theta\,\mathbb E_{\hat x\sim\nu}\big[p_\theta(\hat x)\big]$.
+Moreover, $C$ is infinitely differentiable in $K$.
+\end{lemma}
+
+\begin{proof}
+Given $(\theta,\hat x)$, the pair is accepted exactly when
+$\varsigma^2g_\theta(\hat x)^2\le\rho^2$, which has probability
+$1-e^{-\rho^2/(2\sigma^2g^2)}=\pi(g^2)$; if $g=0$ it is always accepted. Average
+over $\theta$ and $\hat x$. The function $t\mapsto e^{-c/t}\mathbf 1\{t>0\}$ is
+$C^\infty$ on $\mathbb R$, and $g_\theta(\hat x)^2$ is a polynomial in $K$, so each
+$p_\theta(\hat x)$ is $C^\infty$ in $K$. The expectation over $\hat x$ preserves
+this, because all derivatives are bounded on bounded sets of gains.
+\end{proof}
+
+\begin{proposition}[Stability meaning]
+\label{prop:onestep_stability}
+\begin{enumerate}
+\item[(i)] $p_\theta(\hat x)$ is a strictly decreasing function of the one-step
+gain $g_\theta(\hat x)$.
+\item[(ii)] With $\sigma_{\max}$ and $\sigma_{\min}$ the largest and smallest
+singular values,
+\[
+ \sum_\theta\mu_\theta\,\pi\big(\sigma_{\max}(G_\theta)^2\big)
+ \ \le\ C(K)\ \le\
+ \sum_\theta\mu_\theta\,\pi\big(\sigma_{\min}(G_\theta)^2\big).
+\]
+\item[(iii)] For $\gamma>0$ and a plant $\theta$, the following are equivalent:
+\begin{itemize}
+\item[(a)] $p_\theta(\hat x)\ge\pi(\gamma^2)$ for every unit vector $\hat x$;
+\item[(b)] $\|G_\theta(K)\|_2\le\gamma$;
+\item[(c)] $V(x)=\|x\|_2^2$ satisfies $V(G_\theta x)\le\gamma^2V(x)$ for all $x$.
+\end{itemize}
+If $\gamma<1$, these imply global exponential stability of
+$x^+=G_\theta x$ at rate $\gamma$. The same $V$ is then a common Lyapunov function
+for every plant that satisfies them.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) $\pi$ is strictly decreasing on $[0,\infty)$. (ii) For every unit $\hat x$,
+$\sigma_{\min}(G_\theta)\le g_\theta(\hat x)\le\sigma_{\max}(G_\theta)$; apply (i)
+and average. (iii) (a)$\Leftrightarrow$(b) because
+$\sup_{\hat x}g_\theta(\hat x)=\|G_\theta\|_2$ and $\pi$ is decreasing.
+(b)$\Leftrightarrow$(c) is the definition of the operator norm. Then
+$\|x_t\|_2\le\gamma^t\|x_0\|_2$.
+\end{proof}
+
+So coverage measures how reliably one closed-loop step contracts a random start
+into the target ball. It interpolates between the worst-case and best-case
+one-step gains. Plants that are $\gamma$-contractions succeed in every direction
+with probability at least $\pi(\gamma^2)$. With a finite direction grid,
+condition~(a) on the grid alone is necessary but not sufficient for~(b).
+
+\subsection{The coverage gradient and the optimal training law}
+
+Training uses a law $q$ on plant--direction pairs at unit radius. The training
+objective is the weighted least-squares cost
+\[
+ F_q(K)=\mathbb E_{(\theta,\hat x)\sim q}\,\|G_\theta(K)\hat x\|_2^2,
+ \qquad
+ D_q=-\nabla_KF_q(K)=2\,\mathbb E_q\big[G_\theta\hat x\hat x^\top\big].
+\]
+Training pairs at other radii only rescale the weights. The direction $D_q$ is
+linear in $q$, so a mixture of training laws gives the same mixture of
+directions.
+
+\begin{theorem}[Coverage ascent is reweighted least squares]
+\label{thm:onestep_gradient}
+Let $\omega(p)=(1-p)\ln^2(1-p)$ for $p\in[0,1)$, and $\omega(1)=0$. Then
+\begin{equation}
+\label{eq:onestep_gradient}
+ \nabla_KC(K)=\frac2c\sum_\theta\mu_\theta\,
+ \mathbb E_{\hat x\sim\nu}\Big[\omega\big(p_\theta(\hat x)\big)\,
+ G_\theta\hat x\hat x^\top\Big].
+\end{equation}
+Consequently, suppose training uses the reference pairs with the law
+\[
+ q_\star(\theta,\hat x)=\frac{\mu_\theta\,\nu(\hat x)\,\omega(p_\theta(\hat x))}{Z},
+ \qquad Z=\sum_\theta\mu_\theta\,\mathbb E_\nu[\omega(p_\theta)]>0 .
+\]
+Then $D_{q_\star}=(c/Z)\,\nabla_KC(K)$. The training step is steepest coverage
+ascent: among all unit directions $V$, the first-order coverage rate
+$\langle\nabla_KC(K),V\rangle_F$ is largest at $V=D_{q_\star}/\|D_{q_\star}\|_F$.
+The weight $\omega$ is continuous on $[0,1]$, vanishes at $p=0$ and $p=1$,
+increases up to $p=1-e^{-2}\approx0.86$, decreases afterwards, and has maximum
+$4e^{-2}$.
+\end{theorem}
+
+\begin{proof}
+Write $Q=g_\theta(\hat x)^2$ for the squared gain and $u=c/Q$. Then
+$\pi'(Q)=-(c/Q^2)e^{-c/Q}=-u^2e^{-u}/c$, and
+$\nabla_KQ=-2G_\theta\hat x\hat x^\top$. By the chain rule,
+$\nabla_Kp=(2/c)\,u^2e^{-u}\,G_\theta\hat x\hat x^\top$. Since
+$u=-\ln(1-p)$ and $e^{-u}=1-p$, $u^2e^{-u}=\omega(p)$. Average using
+Lemma~\ref{lem:onestep_closed}. The formula for $D_{q_\star}$ follows by
+substituting $q_\star$ into $D_q$. Maximality follows from Cauchy--Schwarz. For the
+shape of $\omega$, put $v=1-p$: then $\frac d{dv}(v\ln^2v)=\ln v\,(\ln v+2)$
+vanishes at $v=e^{-2}$.
+\end{proof}
+
+\emph{Interpretation.} The training law that ascends coverage fastest puts no
+weight on pairs that always succeed ($p\to1$), because they cannot gain, or on
+pairs that almost never succeed ($p\to0$), because a small step cannot rescue
+them. Its weight peaks at success probability $1-e^{-2}\approx0.86$. This
+derives, in this model, the heuristic of training where success is ``sometimes,
+but not always'' achieved \citep{florensa2017reverse}, with an explicit weight in
+place of a fixed band. The rule is evaluation-guided: $p_\theta(\hat x)$ is the
+success rate of the pair under the current controller. A hard cost band is an
+approximation of $q_\star$.
+
+\subsection{Finite steps}
+
+\begin{lemma}[Exact quadratic step]
+\label{lem:onestep_step}
+Let $\|V\|_F=1$ and $t\in\mathbb R$. For every plant and unit direction,
+\[
+ g_\theta(\hat x;K+tV)^2=g_\theta(\hat x)^2-t\,a+t^2k,
+ \qquad a=2\langle G_\theta\hat x,V\hat x\rangle,\quad k=\|V\hat x\|_2^2,
+\]
+with $|a|\le2g_\theta(\hat x)$ and $0\le k\le1$.
+\end{lemma}
+
+\begin{proof}
+$G_\theta(K+tV)=G_\theta-tV$; expand the square. Cauchy--Schwarz gives
+$|a|\le2\|G_\theta\hat x\|_2\|V\hat x\|_2$, and
+$\|V\hat x\|_2\le\|V\|_2\le\|V\|_F=1$.
+\end{proof}
+
+\begin{theorem}[Explicit-radius comparison]
+\label{thm:onestep_radius}
+Let $\kappa=(3+\sqrt3)^3(1+\sqrt3)\,e^{-(3+\sqrt3)}\approx2.55$,
+$g_{\max}=\max_\theta\|G_\theta(K)\|_2$ and
+\[
+ L(s)=\frac{4\kappa}{c^2}\,(g_{\max}+s)^2+\frac{8e^{-2}}{c}.
+\]
+For every unit direction $V$ and $s\ge0$,
+\[
+ \big|C(K+sV)-C(K)-s\langle\nabla_KC(K),V\rangle_F\big|\le\tfrac12s^2L(s).
+\]
+Hence, for unit directions $V_1,V_0$ and
+$\Delta=\langle\nabla_KC(K),V_1-V_0\rangle_F$,
+\begin{equation}
+\label{eq:onestep_comparison}
+ C(K+sV_1)-C(K+sV_0)\ \ge\ s\Delta-s^2L(s)\qquad(s\ge0).
+\end{equation}
+If $\Delta>0$, then $C(K+sV_1)>C(K+sV_0)$ for every $0<s<s_\star$, where $s_\star$ is
+the unique positive root of $sL(s)=\Delta$. In closed form,
+\[
+ s_\star\ \ge\ \min\Big\{g_{\max},\ \frac{\Delta}{16\kappa g_{\max}^2/c^2+8e^{-2}/c}\Big\}
+ \qquad(g_{\max}>0).
+\]
+\end{theorem}
+
+\begin{proof}
+Fix $(\theta,\hat x)$ and set $Q(t)=g_\theta(\hat x;K+tV)^2$ and
+$P(t)=\pi(Q(t))$. By Lemma~\ref{lem:onestep_step},
+$|Q'(t)|=|-a+2tk|\le2(g_{\max}+t)$ and $0\le Q''(t)=2k\le2$. With $u=c/Q$,
+\[
+ \pi'(Q)=-\frac{u^2e^{-u}}{c},\qquad
+ \pi''(Q)=\frac{(2u^3-u^4)e^{-u}}{c^2}.
+\]
+Over $u>0$, $u^2e^{-u}$ has maximum $4e^{-2}$ at $u=2$. Also $|2u^3-u^4|e^{-u}$ has
+maximum $\kappa$, attained at a root of $u^2-6u+6=0$, namely $u=3+\sqrt3$. Both
+derivatives vanish at $Q=0$, so $P$ is $C^2$ even where $Q(t)=0$. Hence, for
+$0\le t\le s$,
+\[
+ |P''(t)|\le|\pi''(Q)|\,Q'(t)^2+|\pi'(Q)|\,Q''(t)\le L(s).
+\]
+Taylor's theorem with Lagrange remainder gives
+$|P(s)-P(0)-sP'(0)|\le\tfrac12s^2L(s)$. Averaging over $(\theta,\hat x)$ gives the
+first claim, since $\frac{d}{ds}C(K+sV)|_{s=0}=\langle\nabla_KC,V\rangle_F$.
+Apply it to $V_1$ and $V_0$ and subtract.
+
+The map $s\mapsto sL(s)$ increases strictly from $0$ to $\infty$, so it has a
+unique root. For $s\le g_{\max}$, $(g_{\max}+s)^2\le4g_{\max}^2$, which gives the
+closed-form lower bound.
+\end{proof}
+
+\begin{corollary}[Targeting beats uniform training]
+\label{cor:onestep_targeting}
+Let the uniform training law be $q_{\mathrm{base}}$, for example $\mu\otimes\nu$
+on the reference pairs, with direction $D_0=D_{q_{\mathrm{base}}}$. Let
+$D_\star=D_{q_\star}$, and for $\lambda\in[0,1]$ let
+$D_\lambda=D_{(1-\lambda)q_{\mathrm{base}}+\lambda q_\star}=(1-\lambda)D_0+\lambda D_\star$.
+Assume $D_\lambda\ne0$ and write $\hat D_\lambda=D_\lambda/\|D_\lambda\|_F$.
+\begin{enumerate}
+\item[(i)] The first-order coverage rate $\langle\nabla_KC,\hat D_\lambda\rangle_F$
+is nondecreasing in $\lambda$. At $\lambda=1$ it equals $\|\nabla_KC\|_F$, the
+largest possible rate.
+\item[(ii)] $\Delta_\lambda=\langle\nabla_KC,\hat D_\lambda-\hat D_0\rangle_F\ge0$, and
+$\Delta_1=\tfrac12\|\nabla_KC\|_F\,\|\hat D_\star-\hat D_0\|_F^2$.
+\item[(iii)] Whenever $\Delta_\lambda>0$, the $\lambda$-targeted step strictly
+beats the uniform step, $C(K+s\hat D_\lambda)>C(K+s\hat D_0)$, for every
+$0<s<s_\star(\Delta_\lambda)$ of Theorem~\ref{thm:onestep_radius}.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+By Theorem~\ref{thm:onestep_gradient}, $D_\star=\beta\nabla_KC$ with $\beta>0$.
+Decompose $D_0=\alpha e+w$, where $e=\nabla_KC/\|\nabla_KC\|_F$ and
+$w\perp e$. Then
+$D_\lambda=\big((1-\lambda)\alpha+\lambda\beta\|\nabla_KC\|_F\big)e+(1-\lambda)w$.
+If $w\ne0$, the angle $\phi_\lambda$ between $D_\lambda$ and $e$ satisfies
+\[
+ \cot\phi_\lambda=\frac{\alpha}{\|w\|_F}+\frac{\lambda}{1-\lambda}\,
+ \frac{\beta\|\nabla_KC\|_F}{\|w\|_F},
+\]
+which increases in $\lambda\in[0,1)$. So $\phi_\lambda$ decreases, and
+$\cos\phi_\lambda=\langle e,\hat D_\lambda\rangle_F$ increases, reaching 1 at
+$\lambda=1$. If $w=0$, then $\cos\phi_\lambda\in\{-1,1\}$ changes at most once,
+from $-1$ to $1$. This proves (i), and (ii) follows from (i). For $\Delta_1$, use
+the identity $\langle e,e-\hat D_0\rangle_F=\tfrac12\|e-\hat D_0\|_F^2$ for unit
+vectors. (iii) is Theorem~\ref{thm:onestep_radius} with $V_1=\hat D_\lambda$ and
+$V_0=\hat D_0$.
+\end{proof}
+
+\subsection{Scope, price of the constraints, and a numerical check}
+
+\begin{remark}[What the constraints remove]
+\label{rem:onestep_removed}
+Compared with the general theorem, the following are no longer needed:
+\begin{itemize}
+\item the model-based cost intervals, since Lemma~\ref{lem:onestep_step} is
+exact;
+\item the threshold annuli and the suprema of the radial density, since
+$\pi$ has universal derivative bounds;
+\item any gap between the threshold and the spectrum of the cost matrices;
+\item the band-error hypothesis $M_\lambda>\epsilon_B$, because the weights of
+Theorem~\ref{thm:onestep_gradient} make the band error zero by construction.
+\end{itemize}
+Everything is a finite sum, so no measure theory is required.
+Theorem~\ref{thm:onestep_gradient} is the threshold-mean formula for the
+coverage gradient, specialized to this reset law, in closed form.
+\end{remark}
+
+\begin{remark}[Price of the constraints]
+\label{rem:onestep_price}
+\begin{itemize}
+\item \emph{Horizon.} With $H=1$, acceptance looks one step ahead, so it is a
+contraction criterion rather than multi-step performance.
+Equation~\eqref{eq:onestep_gradient} holds for any horizon and weights, with
+$\nabla_KQ$ taken from the multi-step cost, because it uses only homogeneity
+of the cost in the initial state. Lemma~\ref{lem:onestep_step} and
+Theorem~\ref{thm:onestep_radius} are where $H=1$ is used.
+\item \emph{Actuation.} For a general input matrix $B$, replace
+$G_\theta\hat x\hat x^\top$ by $B^\top G_\theta\hat x\hat x^\top$ in
+\eqref{eq:onestep_gradient}. In Lemma~\ref{lem:onestep_step}, $|a|\le2g\|B\|_2$
+and $k\le\|B\|_2^2$, so the constants scale with $\|B\|_2$.
+\item \emph{Radius law.} Other radius laws give other explicit weights. A
+uniform law on the disk of radius $r$ gives weights proportional to
+$Q^{-2}\mathbf 1\{Q>\rho^2/r^2\}$, where $Q$ is the squared gain,, with a kink at full acceptance.
+\item \emph{One update with equal lengths.} The claims compare one step of
+equal length from a common controller. For unequal lengths $s_1$ and $s_0$,
+the first-order term becomes
+$s_1\langle\nabla_KC,V_1\rangle_F-s_0\langle\nabla_KC,V_0\rangle_F$.
+\item \emph{Conservatism.} $s_\star$ is a worst-case radius; see the next remark.
+\end{itemize}
+\end{remark}
+
+\begin{remark}[Numerical check]
+\label{rem:onestep_numerics}
+This is a scratch check, and the script is not in the repository. It used 300
+random families with $n=2$, five plants and a grid of 64 directions, with $c$
+varied around the median squared gain.
+\begin{itemize}
+\item \eqref{eq:onestep_gradient} matched central finite differences of $C$
+to a relative error of $3\times10^{-8}$.
+\item The remainder bound and \eqref{eq:onestep_comparison} had no violations on
+a grid of step lengths.
+\item The radius is conservative. With the universal constant $L(s)$, the median
+ratio $s_\star/s_{\mathrm{true}}$ is below $10^{-3}$, where $s_{\mathrm{true}}$ is
+the first length at which the true advantage of $\hat D_\star$ over a random
+direction ends. A sharper per-direction constant, still computed from data at
+$K$ only, gives a median ratio of 0.029 (interquartile range 0.016--0.049). This
+was on the 25 of 80 families whose advantage ended before $s=5$; in the other
+55 it lasted throughout.
+\end{itemize}
+The model therefore gives a clean statement of the mechanism with short proofs.
+It does not give a radius that covers practical step sizes.
+\end{remark}

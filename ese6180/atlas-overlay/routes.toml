@@ -1,0 +1,282 @@
+# Typed links for the Stage 3 walkthrough (coordinator-owned). Arrows point from an idea to its consumer.
+# Each station's `prereqs` also generate required arrows. Roles: required, sufficient, illustrative, motivation,
+# optional. See RL Atlas docs/guarantees.md.
+
+[[route]]
+id = "read-stage3-headline"
+title = "Read the Stage 3 headline: boundary targeting beats background training"
+destination = "t3-structural"
+
+# ---- The question ----
+[[link]]
+from = "t3-setting"
+to = "t3-acceptance"
+role = "required"
+at = "Acceptance is a threshold on the H-step cost defined here"
+
+[[link]]
+from = "t3-acceptance"
+to = "t3-arms"
+role = "required"
+at = "The band is defined by closeness of the cost to the acceptance threshold"
+
+[[link]]
+from = "lyapunov-functions"
+to = "t3-acceptance"
+role = "motivation"
+at = "The three boundaries: stability and the Stage 2 guard are not acceptance"
+
+# ---- Toolbox to consumers ----
+[[link]]
+from = "tool-probability"
+to = "t3-arms"
+role = "required"
+at = "The band law as a conditional law; mixtures of training laws"
+
+[[link]]
+from = "tool-arrows"
+to = "t3-turn"
+role = "required"
+at = "Polarization for unit vectors; projections onto the unit turn"
+
+[[link]]
+from = "tool-arrows"
+to = "t3-rate"
+role = "required"
+at = "Cauchy–Schwarz bounds the band error along the turn"
+
+[[link]]
+from = "tool-arrows"
+to = "t3-band"
+role = "required"
+at = "A weighted average is no farther than the farthest averaged point"
+
+[[link]]
+from = "tool-matrix-gradient"
+to = "t3-arms"
+role = "required"
+at = "Steepest descent and the gradient of a fixed-weight average"
+
+[[link]]
+from = "tool-matrix-gradient"
+to = "t3-turn"
+role = "required"
+at = "Gradients of fixed-weight averages; band rates as directional derivatives"
+
+[[link]]
+from = "tool-matrix-gradient"
+to = "t3-edge"
+role = "required"
+at = "Chain rule for the threshold radius; the directional coverage rate"
+
+[[link]]
+from = "tool-matrix-gradient"
+to = "t3-band"
+role = "required"
+at = "Chain rule for the ramp of the cost"
+
+[[link]]
+from = "tool-probability"
+to = "t3-setting"
+role = "required"
+at = "The perturbation law and the start law"
+
+[[link]]
+from = "tool-probability"
+to = "t3-acceptance"
+role = "required"
+at = "Coverage is a probability; the density of the cost"
+
+[[link]]
+from = "tool-probability"
+to = "t3-turn"
+role = "required"
+at = "Band law as a conditional law; mixtures average the same way"
+
+[[link]]
+from = "tool-probability"
+to = "t3-band"
+role = "required"
+at = "Conditioning on the band; the density of the cost at a level"
+
+[[link]]
+from = "tool-probability"
+to = "t3-edge"
+role = "required"
+at = "Radial CDF and density; the cost density f_J(h)"
+
+[[link]]
+from = "tool-polar"
+to = "t3-acceptance"
+role = "required"
+at = "Threshold radius: each ray meets the acceptable set in a segment"
+
+[[link]]
+from = "tool-polar"
+to = "t3-edge"
+role = "required"
+at = "Coverage as an average of radial CDFs at the threshold radius"
+
+[[link]]
+from = "tool-polar"
+to = "t3-band"
+role = "required"
+at = "Slicing the band by cost level along rays"
+
+[[link]]
+from = "tool-polar"
+to = "t3-radius"
+role = "required"
+at = "Certificate sets are star-shaped, so each certificate mass is a ray average"
+
+[[link]]
+from = "tool-integrals"
+to = "t3-edge"
+role = "required"
+at = "Leibniz rule for the moving threshold radius; derivative under the average"
+
+[[link]]
+from = "tool-integrals"
+to = "t3-edge-parameter"
+role = "required"
+at = "Fubini/Tonelli over directions after the per-direction substitution"
+
+[[link]]
+from = "tool-integrals"
+to = "t3-band"
+role = "required"
+at = "Differentiating the smoothed coverage under the expectation"
+
+[[link]]
+from = "tool-integrals"
+to = "t3-radius"
+role = "required"
+at = "Integrating pointwise bounds over directions and plants (Tonelli)"
+
+[[link]]
+from = "tool-coarea"
+to = "t3-edge-parameter"
+role = "required"
+at = "Per-direction substitution: the 1D coarea formula"
+
+[[link]]
+from = "tool-taylor"
+to = "t3-radius"
+role = "required"
+at = "Taylor expansion with Lagrange remainder along each ray; the positive root of a quadratic"
+
+[[link]]
+from = "tool-taylor"
+to = "t3-intervals"
+role = "required"
+at = "Truncating a polynomial in the step and bounding the rest"
+
+[[link]]
+from = "tool-matrix-order"
+to = "t3-intervals"
+role = "required"
+at = "Loewner order, spectral absolute value and congruence in the remainder recursion"
+
+[[link]]
+from = "tool-compactness"
+to = "t3-radius"
+role = "required"
+at = "Finite constants and an admissible radius from continuity on a compact set"
+
+# ---- The chain ----
+[[link]]
+from = "t3-arms"
+to = "t3-turn"
+role = "required"
+at = "The two arms and the band mean gradient"
+
+[[link]]
+from = "t3-acceptance"
+to = "t3-edge"
+role = "required"
+at = "Coverage and the threshold radius"
+
+[[link]]
+from = "t3-edge"
+to = "t3-band"
+role = "required"
+at = "The level means and the cost density defined with the edge"
+
+[[link]]
+from = "t3-turn"
+to = "t3-rate"
+role = "required"
+at = "The band's pull along the turn, M_λ"
+
+[[link]]
+from = "t3-band"
+to = "t3-rate"
+role = "required"
+at = "The band error ε_B between the band mean and the threshold mean"
+
+[[link]]
+from = "t3-edge"
+to = "t3-rate"
+role = "required"
+at = "The first-order coverage rate along a direction"
+
+[[link]]
+from = "t3-edge"
+to = "t3-edge-parameter"
+role = "required"
+at = "The ray form that the parameter-space form rewrites"
+
+[[link]]
+from = "t3-edge-parameter"
+to = "t3-edge"
+role = "optional"
+at = "Reading the threshold mean as an average over the robustness edge"
+
+[[link]]
+from = "t3-setting"
+to = "t3-intervals"
+role = "required"
+at = "The cost recursion that the interval lemma expands"
+
+[[link]]
+from = "t3-intervals"
+to = "t3-radius"
+role = "required"
+at = "Certificate masses bracket the true coverage"
+
+[[link]]
+from = "t3-edge"
+to = "t3-radius"
+role = "required"
+at = "The first-order term of the certificate is the coverage rate"
+
+[[link]]
+from = "t3-rate"
+to = "t3-structural"
+role = "required"
+at = "The lower bound on the rate difference from the turn"
+
+[[link]]
+from = "t3-radius"
+to = "t3-structural"
+role = "required"
+at = "The explicit radius increases with the rate difference"
+
+# ---- Scope ----
+[[link]]
+from = "t3-limits"
+to = "t3-structural"
+role = "illustrative"
+at = "Non-examples and what the headline does not claim"
+
+[[link]]
+from = "t3-grid-certificates"
+to = "t3-structural"
+role = "optional"
+at = "On finite grids: net-coverage certificates instead of rates"
+
+[[link]]
+from = "t3-question"
+to = "t3-setting"
+role = "motivation"
+at = "The question this walkthrough answers"

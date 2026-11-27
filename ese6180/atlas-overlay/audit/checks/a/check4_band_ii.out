@@ -1,0 +1,21 @@
+Check 4: Lemma stage3_band(ii) with q_base = mu (continuous band)
+  family 0: h = 2.0314, f_J(h) = 1.6369e-01, ||gbar_h|| = 4.1928e+00
+    w/h   mu(B)      mu(B) MC   RAY-LEVEL   MC z max              ||b-gbar_h|| sup bound   
+    0.30  0.20135    0.20127    1.30e-15    0.70                  9.375e-02    1.217e+00   
+    0.10  0.06657    0.06668    2.32e-14    1.37                  1.043e-02    4.025e-01   
+    0.03  0.01995    0.01996    2.85e-15    1.30                  9.389e-04    1.204e-01   
+    0.01  0.00665    0.00667    4.45e-15    0.39                  1.043e-04    4.012e-02   
+  family 1: h = 8.9163, f_J(h) = 3.1670e-02, ||gbar_h|| = 4.1764e+01
+    w/h   mu(B)      mu(B) MC   RAY-LEVEL   MC z max              ||b-gbar_h|| sup bound   
+    0.30  0.17245    0.17227    7.90e-15    0.60                  1.173e+00    1.667e+01   
+    0.10  0.05659    0.05650    3.28e-14    1.45                  1.309e-01    5.401e+00   
+    0.03  0.01695    0.01693    4.73e-15    1.62                  1.179e-02    1.602e+00   
+    0.01  0.00565    0.00562    6.31e-15    2.00                  1.310e-03    5.324e-01   
+  family 2: h = 7.6139, f_J(h) = 3.3766e-02, ||gbar_h|| = 8.3127e+00
+    w/h   mu(B)      mu(B) MC   RAY-LEVEL   MC z max              ||b-gbar_h|| sup bound   
+    0.30  0.15759    0.15778    9.61e-15    0.73                  2.616e-01    3.227e+00   
+    0.10  0.05154    0.05150    6.62e-15    1.46                  2.904e-02    1.067e+00   
+    0.03  0.01543    0.01536    1.19e-14    2.29                  2.613e-03    3.188e-01   
+    0.01  0.00514    0.00516    6.46e-15    2.35                  2.904e-04    1.061e-01   
+  RAY-LEVEL: relative difference of the two slicings (should be quadrature-level).
+  MC z max: largest |MC - RAY| / s.e. over the matrix entries (O(1) expected).

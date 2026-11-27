@@ -1,0 +1,87 @@
+# Stage 3 walkthrough symbols for the Symbols page (coordinator-owned). Walkthrough notation; the route
+# contract maps each symbol to the report and the notes.
+
+[[symbol]]
+tex = 'z=(\theta,x),\ J(z)=x^\top P_H(K,\theta)\,x'
+text = "A condition pairs a perturbed plant θ with a start x; J is its H-step closed-loop cost under the gain K."
+station = "t3-setting"
+
+[[symbol]]
+tex = 'h,\ C(K)=\mu\{J\le h\}'
+text = "The acceptance threshold, and coverage: the reference probability that a condition's cost is at most h."
+station = "t3-acceptance"
+
+[[symbol]]
+tex = 'x=\varsigma\hat x,\ \hat J_\theta(\hat x)'
+text = "A start as radius times unit direction; the unit cost, so that the cost along a ray is the radius squared times the unit cost."
+station = "tool-polar"
+
+[[symbol]]
+tex = '\bar\varsigma=\sqrt{h/\hat J}'
+text = "The threshold radius: along a ray, a start is accepted exactly when its radius is at most this."
+station = "t3-acceptance"
+
+[[symbol]]
+tex = 'F,\ f,\ f_J(\tau)'
+text = "The radial CDF and density of the start law along a ray, and the density of the cost at level τ."
+station = "tool-probability"
+
+[[symbol]]
+tex = '\langle\,\cdot\,\rangle'
+text = "Average over perturbations and start directions."
+station = "tool-polar"
+
+[[symbol]]
+tex = 'w,\ \mathcal B=\{|J-h|\le w\}'
+text = "The band half-width and the training band: conditions whose cost is within w of the threshold."
+station = "t3-arms"
+
+[[symbol]]
+tex = 'q_{\mathrm{base}},\ q_{\mathrm{tar}},\ q=(1-\lambda)q_{\mathrm{base}}+\lambda q_{\mathrm{tar}}'
+text = "The background training law, the band law, and their mixture with mixture weight λ."
+station = "t3-arms"
+
+[[symbol]]
+tex = 'b,\ D_0,\ D_1,\ \hat D_1-\hat D_0'
+text = "The band mean gradient; the background and targeted descent directions; the turn between their unit directions."
+station = "t3-turn"
+
+[[symbol]]
+tex = 'M_\lambda'
+text = "The component of −b along the unit turn: how strongly the band pulls the step off the background direction."
+station = "t3-turn"
+
+[[symbol]]
+tex = '\epsilon_B=\|b-\bar g_h\|_F'
+text = "The band error: the distance between the band mean gradient and the threshold mean gradient."
+station = "t3-band"
+
+[[symbol]]
+tex = '\bar g_h,\ \dot c(V)'
+text = "The threshold mean gradient; the first-order coverage rate along a unit direction V."
+station = "t3-edge"
+
+[[symbol]]
+tex = '\omega=f(\bar\varsigma)\,\bar\varsigma^{3}/(2h)'
+text = "The threshold weight of one plant and direction: how much coverage that ray gains per unit drop in its unit cost."
+station = "t3-edge"
+
+[[symbol]]
+tex = 'Z_j,\ \overline Z_j'
+text = "The truncation error of the degree-two cost expansion and its Loewner-order bound."
+station = "t3-intervals"
+
+[[symbol]]
+tex = 's_{\max},\ s_\star'
+text = "The admissible step radius and the explicit radius below which the targeted step provably wins."
+station = "t3-radius"
+
+[[symbol]]
+tex = '\Gamma_x(h),\ \rho(\theta,x)'
+text = "The robustness edge of a start x: the perturbations at which x sits exactly at the threshold; the joint density of perturbation and start."
+station = "t3-edge-parameter"
+
+[[symbol]]
+tex = 'c=\langle\bar g_h,D_0\rangle_F,\ \lambda^\ast'
+text = "The conflict: positive when background training lowers coverage to first order; a mixture weight above which targeting raises it."
+station = "t3-rate"

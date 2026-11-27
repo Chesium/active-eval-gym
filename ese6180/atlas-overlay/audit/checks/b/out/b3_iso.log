@@ -1,0 +1,134 @@
+{
+ "families": 200,
+ "violations_total": {
+  "outer": 0,
+  "first": 0,
+  "refined": 0,
+  "pw2": 0,
+  "pw3": 0,
+  "tight": 0,
+  "true3": 0,
+  "cert3": 0,
+  "parent": 0,
+  "annulus": 0,
+  "tail": 0,
+  "star_cert": 0,
+  "star_true": 0,
+  "par_joint": 0,
+  "star_unresolvable_points": 35
+ },
+ "min_slack_over_families": {
+  "outer": -8.586449223573593e-16,
+  "first": 4.008444433048918e-17,
+  "refined": -9.826096507330092e-19,
+  "pw2": -9.256920392498584e-17,
+  "pw3": -1.7165251672303381e-16,
+  "tight": 3.782600356188709e-17,
+  "true3": -9.568264815067189e-16,
+  "cert3": -1.460787111042356e-18,
+  "parent": -1.0705172964314271e-18
+ },
+ "families_dc_positive": 117,
+ "dc>0 but not float-resolvable (min(s_max,s_star)*dc < 1e-10), excluded below": 1,
+ "ratio medians including unresolvable families: s_star/s_cert": {
+  "n": 117,
+  "median": 0.2505060181689195,
+  "q25": 0.1755099185772691,
+  "q75": 0.32270158099117247,
+  "max": 0.5805501725689954
+ },
+ "chi2_rel_err_true": {
+  "n": 200,
+  "median": 3.9334837329388394e-07,
+  "q25": 3.955569390296725e-08,
+  "q75": 2.151513348654466e-05,
+  "max": 2424359.8099425356
+ },
+ "chi2_rel_err_cert": {
+  "n": 200,
+  "median": 6.618238023569259e-08,
+  "q25": 9.045177421476786e-09,
+  "q75": 2.1934145710247436e-06,
+  "max": 5834.023244121197
+ },
+ "s_star/s_cert (unclipped)": {
+  "n": 116,
+  "median": 0.250736679917381,
+  "q25": 0.1759721167160916,
+  "q75": 0.3237429554912319,
+  "max": 0.5805501725689954
+ },
+ "min(s_star,s_max)/s_cert": {
+  "n": 116,
+  "median": 0.25019291407459043,
+  "q25": 0.1759721167160916,
+  "q75": 0.3237429554912319,
+  "max": 0.5805501725689954
+ },
+ "best-fraction s_eff/s_cert": {
+  "n": 116,
+  "median": 0.3443061695782917,
+  "q25": 0.23955467004923925,
+  "q75": 0.45033799330202656,
+  "max": 0.7834040095927475
+ },
+ "s_cert censored (never failed before 50 s_max)": 0,
+ "s_star/s_true, censored excluded": {
+  "n": 96,
+  "median": 0.050024369067005116,
+  "q25": 0.016793637435429387,
+  "q75": 0.12748843763045672,
+  "max": 0.5451083349829084
+ },
+ "s_true censored (true advantage past 50 s_max)": 20,
+ "s_star/s_true, censored at upper bound s_star/cap": {
+  "n": 116,
+  "median": 0.03800154075336788,
+  "q25": 0.00415208915603064,
+  "q75": 0.11479899191224836,
+  "max": 0.5451083349829084
+ },
+ "min(s_star,s_max)/s_true, censored excluded": {
+  "n": 96,
+  "median": 0.050024369067005116,
+  "q25": 0.016793637435429387,
+  "q75": 0.1238343572279986,
+  "max": 0.5451083349829084
+ },
+ "s_cert/s_true": {
+  "n": 96,
+  "median": 0.22756757635458777,
+  "q25": 0.08952408477595508,
+  "q75": 0.4067280668959671,
+  "max": 0.9465381876416513
+ },
+ "s_max binds (s_max < s_star)": 2,
+ "Phi grid*1.01 below exact (count of families)": 0,
+ "Phi: directions with underflowed exact Phi": 1766,
+ "Phi: underflowed exact but grid > 0": 426,
+ "band widened to >= 1.0 h (D1 close to D0)": 0,
+ "theta weight sum (cont)": null,
+ "Phi exact/grid(no margin) worst": 1.0000763270166533,
+ "s_star grid/exact": {
+  "n": 116,
+  "median": 0.9982619835263025,
+  "q25": 0.9975568600505629,
+  "q75": 0.9988035364999922,
+  "max": 0.9999901558583109
+ },
+ "structural: M>epsB": 41,
+ "structural: L <= dc violations": 0,
+ "structural: s_star(L)/s_star": {
+  "n": 41,
+  "median": 0.8185440902810197,
+  "q25": 0.6935056654109523,
+  "q75": 0.9807115636173527,
+  "max": 0.9999965393610978
+ },
+ "structural: cdot consistency max": 2.220446049250313e-15,
+ "cdot1 > 0 and dc > 0": 116,
+ "median best s_max fraction": 0.5,
+ "seconds": 137.1194145679474,
+ "seed": 20261123,
+ "variant": "iso"
+}

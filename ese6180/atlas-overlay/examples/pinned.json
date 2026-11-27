@@ -1,0 +1,731 @@
+{
+ "meta": {
+  "generator": "ese6180/atlas-overlay/tools/search-example.js",
+  "engine": "RL.coverage 1.0.0",
+  "engineSha256": "6cb32f088ae5dbdd6955da5d8f1f7acbaec904c539e940788c9cf9931f7311f8",
+  "node": "v26.5.0",
+  "gitHead": "ad93e9d3d3ff593571fdc6cc81cefdd2b1709cf4",
+  "date": "2026-11-23",
+  "seconds": 91.687
+ },
+ "design": "The parameter ranges were set after an exploratory probe (turn angles and conflict counts only, at 16 θ nodes × 64 directions; no example was chosen from it). The probe showed that turns ≥ 15° occur in about 14% of moderate-gain settings and that conflict (ċ₀ < 0) needs stronger gains, wider mass ranges and higher coverage targets, so the declared grid includes them.",
+ "family": "discretized double integrator, uncertain mass θ ~ U[massLo, massHi], optional drag; Q = I; Rayleigh(σ) starts",
+ "grid": {
+  "dt": [
+   0.25,
+   0.5
+  ],
+  "mass": [
+   [
+    0.5,
+    2.5
+   ],
+   [
+    0.25,
+    4
+   ]
+  ],
+  "drag": [
+   0,
+   0.5
+  ],
+  "R": [
+   0.1,
+   1
+  ],
+  "H": [
+   4,
+   6
+  ],
+  "coverageTarget": [
+   0.3,
+   0.5,
+   0.7
+  ],
+  "lambda": [
+   0.5,
+   0.75
+  ],
+  "gainSeed": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ]
+ },
+ "fixed": {
+  "sigma": 1,
+  "wRel": 0.1,
+  "trainQuantiles": [
+   0.25,
+   0.5,
+   0.75
+  ]
+ },
+ "gainRule": "K = [[0.3·20^U₁, 0.3·20^U₂]] with U from C.rng(gainSeed)",
+ "quadrature": {
+  "search": {
+   "N": 16,
+   "directions": 64
+  },
+  "final": {
+   "N": 32,
+   "directions": 128
+  }
+ },
+ "criteria": {
+  "C1": "turn angle ∠(D̂₀, D̂₁) ≥ 15°",
+  "C2": "M_λ > ε_B",
+  "C3": "ċ₁ > ċ₀",
+  "C4": "s_⋆ > 0 and s_⋆ ≥ 0.005·s_end, where s_end (end of the true advantage) is found below the scan cap (stage 1: 4(‖K‖_F + 1); stage 2: 100(‖K‖_F + 1), see AMENDMENT)",
+  "C5": "conflict: ċ₀ < 0 < ċ₁"
+ },
+ "ranking": {
+  "E1": {
+   "require": [
+    "C1",
+    "C2",
+    "C3",
+    "C4"
+   ],
+   "prefer": "ċ₀ > 0 first (so that E1 and E1c tell different stories)",
+   "score": "largest s_⋆/s_end (most plottable guaranteed radius)",
+   "ties": "larger turn angle, then smaller candidate index"
+  },
+  "E1c": {
+   "require": [
+    "C1",
+    "C2",
+    "C3",
+    "C4",
+    "C5"
+   ],
+   "fallbacks": [
+    [
+     "C2",
+     "C3",
+     "C4",
+     "C5"
+    ],
+    [
+     "C3",
+     "C4",
+     "C5"
+    ],
+    [
+     "C3",
+     "C5"
+    ]
+   ],
+   "score": "largest s_⋆/s_end",
+   "ties": "larger turn angle, then smaller candidate index"
+  },
+  "recheck": "a candidate whose required criteria fail at the final quadrature is skipped and the next one in the ranking is taken"
+ },
+ "amendment": {
+  "stage": 2,
+  "capFactor": 100,
+  "date": "2026-11-23",
+  "reason": "Stage 1 used the scan cap 4(‖K‖_F + 1) for s_end. No candidate met C1–C5, so E1c came from the declared fallback (C3, C4, C5). Three conflict candidates met C1, C2, C3 and C5 and failed C4 only because their true advantage outlasted the cap, so their s_end was unknown. The cap is a computational limit, not part of the criterion. Stage 2 re-scans every candidate whose s_end was beyond the stage-1 cap, with the cap 100(‖K‖_F + 1), and applies the same criteria, ranking and fallbacks. Stage-1 values stay in the log (field stage1)."
+ },
+ "fractions": {
+  "stage1": {
+   "C1": {
+    "count": 140,
+    "fraction": 0.09114583333333333
+   },
+   "C2": {
+    "count": 230,
+    "fraction": 0.14973958333333334
+   },
+   "C3": {
+    "count": 807,
+    "fraction": 0.525390625
+   },
+   "C4": {
+    "count": 317,
+    "fraction": 0.20638020833333334
+   },
+   "C5": {
+    "count": 11,
+    "fraction": 0.007161458333333333
+   },
+   "C1-C4": {
+    "count": 14,
+    "fraction": 0.009114583333333334
+   },
+   "C1-C5": {
+    "count": 0,
+    "fraction": 0
+   },
+   "bandEmpty": {
+    "count": 28,
+    "fraction": 0.018229166666666668
+   },
+   "sEndBeyondCap": {
+    "count": 117,
+    "fraction": 0.076171875
+   }
+  },
+  "stage2": {
+   "C1": {
+    "count": 140,
+    "fraction": 0.09114583333333333
+   },
+   "C2": {
+    "count": 230,
+    "fraction": 0.14973958333333334
+   },
+   "C3": {
+    "count": 807,
+    "fraction": 0.525390625
+   },
+   "C4": {
+    "count": 327,
+    "fraction": 0.212890625
+   },
+   "C5": {
+    "count": 11,
+    "fraction": 0.007161458333333333
+   },
+   "C1-C4": {
+    "count": 17,
+    "fraction": 0.011067708333333334
+   },
+   "C1-C5": {
+    "count": 3,
+    "fraction": 0.001953125
+   },
+   "bandEmpty": {
+    "count": 28,
+    "fraction": 0.018229166666666668
+   },
+   "sEndBeyondCap": {
+    "count": 5,
+    "fraction": 0.0032552083333333335
+   }
+  },
+  "rescanned": 117
+ },
+ "total": 1536,
+ "stage1Choice": {
+  "E1": {
+   "candidateIndex": 92,
+   "required": [
+    "C1",
+    "C2",
+    "C3",
+    "C4"
+   ]
+  },
+  "E1c": {
+   "candidateIndex": 1486,
+   "required": [
+    "C3",
+    "C4",
+    "C5"
+   ],
+   "note": "declared fallback; fails C1 (turn 14.05°) and C2 (M_λ 0.65 < ε_B 3.58)"
+  }
+ },
+ "E1": {
+  "name": "E1",
+  "found": true,
+  "required": [
+   "C1",
+   "C2",
+   "C3",
+   "C4"
+  ],
+  "candidateIndex": 92,
+  "skippedAtFinalQuadrature": 0,
+  "params": {
+   "dt": 0.25,
+   "massLo": 0.5,
+   "massHi": 2.5,
+   "drag": 0,
+   "R": 0.1,
+   "H": 6,
+   "sigma": 1,
+   "coverageTarget": 0.7,
+   "wRel": 0.1,
+   "lambda": 0.75,
+   "trainQuantiles": [
+    0.25,
+    0.5,
+    0.75
+   ],
+   "K": [
+    [
+     2.368858415323047,
+     3.037270221770257
+    ]
+   ],
+   "gainSeed": 5
+  },
+  "search": {
+   "quadrature": {
+    "N": 16,
+    "directions": 64
+   },
+   "metrics": {
+    "index": 92,
+    "K": [
+     [
+      2.368858415323047,
+      3.037270221770257
+     ]
+    ],
+    "h": 10.161206840523091,
+    "w": 1.0161206840523092,
+    "coverage": 0.7000000000000001,
+    "bandSize": 6,
+    "gridSize": 54,
+    "turnAngleDeg": 50.13911008160636,
+    "M": 0.8207160452852262,
+    "epsB": 0.41298551496757946,
+    "fJ": 0.032338350351235196,
+    "cdot0": 0.02642038437813773,
+    "cdot1": 0.037594443197836086,
+    "rateBound": 0.01117373026293537,
+    "lambdaThreshold": null,
+    "sMax": 0.3276804848348054,
+    "sStar": 0.2796169219020392,
+    "chi2": 0.011380369110241763,
+    "Xi2": 0.0535084246759476,
+    "Xi3": 0.10221719455449435,
+    "sCert": 0.7296920833220539,
+    "sEnd": 0.9745612946937027,
+    "sEndBeyondCap": false,
+    "sStar2": 0.20882802824731816,
+    "sGuaranteed": 0.2796169219020392,
+    "scanCap": 19.40727131812725,
+    "criteria": {
+     "C1": true,
+     "C2": true,
+     "C3": true,
+     "C4": true,
+     "C5": false
+    }
+   }
+  },
+  "final": {
+   "quadrature": {
+    "N": 32,
+    "directions": 128
+   },
+   "metrics": {
+    "h": 10.16120682677596,
+    "w": 1.016120682677596,
+    "coverage": 0.6999999999999998,
+    "bandSize": 6,
+    "gridSize": 54,
+    "turnAngleDeg": 50.13911008160636,
+    "M": 0.8207160452852262,
+    "epsB": 0.41298525092785815,
+    "fJ": 0.03233835030269046,
+    "cdot0": 0.026420379818762146,
+    "cdot1": 0.03759444586422929,
+    "rateBound": 0.011173737482089573,
+    "lambdaThreshold": null,
+    "sMax": 0.313515227035566,
+    "sStar": 0.28466801855760127,
+    "chi2": 0.01138037770916153,
+    "Xi2": 0.05079459254487309,
+    "Xi3": 0.09791263320963113,
+    "sCert": 0.7295544854891465,
+    "sEnd": 0.974562393977696,
+    "sEndBeyondCap": false,
+    "sStar2": 0.21998534658183252,
+    "sGuaranteed": 0.28466801855760127,
+    "scanCap": 485.18178295318125,
+    "criteria": {
+     "C1": true,
+     "C2": true,
+     "C3": true,
+     "C4": true,
+     "C5": false
+    },
+    "quadError": {
+     "coverage": 5.88418203051333e-15,
+     "fJ": 3.3306690738754696e-16,
+     "gbarNorm": 5.995204332975845e-15,
+     "cdot0": 8.430756093247282e-16,
+     "cdot1": 2.2898349882893854e-16,
+     "cdotDiff": 6.349087922075114e-16,
+     "epsB": 2.6867397195928788e-14,
+     "rateBound": 6.29704621779581e-16,
+     "chi2": 2.8275992658421956e-16,
+     "Xi2": 0.000679047218067233,
+     "Xi3": 0.0010596283863889416,
+     "sMax": 0.0037138756141499307,
+     "sStar": 0.0012880527915299367,
+     "sCert": 0.000011714563997511362,
+     "sEnd": 3.6293190674996367e-13
+    },
+    "quadNodes": {
+     "theta": [
+      32,
+      64
+     ],
+     "directions": [
+      128,
+      256
+     ]
+    }
+   }
+  },
+  "runnersUp": [
+   {
+    "index": 92,
+    "candidate": {
+     "dt": 0.25,
+     "mass": [
+      0.5,
+      2.5
+     ],
+     "drag": 0,
+     "R": 0.1,
+     "H": 6,
+     "coverageTarget": 0.7,
+     "lambda": 0.75,
+     "gainSeed": 5
+    },
+    "score": 0.28691568547252916,
+    "turnAngleDeg": 50.13911008160636,
+    "cdot0": 0.02642038437813773,
+    "cdot1": 0.037594443197836086
+   },
+   {
+    "index": 84,
+    "candidate": {
+     "dt": 0.25,
+     "mass": [
+      0.5,
+      2.5
+     ],
+     "drag": 0,
+     "R": 0.1,
+     "H": 6,
+     "coverageTarget": 0.7,
+     "lambda": 0.5,
+     "gainSeed": 5
+    },
+    "score": 0.21941449401128235,
+    "turnAngleDeg": 34.83348113073552,
+    "cdot0": 0.02642038437813773,
+    "cdot1": 0.03706060559202914
+   },
+   {
+    "index": 918,
+    "candidate": {
+     "dt": 0.5,
+     "mass": [
+      0.5,
+      2.5
+     ],
+     "drag": 0,
+     "R": 1,
+     "H": 6,
+     "coverageTarget": 0.3,
+     "lambda": 0.5,
+     "gainSeed": 7
+    },
+    "score": 0.19856542919928333,
+    "turnAngleDeg": 18.599543094451086,
+    "cdot0": 0.18674850864217257,
+    "cdot1": 0.19288469597103894
+   },
+   {
+    "index": 681,
+    "candidate": {
+     "dt": 0.25,
+     "mass": [
+      0.25,
+      4
+     ],
+     "drag": 0.5,
+     "R": 1,
+     "H": 4,
+     "coverageTarget": 0.3,
+     "lambda": 0.75,
+     "gainSeed": 2
+    },
+    "score": 0.19734461640665332,
+    "turnAngleDeg": 19.034657712375363,
+    "cdot0": 0.10620510725340035,
+    "cdot1": 0.11147538208488128
+   },
+   {
+    "index": 151,
+    "candidate": {
+     "dt": 0.25,
+     "mass": [
+      0.5,
+      2.5
+     ],
+     "drag": 0,
+     "R": 1,
+     "H": 6,
+     "coverageTarget": 0.3,
+     "lambda": 0.5,
+     "gainSeed": 8
+    },
+    "score": 0.1789966735683046,
+    "turnAngleDeg": 37.95467128795388,
+    "cdot0": 0.03998364368832536,
+    "cdot1": 0.049467375323892844
+   },
+   {
+    "index": 44,
+    "candidate": {
+     "dt": 0.25,
+     "mass": [
+      0.5,
+      2.5
+     ],
+     "drag": 0,
+     "R": 0.1,
+     "H": 4,
+     "coverageTarget": 0.7,
+     "lambda": 0.75,
+     "gainSeed": 5
+    },
+    "score": 0.17618378247707484,
+    "turnAngleDeg": 21.649570504067658,
+    "cdot0": 0.03581379216274389,
+    "cdot1": 0.043083285382975164
+   }
+  ],
+  "eligibleCount": 17
+ },
+ "E1c": {
+  "name": "E1c",
+  "found": true,
+  "required": [
+   "C1",
+   "C2",
+   "C3",
+   "C4",
+   "C5"
+  ],
+  "candidateIndex": 1534,
+  "skippedAtFinalQuadrature": 1,
+  "params": {
+   "dt": 0.5,
+   "massLo": 0.25,
+   "massHi": 4,
+   "drag": 0.5,
+   "R": 1,
+   "H": 6,
+   "sigma": 1,
+   "coverageTarget": 0.7,
+   "wRel": 0.1,
+   "lambda": 0.75,
+   "trainQuantiles": [
+    0.25,
+    0.5,
+    0.75
+   ],
+   "K": [
+    [
+     0.31070589249122543,
+     0.3611859152599353
+    ]
+   ],
+   "gainSeed": 7
+  },
+  "search": {
+   "quadrature": {
+    "N": 16,
+    "directions": 64
+   },
+   "metrics": {
+    "index": 1534,
+    "K": [
+     [
+      0.31070589249122543,
+      0.3611859152599353
+     ]
+    ],
+    "h": 13.92839370339463,
+    "w": 1.392839370339463,
+    "coverage": 0.7,
+    "bandSize": 3,
+    "gridSize": 54,
+    "turnAngleDeg": 145.25944278534888,
+    "M": 4.116804057146893,
+    "epsB": 1.6486377589112007,
+    "fJ": 0.020100831960542173,
+    "cdot0": -0.09118757807157273,
+    "cdot1": 0.08651371510724123,
+    "rateBound": 0.0946992957134592,
+    "lambdaThreshold": 0.15356899444397848,
+    "sMax": 0.07688052827970542,
+    "sStar": 0.27277084171454546,
+    "chi2": 0.03397530513878136,
+    "Xi2": 0.3282296941035254,
+    "Xi3": 2.263775796091348,
+    "sCert": 0.7038140978533425,
+    "sEnd": 22.865644961718267,
+    "sEndBeyondCap": false,
+    "sStar2": 0.5413931048016828,
+    "sGuaranteed": 0.07688052827970542,
+    "scanCap": 147.64382614892787,
+    "criteria": {
+     "C1": true,
+     "C2": true,
+     "C3": true,
+     "C4": true,
+     "C5": true
+    },
+    "stage1": {
+     "sCert": 0.7038140978533425,
+     "sEnd": null,
+     "sEndBeyondCap": true,
+     "scanCap": 5.905753045957114,
+     "criteria": {
+      "C1": true,
+      "C2": true,
+      "C3": true,
+      "C4": false,
+      "C5": true
+     }
+    }
+   }
+  },
+  "final": {
+   "quadrature": {
+    "N": 32,
+    "directions": 128
+   },
+   "metrics": {
+    "h": 13.92853004375409,
+    "w": 1.392853004375409,
+    "coverage": 0.7,
+    "bandSize": 3,
+    "gridSize": 54,
+    "turnAngleDeg": 145.25944278534888,
+    "M": 4.116804057146893,
+    "epsB": 1.6467177589511768,
+    "fJ": 0.020100804953729904,
+    "cdot0": -0.09112967141095293,
+    "cdot1": 0.08646962967398478,
+    "rateBound": 0.09477283547578536,
+    "lambdaThreshold": 0.15359872918348277,
+    "sMax": 0.06316646593197067,
+    "sStar": 0.28118187738265205,
+    "chi2": 0.03371807067994084,
+    "Xi2": 0.28760850800782667,
+    "Xi3": 2.126378495243186,
+    "sCert": 0.6997266692811694,
+    "sEnd": 22.896099695813817,
+    "sEndBeyondCap": false,
+    "sStar2": 0.6175036417215598,
+    "sGuaranteed": 0.06316646593197067,
+    "scanCap": 147.64382614892787,
+    "criteria": {
+     "C1": true,
+     "C2": true,
+     "C3": true,
+     "C4": true,
+     "C5": true
+    },
+    "quadError": {
+     "coverage": 1.7069334834474148e-10,
+     "fJ": 1.6074573616631227e-10,
+     "gbarNorm": 7.057541795418842e-7,
+     "cdot0": 1.4085905941652044e-8,
+     "cdot1": 1.0767684924251064e-8,
+     "cdotDiff": 2.4853590879780896e-8,
+     "epsB": 4.786358989150585e-7,
+     "rateBound": 1.9122307223784496e-8,
+     "chi2": 2.739191966444343e-7,
+     "Xi2": 0.01092004462332169,
+     "Xi3": 0.05094275371627077,
+     "sMax": 0.0035001437739556746,
+     "sStar": 0.003334434894002869,
+     "sCert": 0.0000869152871992851,
+     "sEnd": 0.012094284528657795
+    },
+    "quadNodes": {
+     "theta": [
+      32,
+      64
+     ],
+     "directions": [
+      128,
+      256
+     ]
+    }
+   }
+  },
+  "runnersUp": [
+   {
+    "index": 1526,
+    "candidate": {
+     "dt": 0.5,
+     "mass": [
+      0.25,
+      4
+     ],
+     "drag": 0.5,
+     "R": 1,
+     "H": 6,
+     "coverageTarget": 0.7,
+     "lambda": 0.5,
+     "gainSeed": 7
+    },
+    "score": 0.012015818787796985,
+    "turnAngleDeg": 142.08787910016838,
+    "cdot0": -0.09118757807157273,
+    "cdot1": 0.08443017833168914
+   },
+   {
+    "index": 1534,
+    "candidate": {
+     "dt": 0.5,
+     "mass": [
+      0.25,
+      4
+     ],
+     "drag": 0.5,
+     "R": 1,
+     "H": 6,
+     "coverageTarget": 0.7,
+     "lambda": 0.75,
+     "gainSeed": 7
+    },
+    "score": 0.011929287023008502,
+    "turnAngleDeg": 145.25944278534888,
+    "cdot0": -0.09118757807157273,
+    "cdot1": 0.08651371510724123
+   },
+   {
+    "index": 1193,
+    "candidate": {
+     "dt": 0.5,
+     "mass": [
+      0.25,
+      4
+     ],
+     "drag": 0,
+     "R": 0.1,
+     "H": 4,
+     "coverageTarget": 0.7,
+     "lambda": 0.75,
+     "gainSeed": 2
+    },
+    "score": 0.00699667268383544,
+    "turnAngleDeg": 21.199303702971907,
+    "cdot0": -0.06070213155922576,
+    "cdot1": 0.0015676000591339362
+   }
+  ],
+  "eligibleCount": 3
+ }
+}
