@@ -6,7 +6,25 @@ part. No slide or figure exists yet. Every number is listed with its source and 
 two-plant example of §2 was computed for this note from the model's closed form; the snippet is at the
 end.
 
-**Update, same day: the slides are drafted.** They are in
+**Update, 29 November: the slides were revised after feedback.** The folder below is current; the
+plan in §3 to §7 is kept as the record of the first draft. The main changes:
+
+- **Slide 1** states the intuition (practice what you can almost do) and asks whether it is true. It
+  defines uniform sampling, shows many plants and random starts, and names Boffi et al. for the
+  certificate.
+- **Slide 2** states the setting as a special case of the general LQ problem ($H=1$, $Q=R=0$,
+  $Q_f=I$), and shows the two-plant example as a coverage curve with both steps on it.
+- **Slide 4** drops the finite-difference sentence, says that the multi-step advantage is
+  statistical and not guaranteed, and shows CartPole as maps: the targeted and the uniform runs at
+  the one budget where both exist. The uniform counts now come from a kept record
+  (`final_presentation/data/ppo_v4_pilot.json`), not from a quoted table.
+- **Slide 5** leads with the frontier takeaway, drops "evaluation closes the loop", and names the
+  general problem (multi-step cost, continuous plants and starts) as the next step.
+- **Colours.** Coverage, cost and the frontier weight each keep one colour in words, formulas and
+  figures; the arm colours of §1 are unchanged, and success rate is no longer green.
+- **Narration.** 625 words, in full spoken sentences.
+
+**Update, 28 November: the slides are drafted.** They are in
 [`final_presentation/`](../Evaluation_Guided_Domain_Randomization/final_presentation/README.md), in the
 beamer style of the ESE3990 deck. Where that folder and this note differ, the folder is current:
 

@@ -9,11 +9,13 @@ number on the slides). Nothing is trained or rolled out. The sources are:
 * closed forms of the one-step contraction model
   (``Report_Sections/08_one_step_contraction.tex``), for the two-plant example;
 * one seeded numerical check of that model on random plant families;
-* the retained PPO record ``midterm_assets/ppo_loop_data.json``, for the map of
-  the parent policy.
+* two retained PPO records, both development pilots with three seeds:
+  ``midterm_assets/ppo_loop_data.json`` (the adaptive frontier curriculum and
+  the parent policy) and ``data/ppo_v4_pilot.json`` (the uniform arm and the
+  other arms of the fixed-frontier study). Every arm and seed is reported.
 
-Numbers quoted from earlier studies are not computed here; they live in
-``quoted.tex`` with their sources.
+Numbers quoted from the linear archive are not computed here; they live in
+``quoted.tex`` with their source.
 """
 
 from __future__ import annotations
@@ -34,24 +36,38 @@ import matplotlib  # noqa: E402
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
-from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
+from matplotlib.colors import LinearSegmentedColormap, ListedColormap  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
-from matplotlib.patches import Circle, PathPatch, Rectangle  # noqa: E402
+from matplotlib.patches import (  # noqa: E402
+    Arc,
+    Circle,
+    FancyBboxPatch,
+    PathPatch,
+    Rectangle,
+)
 from matplotlib.path import Path as MplPath  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 FIGS = HERE / "figs"
-PPO_DATA = HERE.parent / "midterm_assets" / "ppo_loop_data.json"
+PPO_LOOP = HERE.parent / "midterm_assets" / "ppo_loop_data.json"
+PPO_PILOT = HERE / "data" / "ppo_v4_pilot.json"
 PPO_PARENT = "cartpole_ppo_nominal_v1"
+PPO_MATCHED = 102_400  # the only budget at which a uniform arm was run
+PPO_SEEDS = (0, 1, 2)
 
-# One colour per training arm, on every slide and figure (main.tex uses the
-# same hex values). Success rate is always the one-hue green ramp.
+# One colour per idea, on every slide and figure (main.tex uses the same hex
+# values): the two sampling laws, coverage (and the success rates it averages),
+# and cost. The frontier weight shares the targeted colour, because targeted
+# sampling is sampling by that weight.
 UNIFORM, TARGETED = "#2A78D6", "#EB6834"
-SUCCESS_RAMP = ["#EEF5EE", "#B9DFB9", "#74C274", "#2F9E2F", "#007000", "#004D00"]
-SUCCESS = "#007000"
+COVERAGE, COST = "#C2188B", "#5B6B00"
+WEIGHT_TEXT = "#C8501E"  # the targeted colour, darkened so that text stays legible
+COST_RAMP = ["#E3E8B5", "#C9D27E", "#A5B43F", "#7F9016", "#5B6B00", "#333D00"]
+SEED_STEPS = ["#F3BFDF", "#DC63AE", "#C2188B"]  # accepted in 1, 2, 3 seeds
+ACCEPTED_FILL = "#F3BFDF"
 INK, INK2, MUTED = "#0B0B0B", "#52514E", "#898781"
-GRID, AXIS, FAIL_DOT = "#E1E0D9", "#C3C2B7", "#C3C2B7"
-SUCCESS_MAP = LinearSegmentedColormap.from_list("success", SUCCESS_RAMP)
+GRID, AXIS, CELL = "#E1E0D9", "#C3C2B7", "#EFEEE9"
+COST_MAP = LinearSegmentedColormap.from_list("cost", COST_RAMP)
 
 CM = 1 / 2.54
 PT = 1 / 72
@@ -217,6 +233,9 @@ def example_numbers() -> dict:
         "start": coverage(family, K),
         "uniform": coverage(family, K - EXAMPLE_MOVE * eye),
         "targeted": coverage(family, K + EXAMPLE_MOVE * eye),
+        "p_uniform": success(family, K - EXAMPLE_MOVE * eye)[:, 0],
+        "p_targeted": success(family, K + EXAMPLE_MOVE * eye)[:, 0],
+        "gain_least_squares": d_uniform,
         "least_squares": coverage(family, d_uniform * eye),
         "radius_k": guaranteed_radius(family, K, delta) / np.sqrt(2),
         "range_k": crossing / np.sqrt(2),
@@ -292,6 +311,7 @@ def run_check() -> dict:
     angles = np.array([r["angle"] for r in rows])
     return {
         "angles": angles,
+        "ratios": ratios,
         "gradient_error": max(r["gradient_error"] for r in rows),
         "violations": sum(r["violations"] for r in rows),
         "ended": len(ended),
@@ -424,50 +444,8 @@ def dot(ax, x, y, color, size=5.5, zorder=5):
 
 
 # ----------------------------------------------------------------------------
-# Figures
+# PPO records
 # ----------------------------------------------------------------------------
-def figure_starts(example: dict) -> None:
-    """Slide 1, model: Gaussian starts and each plant's accepted disc."""
-    rng = np.random.default_rng(1)
-    starts = rng.standard_normal((350, 2))  # in units of sigma
-    radii = np.sqrt(2 * EXAMPLE_C) / np.abs(np.array(EXAMPLE_PLANTS))  # rho / gain
-    width, height, side = 4.9, 2.9, 2.05
-    fig = new_figure(width, height)
-    for i, radius in enumerate(radii):
-        ax = fig.add_axes([0.04 + 0.5 * i, 0.16, side / width, side / height])
-        inside = np.hypot(*starts.T) <= radius
-        ax.scatter(*starts[~inside].T, s=1.6, color=FAIL_DOT, linewidths=0)
-        ax.add_patch(Circle((0, 0), radius, facecolor=SUCCESS, alpha=0.10, lw=0))
-        ax.add_patch(
-            Circle((0, 0), radius, facecolor="none", edgecolor=SUCCESS, lw=0.8)
-        )
-        ax.scatter(*starts[inside].T, s=1.6, color=SUCCESS, linewidths=0)
-        ax.set_xlim(-3.3, 3.3)
-        ax.set_ylim(-3.3, 3.3)
-        ax.set_aspect("equal")
-        ax.axis("off")
-        ax.text(
-            0.5,
-            1.02,
-            f"plant {i + 1}",
-            transform=ax.transAxes,
-            ha="center",
-            va="bottom",
-            fontsize=6.5,
-            color=INK2,
-        )
-        ax.text(
-            0.5,
-            -0.03,
-            f"{100 * example['p'][i]:.0f}% succeed",
-            transform=ax.transAxes,
-            ha="center",
-            va="top",
-            fontsize=6.5,
-        )
-    save(fig, "starts")
-
-
 def parse_condition(condition: str) -> tuple[int, float]:
     match = re.fullmatch(r"theta-([mp])(\d+)_length-p(\d+)(?:p(\d+))?", condition)
     if match is None:
@@ -476,159 +454,440 @@ def parse_condition(condition: str) -> tuple[int, float]:
     return (-1 if sign == "m" else 1) * int(angle), float(f"{whole}.{fraction or 0}")
 
 
-def ppo_parent() -> dict:
-    """Recovery rate of the frozen parent policy on the 273-cell reference grid,
-    and the cells its first training round targets (seed 0; the three seeds
-    start from the same frontier)."""
-    data = json.loads(PPO_DATA.read_text())
-    reference = [parse_condition(c) for c in data["reference_conditions"]]
-    angles = sorted({angle for angle, _ in reference})
-    lengths = sorted({length for _, length in reference})
-    record = data["reference"][PPO_PARENT]
-    rate = np.zeros((len(lengths), len(angles)))
-    for condition, count in record["recovery_counts"].items():
-        angle, length = parse_condition(condition)
-        rate[lengths.index(length), angles.index(angle)] = (
-            count / record["episodes_per_condition"]
+def ppo_records() -> dict:
+    """Accepted cells on the 273-cell reference grid: the frozen parent, the
+    adaptive frontier curriculum at every budget, and every arm of the
+    fixed-frontier study at its final budget. A cell is accepted when its
+    recovery rate over 64 episodes is at least the threshold."""
+    loop = json.loads(PPO_LOOP.read_text())
+    pilot = json.loads(PPO_PILOT.read_text())
+    threshold = loop["acceptance_threshold"]
+    assert threshold == pilot["acceptance_threshold"]
+
+    def accepted(counts: dict, episodes: int) -> frozenset:
+        return frozenset(
+            parse_condition(c) for c, k in counts.items() if k / episodes >= threshold
         )
-    frontier = [parse_condition(c) for c in data["targets"]["0/0"]["frontier"]]
+
+    reference = [parse_condition(c) for c in loop["reference_conditions"]]
+    parent_record = loop["reference"][PPO_PARENT]
+    assert (
+        parent_record["recovery_counts"] == pilot["final_recovery_counts"][PPO_PARENT]
+    ), "the two records start from different parents"
+    parent = accepted(
+        parent_record["recovery_counts"], parent_record["episodes_per_condition"]
+    )
+
+    frontier = {}
+    for name, record in loop["reference"].items():
+        match = re.fullmatch(r".*-adaptive-r(\d+)-t(\d+)", name)
+        if match:
+            frontier[int(match[1]), int(match[2])] = accepted(
+                record["recovery_counts"], record["episodes_per_condition"]
+            )
+    budgets = sorted({budget for _, budget in frontier})
+    assert set(frontier) == {(s, b) for s in PPO_SEEDS for b in budgets}
+
+    pilot_final = {
+        (arm, seed): accepted(
+            pilot["final_recovery_counts"][
+                f"{pilot['study_id']}-pilot-r{seed:03d}-{arm}"
+            ],
+            pilot["episodes_per_condition"],
+        )
+        for arm in pilot["arms"]
+        for seed in PPO_SEEDS
+    }
+    rows = {(r["arm"], r["replicate"], r["transitions"]): r for r in pilot["rows"]}
+    for (arm, seed), cells in pilot_final.items():
+        row = rows[arm, seed, PPO_MATCHED]
+        assert (len(cells), len(cells & parent)) == (row["accepted"], row["retained"])
+
+    support = pilot["training_support"]
     return {
-        "angles": angles,
-        "lengths": lengths,
-        "rate": rate,
-        "accepted": rate >= data["acceptance_threshold"],
+        "angles": sorted({angle for angle, _ in reference}),
+        "lengths": sorted({length for _, length in reference}),
+        "cells": len(reference),
+        "parent": parent,
+        "first_frontier": [
+            parse_condition(c) for c in loop["targets"]["0/0"]["frontier"]
+        ],
+        "training_cells": [
+            (angle, length)
+            for angle in support["initial_theta_deg"]
+            for length in support["length"]
+        ],
         "frontier": frontier,
-        "episodes": record["episodes_per_condition"],
+        "budgets": budgets,
+        "pilot_final": pilot_final,
+        "pilot_rows": rows,
+        "pilot_budgets": sorted({r["transitions"] for r in pilot["rows"]}),
+        "episodes": parent_record["episodes_per_condition"],
     }
 
 
-def figure_ppo_map(parent: dict) -> None:
-    """Slide 1, practice: what the parent PPO policy handles, and its frontier."""
-    angles, lengths, rate = parent["angles"], parent["lengths"], parent["rate"]
+def per_seed(values) -> str:
+    return "/".join(f"{v}" for v in values)
+
+
+def seed_range(values) -> str:
+    """Smallest and largest value over the seeds."""
+    return f"{min(values)}–{max(values)}"
+
+
+def ppo_counts(records: dict) -> dict:
+    """Accepted cells, and starting cells kept, per arm and seed."""
+    parent, matched = records["parent"], PPO_MATCHED
+    frontier, final = records["frontier"], records["pilot_final"]
+    last = records["budgets"][-1]
+
+    def pair(cells_by_seed):
+        return (
+            [len(c) for c in cells_by_seed],
+            [len(c & parent) for c in cells_by_seed],
+        )
+
+    counts = {
+        "frontier": pair([frontier[s, matched] for s in PPO_SEEDS]),
+        "frontier_last": pair([frontier[s, last] for s in PPO_SEEDS]),
+        "uniform": pair([final["background", s] for s in PPO_SEEDS]),
+        "fixed": pair([final["acceptance_boundary", s] for s in PPO_SEEDS]),
+        "intermediate": pair([final["intermediate", s] for s in PPO_SEEDS]),
+    }
+    counts["last_budget"] = last
+    return counts
+
+
+# ----------------------------------------------------------------------------
+# Figures
+# ----------------------------------------------------------------------------
+def figure_conditions(example: dict) -> None:
+    """Slide 1, model: every dot is a condition (a plant and a random start),
+    coloured by its cost; the ring is the acceptance threshold."""
+    rng = np.random.default_rng(1)
+    gains = np.abs(np.array(EXAMPLE_PLANTS))
+    threshold = 2 * EXAMPLE_C  # rho^2, in units of sigma^2
+    span = 1.5  # colour range: cost within 10^(+-span) of the threshold
+    width, height, side, gap, left = 4.3, 2.75, 1.78, 0.42, 0.1
+    fig = new_figure(width, height)
+    for i, (gain, name) in enumerate(zip(gains, "AB", strict=True)):
+        starts = rng.standard_normal((320, 2))  # in units of sigma
+        cost = (gain * np.hypot(*starts.T)) ** 2
+        level = np.clip(np.log10(cost / threshold), -span, span)
+        x0 = left + i * (side + gap)
+        ax = fig.add_axes([x0 / width, 0.66 / height, side / width, side / height])
+        ax.scatter(
+            *starts.T,
+            c=level,
+            cmap=COST_MAP,
+            vmin=-span,
+            vmax=span,
+            s=2.4,
+            linewidths=0,
+        )
+        ax.add_patch(
+            Circle(
+                (0, 0),
+                np.sqrt(threshold) / gain,
+                facecolor="none",
+                edgecolor=COVERAGE,
+                lw=1.0,
+            )
+        )
+        ax.set_xlim(-3.3, 3.3)
+        ax.set_ylim(-3.3, 3.3)
+        ax.set_aspect("equal")
+        ax.axis("off")
+        centre = (x0 + side / 2) / width
+        fig.text(
+            centre,
+            (0.66 + side + 0.04) / height,
+            f"plant {name}",
+            ha="center",
+            va="bottom",
+            fontsize=6.5,
+            color=INK2,
+        )
+        fig.text(
+            centre,
+            0.62 / height,
+            f"{100 * example['p'][i]:.0f}% accepted",
+            ha="center",
+            va="top",
+            fontsize=6.5,
+        )
+    bar_left, bar_width = left / width, (2 * side + gap) / width
+    bar = fig.add_axes([bar_left, 0.27 / height, bar_width, 0.075 / height])
+    bar.imshow(
+        np.linspace(-span, span, 256)[None, :],
+        aspect="auto",
+        cmap=COST_MAP,
+        extent=(-span, span, 0, 1),
+    )
+    bar.axvline(0, color=COVERAGE, lw=1.2)
+    bar.axis("off")
+    for x, align, text, color in (
+        (bar_left, "left", "low cost", INK2),
+        (bar_left + bar_width / 2, "center", "threshold", COVERAGE),
+        (bar_left + bar_width, "right", "high cost", INK2),
+    ):
+        fig.text(x, 0.22 / height, text, ha=align, va="top", fontsize=6.5, color=color)
+    save(fig, "conditions")
+
+
+def cell_edges(records: dict) -> tuple[np.ndarray, np.ndarray]:
+    angles = np.array(records["angles"], dtype=float)
     step = angles[1] - angles[0]
-    x_edges = np.append(np.array(angles) - step / 2, angles[-1] + step / 2)
-    y_edges = np.arange(len(lengths) + 1) - 0.5
-    fig = new_figure(4.8, 2.9)
-    ax = fig.add_axes([0.20, 0.25, 0.56, 0.60])
-    mesh = ax.pcolormesh(
+    x_edges = np.append(angles - step / 2, angles[-1] + step / 2)
+    y_edges = np.arange(len(records["lengths"]) + 1) - 0.5
+    return x_edges, y_edges
+
+
+def cell_grid(records: dict, cells) -> np.ndarray:
+    grid = np.zeros((len(records["lengths"]), len(records["angles"])), dtype=bool)
+    for angle, length in cells:
+        grid[records["lengths"].index(length), records["angles"].index(angle)] = True
+    return grid
+
+
+def draw_cells(ax, records: dict, levels: np.ndarray, colors: list[str]) -> None:
+    """Grid cells at integer ``levels``: 0 is empty, k takes ``colors[k - 1]``."""
+    x_edges, y_edges = cell_edges(records)
+    ax.pcolormesh(
         x_edges,
         y_edges,
-        rate,
-        cmap=SUCCESS_MAP,
-        vmin=0,
-        vmax=1,
+        levels,
+        cmap=ListedColormap([CELL, *colors]),
+        vmin=-0.5,
+        vmax=len(colors) + 0.5,
         edgecolors="white",
-        linewidth=0.3,
+        linewidth=0.25,
     )
-    padded = np.pad(parent["accepted"], 1)
+    ax.set_xlim(x_edges[0], x_edges[-1])
+    ax.set_ylim(y_edges[0], y_edges[-1])
+    ax.tick_params(length=0)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+
+
+def draw_outline(ax, records: dict, mask: np.ndarray, color: str, lw: float) -> None:
+    x_edges, y_edges = cell_edges(records)
+    padded = np.pad(mask, 1)
     for row, column in np.argwhere(padded[:-1, :] != padded[1:, :]):
-        ax.plot(x_edges[[column - 1, column]], [y_edges[row]] * 2, color=INK, lw=0.7)
+        ax.plot(
+            x_edges[[column - 1, column]],
+            [y_edges[row]] * 2,
+            color=color,
+            lw=lw,
+            solid_capstyle="projecting",
+        )
     for row, column in np.argwhere(padded[:, :-1] != padded[:, 1:]):
-        ax.plot([x_edges[column]] * 2, y_edges[[row - 1, row]], color=INK, lw=0.7)
-    for angle, length in parent["frontier"]:
-        row = lengths.index(length)
+        ax.plot(
+            [x_edges[column]] * 2,
+            y_edges[[row - 1, row]],
+            color=color,
+            lw=lw,
+            solid_capstyle="projecting",
+        )
+
+
+def figure_ppo_grid(records: dict) -> None:
+    """Slide 1, practice: what the parent policy handles, and where each
+    sampling law trains."""
+    angles, lengths = records["angles"], records["lengths"]
+    step = angles[1] - angles[0]
+    parent = cell_grid(records, records["parent"])
+    fig = new_figure(3.4, 2.75)
+    ax = fig.add_axes([0.275, 0.225, 0.665, 0.755])
+    draw_cells(ax, records, parent.astype(int), [ACCEPTED_FILL])
+    draw_outline(ax, records, parent, COVERAGE, 0.9)
+    ax.scatter(
+        [angle for angle, _ in records["training_cells"]],
+        [lengths.index(length) for _, length in records["training_cells"]],
+        s=1.7,
+        color=UNIFORM,
+        linewidths=0,
+        zorder=3,
+    )
+    for angle, length in records["first_frontier"]:
         ax.add_patch(
             Rectangle(
-                (angle - step / 2, row - 0.5),
+                (angle - step / 2, lengths.index(length) - 0.5),
                 step,
                 1,
                 facecolor="none",
                 edgecolor=TARGETED,
-                lw=1.1,
+                lw=1.0,
                 zorder=4,
             )
         )
-    ax.set_xlim(x_edges[0], x_edges[-1])
-    ax.set_ylim(y_edges[0], y_edges[-1])
-    ax.set_xticks([-50, 0, 50])
+    ax.set_xticks([-50, 0, 50], ["−50°", "0°", "50°"])
     shown = [0.02, 0.1, 0.5, 3.0]
     ax.set_yticks([lengths.index(v) for v in shown], [f"{v:g}" for v in shown])
-    ax.set_xlabel("initial angle (deg)", labelpad=1)
-    ax.set_ylabel("pole half-length (m)", labelpad=2)
-    ax.tick_params(length=0)
-    for spine in ax.spines.values():
-        spine.set_visible(False)
-    bar = fig.add_axes([0.80, 0.25, 0.03, 0.60])
-    fig.colorbar(mesh, cax=bar, ticks=[0, 1])
-    bar.set_yticklabels(["0%", "100%"])
-    bar.tick_params(length=0, pad=1.5)
-    fig.text(
-        0.99, 0.99, "recovery rate", ha="right", va="top", fontsize=6.5, color=INK2
-    )
-    for spine in bar.spines.values():
-        spine.set_visible(False)
-    save(fig, "ppo_map")
+    ax.set_xlabel("start angle", labelpad=1)
+    ax.set_ylabel("pole length (m)", labelpad=2)
+    save(fig, "ppo_grid")
 
 
 def figure_hump(example: dict) -> None:
-    """Slide 2: the coverage weight omega(p) of a condition's success rate."""
+    """Slide 2: the weight omega(p) on a condition, against its success rate."""
     p = np.linspace(0, 1, 2001)
     with np.errstate(divide="ignore", invalid="ignore"):
         omega = np.where(p < 1, (1 - p) * np.log1p(-np.minimum(p, 1 - 1e-12)) ** 2, 0)
-    fig = new_figure(7.4, 5.0)
-    left, right = 0.135, 0.955
-    ax = fig.add_axes([left, 0.37, right - left, 0.61])
+    fig = new_figure(6.95, 2.55)
+    left, right = 0.115, 0.96
+    ax = fig.add_axes([left, 0.40, right - left, 0.575])
     ax.fill_between(p, omega, color=TARGETED, alpha=0.10, lw=0)
     ax.plot(p, omega, color=TARGETED, lw=1.5, solid_capstyle="round")
     ax.set_xlim(0, 1)
-    ax.set_ylim(0, 0.76)
-    ax.set_yticks([0, 0.2, 0.4, 0.6])
+    ax.set_ylim(0, 0.8)
+    ax.set_yticks([0, 0.25, 0.5], ["0", "0.25", "0.5"])
     ax.set_xticks([0, 0.25, 0.5, 0.75, 1], ["0%", "25%", "50%", "75%", "100%"])
     ax.grid(axis="y")
     ax.set_axisbelow(True)
-    ax.set_ylabel("weight on the condition", labelpad=3)
-    ax.tick_params(axis="x", pad=6)
-    for k in (1, 0):  # plant 2 (far) first, at the left
+    ax.text(
+        0.02,
+        0.50,
+        r"weight  $\omega(p)=(1-p)\,\ln^2(1-p)$",
+        ha="left",
+        va="center",
+        fontsize=7,
+        color=WEIGHT_TEXT,
+    )
+    for k in (1, 0):
         dot(ax, example["p"][k], example["w"][k], TARGETED)
     ax.annotate(
-        f"plant 1: succeeds {100 * example['p'][0]:.0f}% of the time\n"
-        f"weight {example['w'][0]:.2f}, the peak",
+        f"plant A, {100 * example['p'][0]:.0f}%: almost there, practice here",
         (example["p"][0], example["w"][0]),
-        xytext=(-6, 6),
+        xytext=(4, 5),
         textcoords="offset points",
         ha="right",
         va="bottom",
         fontsize=6.5,
     )
     ax.annotate(
-        f"plant 2: succeeds {100 * example['p'][1]:.0f}%\nweight {example['w'][1]:.3f}",
+        f"plant B, {100 * example['p'][1]:.0f}%",
         (example["p"][1], example["w"][1]),
-        xytext=(7, 16),
+        xytext=(6, 6),
         textcoords="offset points",
         ha="left",
         va="bottom",
         fontsize=6.5,
         arrowprops={"arrowstyle": "-", "color": MUTED, "lw": 0.5, "shrinkB": 3},
     )
-    # The success-rate strip: the same ramp as the maps on slide 1.
-    strip = fig.add_axes([left, 0.338, right - left, 0.022])
-    strip.imshow(
-        np.linspace(0, 1, 256)[None, :],
-        aspect="auto",
-        cmap=SUCCESS_MAP,
-        extent=(0, 1, 0, 1),
+    for x, align, text, color in (
+        (0.02, "left", "never succeeds:\nout of reach", INK),
+        ((left + right) / 2, "center", "success rate of\nthe condition", INK2),
+        (0.985, "right", "always succeeds:\nnothing to learn", INK),
+    ):
+        fig.text(x, 0.012, text, ha=align, va="bottom", fontsize=6.5, color=color)
+    save(fig, "hump")
+
+
+def figure_landscape(example: dict) -> None:
+    """Slide 2: coverage of the two-plant family against the shared gain, with
+    one uniform step and one targeted step from the same start."""
+    family, eye = example_family(), np.eye(2)
+    gains = np.linspace(-3.75, 1.3, 600)
+    curve = np.array([100 * coverage(family, k * eye) for k in gains])
+    sign = example["sign_targeted"]
+    fig = new_figure(7.3, 2.5)
+    ax = fig.add_axes([0.105, 0.30, 0.875, 0.67])
+    ax.plot(gains, curve, color=COVERAGE, lw=1.5, solid_capstyle="round")
+    ax.set_xlim(gains[0], gains[-1])
+    ax.set_ylim(0, 68)
+    ax.set_yticks([0, 20, 40, 60], ["0%", "20%", "40%", "60%"])
+    ax.set_xticks([-3, -2, -1, 0, 1])
+    ax.grid(axis="y")
+    ax.set_axisbelow(True)
+    ax.set_xlabel("shared gain $k$  (the controller is $u=-kx$)", labelpad=1)
+    ax.set_ylabel("coverage", labelpad=2, color=COVERAGE)
+    start, lowest = 100 * example["start"], 100 * example["least_squares"]
+    ends = (
+        (sign * EXAMPLE_MOVE, 100 * example["targeted"], TARGETED),
+        (-sign * EXAMPLE_MOVE, 100 * example["uniform"], UNIFORM),
     )
-    strip.axis("off")
-    fig.text(
-        (left + right) / 2,
-        0.205,
-        "success rate of the condition",
-        ha="center",
+    for x, y, color in ends:
+        ax.annotate(
+            "",
+            xy=(x, y),
+            xytext=(0, start),
+            arrowprops={
+                "arrowstyle": "-",
+                "color": color,
+                "lw": 1.2,
+                "shrinkA": 0,
+                "shrinkB": 0,
+            },
+        )
+    dot(ax, 0, start, INK, size=4.6)
+    for x, y, color in ends:
+        dot(ax, x, y, color, size=5.2, zorder=6)
+    ax.annotate(
+        f"targeted: {100 * example['targeted']:.0f}%",
+        ends[0][:2],
+        xytext=(-5, 5),
+        textcoords="offset points",
+        ha="right",
+        va="bottom",
+        fontsize=6.5,
+    )
+    ax.annotate(
+        f"uniform: {100 * example['uniform']:.0f}%",
+        ends[1][:2],
+        xytext=(6, -1),
+        textcoords="offset points",
+        ha="left",
+        va="top",
+        fontsize=6.5,
+    )
+    ax.annotate(
+        f"now: {start:.0f}%",
+        (0, start),
+        xytext=(-7, -1),
+        textcoords="offset points",
+        ha="right",
+        va="center",
+        fontsize=6.5,
         color=INK2,
     )
-    for x, align, text in (
-        (left, "left", "never succeeds:\na small step cannot rescue it"),
-        (right, "right", "always succeeds:\nnothing left to gain"),
-    ):
-        fig.text(x, 0.015, text, ha=align, va="bottom", fontsize=6.5, color=INK)
-    save(fig, "hump")
+    k_low = example["gain_least_squares"]
+    dot(ax, k_low, lowest, COST, size=4.6)
+    ax.annotate(
+        f"lowest average cost: coverage {lowest:.0f}%",
+        (k_low, lowest),
+        xytext=(0, -6),
+        textcoords="offset points",
+        ha="center",
+        va="top",
+        fontsize=6.5,
+        color=COST,
+    )
+    for x, name in ((EXAMPLE_PLANTS[1], "B"), (EXAMPLE_PLANTS[0] + 0.28, "A")):
+        ax.text(
+            x,
+            57,
+            f"suits plant {name}",
+            ha="center",
+            va="bottom",
+            fontsize=6.5,
+            color=INK2,
+            linespacing=1.05,
+        )
+    save(fig, "landscape")
 
 
 def figure_tug(example: dict) -> None:
     """Slide 3: each plant's share of the pull on the gain, per sampling law."""
     rows = (
-        ("Uniform sampling", example["pulls_uniform"], UNIFORM),
-        ("Hump weights = coverage gradient", example["pulls_weighted"], TARGETED),
+        ("Uniform sampling", example["pulls_uniform"], UNIFORM, INK, "net step"),
+        (
+            "Frontier-weighted sampling",
+            example["pulls_weighted"],
+            TARGETED,
+            COVERAGE,
+            "the coverage\ngradient",
+        ),
     )
     fig = new_figure(7.4, 3.9)
     ax = fig.add_axes([0.01, 0.11, 0.98, 0.87])
@@ -637,7 +896,7 @@ def figure_tug(example: dict) -> None:
     ax.axis("off")
     ax.plot([0, 0], [-0.12, 2.02], color=AXIS, lw=0.6)
     half = 0.17
-    for row, (label, pulls, color) in enumerate(rows):
+    for row, (label, pulls, color, net_color, net_label) in enumerate(rows):
         y = 1.62 - 1.32 * row
         shares = pulls / np.abs(pulls).sum()
         ax.text(
@@ -650,7 +909,7 @@ def figure_tug(example: dict) -> None:
             color=INK,
             bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.5},
         )
-        for share, plant in zip(shares, (1, 2), strict=True):
+        for share, plant in zip(shares, "AB", strict=True):
             if abs(share) > 0.004:
                 rounded_bar(ax, 0, share, y - half, y + half, color)
             side = 1 if share > 0 else -1
@@ -669,116 +928,358 @@ def figure_tug(example: dict) -> None:
             xytext=(0, y - 0.36),
             arrowprops={
                 "arrowstyle": "-|>",
-                "color": INK,
-                "lw": 0.9,
+                "color": net_color,
+                "lw": 1.0,
                 "mutation_scale": 6,
             },
         )
         ax.text(
             net + np.sign(net) * 0.03,
             y - 0.36,
-            "net step",
+            net_label,
             ha="left" if net > 0 else "right",
             va="center",
             fontsize=6.5,
-            color=INK2,
+            color=net_color if net_color != INK else INK2,
         )
     fig.text(
-        0.02, 0.02, "← gain moves toward plant 2", ha="left", fontsize=6.5, color=INK2
+        0.02, 0.02, "← gain moves toward plant B", ha="left", fontsize=6.5, color=INK2
     )
     fig.text(
-        0.98, 0.02, "gain moves toward plant 1 →", ha="right", fontsize=6.5, color=INK2
+        0.98, 0.02, "gain moves toward plant A →", ha="right", fontsize=6.5, color=INK2
     )
     save(fig, "tug")
 
 
-def figure_step(example: dict) -> None:
-    """Slide 4: coverage after a move of the gain, for both arms."""
-    family, eye = example_family(), np.eye(2)
-    sign = example["sign_targeted"]
-    moves = np.linspace(0, 2.0, 401)
-    targeted = np.array([coverage(family, sign * m * eye) for m in moves])
-    uniform = np.array([coverage(family, -sign * m * eye) for m in moves])
-    fig = new_figure(6.9, 4.6)
-    ax = fig.add_axes([0.155, 0.185, 0.815, 0.70])
-    ax.axhline(100 * example["start"], color=AXIS, lw=0.6)
-    ax.plot(moves, 100 * uniform, color=UNIFORM, lw=1.5, solid_capstyle="round")
-    ax.plot(moves, 100 * targeted, color=TARGETED, lw=1.5, solid_capstyle="round")
-    ax.set_xlim(0, 2.0)
-    ax.set_ylim(0, 60)
-    ax.set_yticks([0, 20, 40, 60], ["0%", "20%", "40%", "60%"])
-    ax.set_xticks([0, 0.5, 1.0, 1.5, 2.0])
+def figure_radius(check: dict) -> None:
+    """Slide 4: how short the guaranteed step is, on the random families."""
+    logs = np.log10(check["ratios"])
+    low, high = int(np.floor(logs.min())), int(np.ceil(logs.max()))
+    edges = np.arange(low, high + 1e-9, 0.25)
+    counts, _ = np.histogram(logs, bins=edges)
+    fig = new_figure(5.5, 2.1)
+    ax = fig.add_axes([0.15, 0.39, 0.805, 0.55])
+    ax.set_xlim(low, high)
+    ax.set_ylim(0, counts.max() * 1.3)
     ax.grid(axis="y")
     ax.set_axisbelow(True)
-    ax.set_xlabel("size of the move of the gain", labelpad=2)
-    ax.set_ylabel("coverage after the move", labelpad=2)
-    for value, color, text, offset in (
-        (example["targeted"], TARGETED, f"{100 * example['targeted']:.0f}%", (0, 6)),
-        (example["uniform"], UNIFORM, f"{100 * example['uniform']:.0f}%", (0, -6)),
-    ):
-        dot(ax, EXAMPLE_MOVE, 100 * value, color)
-        ax.annotate(
-            text,
-            (EXAMPLE_MOVE, 100 * value),
-            xytext=offset,
-            textcoords="offset points",
-            ha="center",
-            va="bottom" if offset[1] > 0 else "top",
-            fontsize=6.5,
-        )
-    crossing = example["range_k"]
-    level = 100 * coverage(family, sign * crossing * eye)
-    dot(ax, crossing, level, INK2, size=4.5)
-    ax.annotate(
-        f"uniform catches up\nat {crossing:.2f}",
-        (crossing, level),
-        xytext=(0, 9),
-        textcoords="offset points",
-        ha="center",
-        va="bottom",
+    for left, count in zip(edges[:-1], counts, strict=True):
+        if count:
+            rounded_bar(
+                ax,
+                0,
+                count,
+                left + 0.02,
+                left + 0.23,
+                MUTED,
+                horizontal=False,
+                radius_pt=1.5,
+            )
+    ax.set_xticks(
+        range(low, high + 1), [rf"$10^{{{v}}}$" for v in range(low, high + 1)]
+    )
+    ax.set_xlabel("guaranteed step ÷ true winning range", labelpad=1.5)
+    ax.set_ylabel("families", labelpad=2)
+    median = np.log10(check["ratio_median"])
+    ax.axvline(median, color=INK, lw=0.7)
+    ax.text(
+        median + 0.08,
+        counts.max() * 1.22,
+        "median: " + f"${power_of_ten(check['ratio_median'], digits=1)}$",
+        ha="left",
+        va="center",
         fontsize=6.5,
     )
+    save(fig, "radius")
+
+
+def draw_cartpole(ax, angle_deg: float = 24.0) -> None:
+    """A cart, a pole and the two quantities that make a condition."""
+    ax.set_xlim(-1.2, 1.2)
+    ax.set_ylim(-0.3, 2.45)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    ax.plot([-1.1, 1.1], [0, 0], color=AXIS, lw=0.8, solid_capstyle="round")
+    ax.add_patch(
+        FancyBboxPatch(
+            (-0.42, 0.1),
+            0.84,
+            0.34,
+            boxstyle="round,pad=0,rounding_size=0.07",
+            facecolor="#DFE3E9",
+            edgecolor=INK2,
+            lw=0.7,
+        )
+    )
+    for x in (-0.24, 0.24):
+        ax.add_patch(Circle((x, 0.085), 0.075, facecolor=INK2, edgecolor="none"))
+    pivot, length = np.array([0.0, 0.44]), 1.5
+    angle = np.radians(angle_deg)
+    tip = pivot + length * np.array([np.sin(angle), np.cos(angle)])
+    ax.plot([pivot[0], pivot[0]], [pivot[1], 2.12], color=MUTED, lw=0.5, ls=(0, (2, 2)))
+    ax.plot(*zip(pivot, tip, strict=True), color=INK2, lw=2.4, solid_capstyle="round")
+    ax.add_patch(Circle(pivot, 0.05, facecolor="white", edgecolor=INK2, lw=0.6))
+    ax.add_patch(
+        Arc(pivot, 2.0, 2.0, theta1=90 - angle_deg, theta2=90, color=INK, lw=0.7)
+    )
+    ax.text(-0.1, 1.5, "start\nangle", ha="right", va="center", fontsize=6.5, color=INK)
+    normal = 0.17 * np.array([np.cos(angle), -np.sin(angle)])
     ax.annotate(
-        f"start: {100 * example['start']:.0f}%",
-        (2.0, 100 * example["start"]),
-        xytext=(-2, 2),
-        textcoords="offset points",
-        ha="right",
+        "",
+        xy=tip + normal,
+        xytext=pivot + normal,
+        arrowprops={"arrowstyle": "<->", "color": INK, "lw": 0.6, "mutation_scale": 5},
+    )
+    ax.text(0.6, 0.8, "pole\nlength", ha="left", va="center", fontsize=6.5, color=INK)
+
+
+def figure_cartpole(records: dict, counts: dict) -> None:
+    """Slide 4: one condition, and the accepted region at the start and after
+    the matched budget under each sampling law (all three seeds)."""
+    width, height = 9.0, 4.15
+    fig = new_figure(width, height)
+    draw_cartpole(fig.add_axes([0.0, 1.15 / height, 2.0 / width, 2.3 / height]))
+    fig.text(
+        1.05 / width,
+        0.72 / height,
+        "one condition:\na pole length and\na start angle",
+        ha="center",
+        va="center",
+        fontsize=6.5,
+        color=INK2,
+        linespacing=1.1,
+    )
+    parent = cell_grid(records, records["parent"])
+    frontier, final = records["frontier"], records["pilot_final"]
+    panels = (
+        ("at the start", None, parent.astype(int) * 3, None),
+        (
+            "targeted",
+            TARGETED,
+            sum(cell_grid(records, frontier[s, PPO_MATCHED]) for s in PPO_SEEDS),
+            counts["frontier"],
+        ),
+        (
+            "uniform",
+            UNIFORM,
+            sum(cell_grid(records, final["background", s]) for s in PPO_SEEDS),
+            counts["uniform"],
+        ),
+    )
+    map_width, map_height, bottom, pitch, first = 1.85, 2.35, 1.08, 2.2, 2.5
+    x_edges, y_edges = cell_edges(records)
+    centres = []
+    for i, (title, color, levels, pair) in enumerate(panels):
+        x0 = first + i * pitch
+        ax = fig.add_axes(
+            [x0 / width, bottom / height, map_width / width, map_height / height]
+        )
+        draw_cells(ax, records, levels, SEED_STEPS)
+        draw_outline(ax, records, parent, INK, 0.7)
+        ax.set_xticks([])
+        ax.set_yticks([])
+        if i == 0:
+            ax.text(
+                (x_edges[0] + x_edges[-1]) / 2,
+                y_edges[0] + 0.25,
+                "start angle →",
+                ha="center",
+                va="bottom",
+                fontsize=6,
+                color=INK2,
+            )
+            ax.text(
+                x_edges[0] + 1.5,
+                (y_edges[0] + y_edges[-1]) / 2,
+                "pole length →",
+                ha="left",
+                va="center",
+                rotation=90,
+                fontsize=6,
+                color=INK2,
+            )
+        centre = (x0 + map_width / 2) / width
+        centres.append(centre)
+        label = fig.text(
+            centre + (0.012 if color else 0),
+            (bottom + map_height + 0.07) / height,
+            title,
+            ha="center",
+            va="bottom",
+            fontsize=6.8,
+        )
+        if color:
+            fig.canvas.draw()
+            box = label.get_window_extent().transformed(fig.transFigure.inverted())
+            fig.add_artist(
+                Line2D(
+                    [box.x0 - 0.014],
+                    [(box.y0 + box.y1) / 2],
+                    marker="o",
+                    markersize=3.6,
+                    markerfacecolor=color,
+                    markeredgecolor="none",
+                    transform=fig.transFigure,
+                )
+            )
+        if pair is None:
+            lines = (f"{len(records['parent'])} of {records['cells']} accepted",)
+        else:
+            lines = (
+                f"{seed_range(pair[0])} accepted",
+                f"{seed_range(pair[1])} of {len(records['parent'])} kept",
+            )
+        for row, text in enumerate(lines):
+            fig.text(
+                centre,
+                (bottom - 0.09 - 0.27 * row) / height,
+                text,
+                ha="center",
+                va="top",
+                fontsize=6.5,
+            )
+    fig.text(
+        (centres[1] + centres[2]) / 2,
+        (bottom + map_height + 0.42) / height,
+        f"after {PPO_MATCHED:,} more training transitions",
+        ha="center",
         va="bottom",
         fontsize=6.5,
         color=INK2,
     )
-    ax.annotate(
-        f"theorem guarantees\nmoves below {example['radius_k']:.4f}",
-        (0, 100 * example["start"]),
-        xytext=(6, -57),
-        textcoords="offset points",
+    # Key: how many of the three seeds accept a cell, and the starting region.
+    key_y, size = 0.1 / height, 0.13
+    x = first / width
+    for color in SEED_STEPS:
+        fig.add_artist(
+            Rectangle(
+                (x, key_y),
+                size / width,
+                size / height,
+                facecolor=color,
+                edgecolor="none",
+                transform=fig.transFigure,
+            )
+        )
+        x += (size + 0.03) / width
+    middle = key_y + size / height / 2
+    fig.text(
+        x + 0.05 / width,
+        middle,
+        "accepted in 1, 2, 3 of the 3 seeds",
         ha="left",
         va="center",
         fontsize=6.5,
-        arrowprops={
-            "arrowstyle": "-",
-            "color": MUTED,
-            "lw": 0.5,
-            "shrinkB": 2,
-            "relpos": (0.0, 1.0),
-        },
+        color=INK2,
     )
+    x_line = 7.3 / width
+    fig.add_artist(
+        Line2D(
+            [x_line, x_line + 0.28 / width],
+            [middle] * 2,
+            color=INK,
+            lw=0.8,
+            transform=fig.transFigure,
+        )
+    )
+    fig.text(
+        x_line + 0.36 / width,
+        middle,
+        "start region",
+        ha="left",
+        va="center",
+        fontsize=6.5,
+        color=INK2,
+    )
+    save(fig, "cartpole")
+
+
+def figure_ppo_run(records: dict) -> None:
+    """Backup: the whole record. Accepted cells, and starting cells kept, per
+    seed: the frontier curriculum to its last budget, the uniform arm to its."""
+    parent, rows = records["parent"], records["pilot_rows"]
+    budgets, pilot_budgets = records["budgets"], records["pilot_budgets"]
+    series = {
+        "frontier": (
+            [0, *budgets],
+            lambda s: [len(parent)] + [len(records["frontier"][s, b]) for b in budgets],
+            lambda s: (
+                [len(parent)]
+                + [len(records["frontier"][s, b] & parent) for b in budgets]
+            ),
+            TARGETED,
+        ),
+        "uniform": (
+            [0, *pilot_budgets],
+            lambda s: (
+                [len(parent)]
+                + [rows["background", s, b]["accepted"] for b in pilot_budgets]
+            ),
+            lambda s: (
+                [len(parent)]
+                + [rows["background", s, b]["retained"] for b in pilot_budgets]
+            ),
+            UNIFORM,
+        ),
+    }
+    fig = new_figure(10.6, 4.3)
+    panels = (
+        ("cells accepted (of 273)", 1, [0, 30, 60, 90], 0.085),
+        ("starting cells kept (of 28)", 2, [0, 10, 20, 28], 0.59),
+    )
+    for ylabel, index, ticks, x0 in panels:
+        ax = fig.add_axes([x0, 0.20, 0.385, 0.64])
+        for xs, *getters, color in series.values():
+            for seed in PPO_SEEDS:
+                ax.plot(
+                    np.array(xs) / 1000,
+                    getters[index - 1](seed),
+                    color=color,
+                    lw=1.1,
+                    marker="o",
+                    markersize=2.6,
+                    markeredgecolor="white",
+                    markeredgewidth=0.5,
+                    solid_capstyle="round",
+                    clip_on=False,
+                )
+        ax.set_xlim(0, budgets[-1] / 1000)
+        ax.set_ylim(0, ticks[-1] * 1.04)
+        ax.set_yticks(ticks)
+        ax.set_xticks([0, 51.2, 102.4, 153.6, 204.8, 256.0])
+        ax.set_xticklabels(["0", "51", "102", "154", "205", "256"])
+        ax.grid(axis="y")
+        ax.set_axisbelow(True)
+        ax.set_xlabel("training transitions (thousands)", labelpad=2)
+        ax.set_ylabel(ylabel, labelpad=2)
     fig.legend(
         handles=[
-            Line2D([], [], color=TARGETED, lw=1.5, label="boundary-targeted step"),
-            Line2D([], [], color=UNIFORM, lw=1.5, label="uniform step"),
+            Line2D(
+                [], [], color=TARGETED, lw=1.3, label="targeted (refreshed frontier)"
+            ),
+            Line2D(
+                [], [], color=UNIFORM, lw=1.3, label="uniform sampling (run to 102)"
+            ),
         ],
         loc="upper left",
-        bbox_to_anchor=(0.15, 1.0),
+        bbox_to_anchor=(0.085, 1.0),
         ncols=2,
         frameon=False,
         handlelength=1.4,
-        columnspacing=1.4,
+        columnspacing=1.6,
         handletextpad=0.5,
         borderaxespad=0,
     )
-    save(fig, "step")
+    fig.text(
+        0.98,
+        0.985,
+        "one line per seed",
+        ha="right",
+        va="top",
+        fontsize=6.5,
+        color=INK2,
+    )
+    save(fig, "ppo_run")
 
 
 def figure_angles(check: dict) -> None:
@@ -827,7 +1328,16 @@ def power_of_ten(value: float, digits: int | None = None) -> str:
     return rf"{value / 10**exponent:.{digits}f}\times10^{{{exponent}}}"
 
 
-def write_numbers(example: dict, check: dict, parent: dict) -> None:
+def tex_range(values) -> str:
+    return seed_range(values).replace("–", "--")
+
+
+def percent(value: float) -> str:
+    """A success rate in percent; values that would round to 100 keep a digit."""
+    return f"{100 * value:.1f}" if 0.995 <= value < 1 else f"{100 * value:.0f}"
+
+
+def write_numbers(example: dict, check: dict, records: dict, counts: dict) -> None:
     pulls_u = np.abs(example["pulls_uniform"])
     pulls_w = np.abs(example["pulls_weighted"])
     q25, q50, q75 = check["angle_quartiles"]
@@ -836,8 +1346,12 @@ def write_numbers(example: dict, check: dict, parent: dict) -> None:
         "exPlantOne": f"{EXAMPLE_PLANTS[0]:g}",
         "exPlantTwo": f"{EXAMPLE_PLANTS[1]:g}",
         "exMove": f"{EXAMPLE_MOVE:g}",
-        "exSuccessOne": f"{100 * example['p'][0]:.0f}",
-        "exSuccessTwo": f"{100 * example['p'][1]:.0f}",
+        "exSuccessOne": percent(example["p"][0]),
+        "exSuccessTwo": percent(example["p"][1]),
+        "exUniSuccessOne": percent(example["p_uniform"][0]),
+        "exUniSuccessTwo": percent(example["p_uniform"][1]),
+        "exTarSuccessOne": percent(example["p_targeted"][0]),
+        "exTarSuccessTwo": percent(example["p_targeted"][1]),
         "exWeightOne": f"{example['w'][0]:.2f}",
         "exWeightTwo": f"{example['w'][1]:.3f}",
         "exPullUniform": f"{pulls_u[1] / pulls_u[0]:.0f}",
@@ -847,6 +1361,7 @@ def write_numbers(example: dict, check: dict, parent: dict) -> None:
         "exCovTargeted": f"{100 * example['targeted']:.0f}",
         "exDropPoints": f"{100 * (example['start'] - example['uniform']):.0f}",
         "exGainPoints": f"{100 * (example['targeted'] - example['start']):.0f}",
+        "exGainLeastSquares": f"{example['gain_least_squares']:g}",
         "exCovLeastSquares": f"{100 * example['least_squares']:.0f}",
         "exRadius": f"{example['radius_k']:.4f}",
         "exRange": f"{example['range_k']:.2f}",
@@ -863,11 +1378,30 @@ def write_numbers(example: dict, check: dict, parent: dict) -> None:
         "chkAngleMedian": f"{q50:.0f}",
         "chkAngleHigh": f"{q75:.0f}",
         "chkOverNinety": f"{check['over_ninety']}",
-        # parent PPO policy (midterm_assets/ppo_loop_data.json)
-        "ppoCells": f"{parent['rate'].size}",
-        "ppoParentCells": f"{int(parent['accepted'].sum())}",
-        "ppoFrontierCells": f"{len(parent['frontier'])}",
-        "ppoEpisodes": f"{parent['episodes']}",
+        # CartPole with PPO: accepted cells and starting cells kept, seeds 0/1/2
+        "ppoCells": f"{records['cells']}",
+        "ppoParentCells": f"{len(records['parent'])}",
+        "ppoTrainCells": f"{len(records['training_cells'])}",
+        "ppoFrontierCells": f"{len(records['first_frontier'])}",
+        "ppoEpisodes": f"{records['episodes']}",
+        "ppoBudget": f"{PPO_MATCHED:,}".replace(",", "{,}"),
+        "ppoLastBudget": f"{counts['last_budget']:,}".replace(",", "{,}"),
+        "ppoTarRange": tex_range(counts["frontier"][0]),
+        "ppoTarKeptRange": tex_range(counts["frontier"][1]),
+        "ppoUniRange": tex_range(counts["uniform"][0]),
+        "ppoUniKeptRange": tex_range(counts["uniform"][1]),
+        "ppoTarAccepted": per_seed(counts["frontier"][0]),
+        "ppoTarKept": per_seed(counts["frontier"][1]),
+        "ppoTarMean": f"{np.mean(counts['frontier'][0]):.0f}",
+        "ppoUniAccepted": per_seed(counts["uniform"][0]),
+        "ppoUniKept": per_seed(counts["uniform"][1]),
+        "ppoUniMean": f"{np.mean(counts['uniform'][0]):.0f}",
+        "ppoFixAccepted": per_seed(counts["fixed"][0]),
+        "ppoFixKept": per_seed(counts["fixed"][1]),
+        "ppoMidAccepted": per_seed(counts["intermediate"][0]),
+        "ppoMidKept": per_seed(counts["intermediate"][1]),
+        "ppoTarLastAccepted": per_seed(counts["frontier_last"][0]),
+        "ppoTarLastKept": per_seed(counts["frontier_last"][1]),
     }
     lines = ["% Generated by make_figures.py; do not edit."]
     lines += [rf"\newcommand{{\{name}}}{{{value}}}" for name, value in macros.items()]
@@ -876,16 +1410,20 @@ def write_numbers(example: dict, check: dict, parent: dict) -> None:
 
 def main() -> None:
     style()
-    example, parent = example_numbers(), ppo_parent()
+    example, records = example_numbers(), ppo_records()
     assert abs(example["cosine"] + 1) < 1e-9, "the example is the anti-aligned case"
+    counts = ppo_counts(records)
     check = run_check()
-    figure_starts(example)
-    figure_ppo_map(parent)
+    figure_conditions(example)
+    figure_ppo_grid(records)
     figure_hump(example)
+    figure_landscape(example)
     figure_tug(example)
-    figure_step(example)
+    figure_radius(check)
+    figure_cartpole(records, counts)
+    figure_ppo_run(records)
     figure_angles(check)
-    write_numbers(example, check, parent)
+    write_numbers(example, check, records, counts)
     print(f"wrote {FIGS.relative_to(HERE)}/ and numbers.tex")
     print(
         f"check: {CHECK_FAMILIES} families, "
@@ -893,6 +1431,10 @@ def main() -> None:
         f"{check['violations']} violations, {check['ended']} wins ended before "
         f"{CHECK_MAX_STEP:g}, median radius/range {check['ratio_median']:.1e}, "
         f"angle quartiles {np.round(check['angle_quartiles'], 1)}"
+    )
+    print(
+        f"ppo at {PPO_MATCHED:,}: frontier {counts['frontier']}, "
+        f"uniform {counts['uniform']}"
     )
 
 

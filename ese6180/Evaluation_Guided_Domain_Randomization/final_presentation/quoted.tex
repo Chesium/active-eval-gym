@@ -1,5 +1,7 @@
 % Numbers quoted from earlier studies. They are NOT computed by make_figures.py.
 % Each block names its source; change a value only together with that source.
+% (The CartPole counts used to be quoted here. They are now computed from the
+% retained records and live in numbers.tex.)
 
 % --- Linear archive, first round (midterm Figure 1(c) families).
 % Source: ese6180/discussions/2026-11-18-t3-certificate-strength.md, table
@@ -11,14 +13,3 @@
 \newcommand{\linTarWins}{303}
 \newcommand{\linTies}{259}
 \newcommand{\linUniWins}{105}
-
-% --- CartPole with PPO at 102,400 transitions, seeds 0/1/2.
-% Source: ese6180/discussions/2026-11-11-post-midterm-todo.md, section 3.2
-% (read from the PPO machine on 11 November 2026; rechecked 28 November: no
-% later uniform run exists). "Targeted" is the v4 fixed boundary frontier and
-% "uniform" is the v4 background arm. Three development seeds; not confirmatory.
-\newcommand{\ppoBudget}{102{,}400}
-\newcommand{\ppoTarAccepted}{43/44/35}
-\newcommand{\ppoUniAccepted}{43/40/50}
-\newcommand{\ppoTarLost}{3/4/1}
-\newcommand{\ppoUniLost}{14/15/9}
