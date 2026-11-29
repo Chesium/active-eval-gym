@@ -16,23 +16,23 @@
 % --- One colour per idea, on every slide and figure (make_figures.py uses the
 %     same hex values). A word and its symbol always share the colour.
 %       coverage, C(K), success rates      magenta
-%       cost, J, cost gradients            olive
+%       cost, J, cost gradients            green
 %       frontier, the weight omega(p)      orange (the targeted law samples by it)
 %       the two sampling laws              a blue or orange dot beside the name
 \definecolor{colUni}{HTML}{2A78D6}
 \definecolor{colTar}{HTML}{EB6834}
 \definecolor{colCov}{HTML}{C2188B}
-\definecolor{colCost}{HTML}{5B6B00}
+\definecolor{colCost}{HTML}{168A16}  % figures use 1F9D1F; darkened for text
 \definecolor{colWt}{HTML}{C8501E}  % colTar, darkened so that text stays legible
 \newcommand{\cov}[1]{\textcolor{colCov}{#1}}
 \newcommand{\cost}[1]{\textcolor{colCost}{#1}}
 \newcommand{\wt}[1]{\textcolor{colWt}{#1}}
-% A sampling law is named in ink, with a dot in its colour beside it.
+% A sampling law is named in its colour, with a dot beside it.
 \newcommand{\armdot}[1]{\tikz[baseline=-0.62ex]\fill[#1] (0,0) circle (0.42ex);\,}
-\newcommand{\uni}{\armdot{colUni}uniform}
-\newcommand{\Uni}{\armdot{colUni}Uniform}
-\newcommand{\tar}{\armdot{colTar}targeted}
-\newcommand{\Tar}{\armdot{colTar}Targeted}
+\newcommand{\uni}{\armdot{colUni}\textcolor{colUni}{uniform}}
+\newcommand{\Uni}{\armdot{colUni}\textcolor{colUni}{Uniform}}
+\newcommand{\tar}{\armdot{colTar}\textcolor{colWt}{targeted}}
+\newcommand{\Tar}{\armdot{colTar}\textcolor{colWt}{Targeted}}
 
 % A block with a small tag at the right of its title.
 \newenvironment{tagblock}[2]{%
@@ -51,6 +51,7 @@
 \setbeamercolor{strippractice}{fg=black,bg=black!7}
 \setbeamertemplate{navigation symbols}{}
 \setbeamertemplate{blocks}[rounded]
+\setbeamerfont{block title}{size=\small}
 \setbeamertemplate{frametitle}{%
   \nointerlineskip
   \begin{beamercolorbox}[wd=\paperwidth,ht=2.6ex,dp=1.3ex,leftskip=1.2em]{frametitle}%
@@ -185,6 +186,7 @@
 
 % ---------------------------------------------------------------- 1:05
 \begin{frame}{Main result: the coverage gradient is a reweighted cost gradient}
+  \vspace{-0.5em}
   \begin{columns}[T,onlytextwidth]
     \begin{column}{0.472\textwidth}
       \begin{tagblock}{Setting}{a special case of robust LQ control}

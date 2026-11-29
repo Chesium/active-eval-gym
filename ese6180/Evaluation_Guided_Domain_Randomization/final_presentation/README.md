@@ -58,7 +58,7 @@ One colour per idea, in the text, the formulas and the figures. `main.tex` and
 | Idea | Colour | LaTeX | Where |
 |---|---|---|---|
 | coverage, success | magenta `#C2188B` | `\cov{...}` | $C(K)$, $\nabla_K C$, acceptance ring, accepted cells |
-| cost | olive `#5B6B00` | `\cost{...}` | $J$, $F_q$, $\nabla_K J$, the dots on frame 1 |
+| cost | green `#1F9D1F` (`#168A16` in text) | `\cost{...}` | $J$, $F_q$, $\nabla_K J$, the dots on frame 1 |
 | frontier and its weight | orange `#C8501E` in text | `\wt{...}` | $\omega(p)$, the hump, frontier cells |
 | uniform sampling | blue `#2A78D6` | `\uni`, `\Uni` | a dot beside the name; bars, lines, arrows |
 | targeted sampling | orange `#EB6834` | `\tar`, `\Tar` | a dot beside the name; bars, lines, arrows |

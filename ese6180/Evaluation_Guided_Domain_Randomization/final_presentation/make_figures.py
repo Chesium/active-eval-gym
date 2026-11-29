@@ -60,9 +60,9 @@ PPO_SEEDS = (0, 1, 2)
 # and cost. The frontier weight shares the targeted colour, because targeted
 # sampling is sampling by that weight.
 UNIFORM, TARGETED = "#2A78D6", "#EB6834"
-COVERAGE, COST = "#C2188B", "#5B6B00"
-WEIGHT_TEXT = "#C8501E"  # the targeted colour, darkened so that text stays legible
-COST_RAMP = ["#E3E8B5", "#C9D27E", "#A5B43F", "#7F9016", "#5B6B00", "#333D00"]
+COVERAGE, COST = "#C2188B", "#1F9D1F"
+TARGETED_TEXT = "#C8501E"  # the targeted colour, darkened so that text stays legible
+COST_RAMP = ["#D9F2D9", "#A8E0A8", "#66C766", "#1F9D1F", "#0F6B0F", "#063F06"]
 SEED_STEPS = ["#F3BFDF", "#DC63AE", "#C2188B"]  # accepted in 1, 2, 3 seeds
 ACCEPTED_FILL = "#F3BFDF"
 INK, INK2, MUTED = "#0B0B0B", "#52514E", "#898781"
@@ -752,7 +752,7 @@ def figure_hump(example: dict) -> None:
         ha="left",
         va="center",
         fontsize=7,
-        color=WEIGHT_TEXT,
+        color=TARGETED_TEXT,
     )
     for k in (1, 0):
         dot(ax, example["p"][k], example["w"][k], TARGETED)
@@ -831,6 +831,7 @@ def figure_landscape(example: dict) -> None:
         ha="right",
         va="bottom",
         fontsize=6.5,
+        color=TARGETED_TEXT,
     )
     ax.annotate(
         f"uniform: {100 * example['uniform']:.0f}%",
@@ -840,6 +841,7 @@ def figure_landscape(example: dict) -> None:
         ha="left",
         va="top",
         fontsize=6.5,
+        color=UNIFORM,
     )
     ax.annotate(
         f"now: {start:.0f}%",
@@ -849,7 +851,7 @@ def figure_landscape(example: dict) -> None:
         ha="right",
         va="center",
         fontsize=6.5,
-        color=INK2,
+        color=INK,
     )
     k_low = example["gain_least_squares"]
     dot(ax, k_low, lowest, COST, size=4.6)
@@ -871,7 +873,7 @@ def figure_landscape(example: dict) -> None:
             ha="center",
             va="bottom",
             fontsize=6.5,
-            color=INK2,
+            color=COVERAGE,
             linespacing=1.05,
         )
     save(fig, "landscape")
