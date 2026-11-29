@@ -17,6 +17,13 @@ Needs `pdflatex` with beamer, TikZ and booktabs, and the repository's uv
 environment (numpy, matplotlib). The Makefile runs `pdflatex` twice;
 `latexmk -pdf -outdir=build main.tex` works as well.
 
+## Drafts
+
+`drafts/` holds figures that are not on the slides and are not built by `make`.
+`drafts/pair_weight.py` writes `drafts/pair_weight.pdf`: two plants with
+direction-dependent gains, their Gaussian starts coloured by cost, and the
+weight of every plant-direction pair as a polar pattern.
+
 ## Where the numbers come from
 
 - `numbers.tex` is written by `make_figures.py`; do not edit it. It holds
@@ -30,6 +37,21 @@ environment (numpy, matplotlib). The Makefile runs `pdflatex` twice;
   archive, with their source. Nothing in this folder recomputes them.
 
 `make_figures.py` trains nothing and collects no rollouts.
+
+## Words and symbols in the model
+
+- A **condition** is a plant and a start state. It is **accepted** when $J\le h$
+  and rejected otherwise. The slides and the script say "accepted", not
+  "success"; accepted means "counts toward coverage".
+- A **group** $z$ is a plant and a start direction; only the start radius varies
+  inside it. Its **acceptance rate** $p_z$ is the probability over that radius
+  (the report's "success probability"), and coverage is the mean of the $p_z$.
+  In CartPole the matching unit is a **cell**: an episode recovers or not, and
+  the cell is accepted when its recovery rate is at least 0.9.
+- The slides write $p_z=1-e^{-h/\bar J_z}$ with the group's mean cost
+  $\bar J_z$. The report writes the same rate as $1-e^{-c/g^2}$ with the squared
+  one-step gain $g^2$ and $c=\rho^2/(2\sigma^2)$. Since $\bar J_z=2\sigma^2g^2$
+  and $h=\rho^2$, the two agree, and so does every gradient direction.
 
 ## The two PPO records
 
@@ -57,8 +79,8 @@ One colour per idea, in the text, the formulas and the figures. `main.tex` and
 
 | Idea | Colour | LaTeX | Where |
 |---|---|---|---|
-| coverage, success | magenta `#C2188B` | `\cov{...}` | $C(K)$, $\nabla_K C$, acceptance ring, accepted cells |
-| cost | green `#1F9D1F` (`#168A16` in text) | `\cost{...}` | $J$, $F_q$, $\nabla_K J$, the dots on frame 1 |
+| coverage, accepted | magenta `#C2188B` | `\cov{...}` | $C(K)$, $\nabla_K C$, acceptance ring, accepted cells |
+| cost | green `#1F9D1F` (`#168A16` in text) | `\cost{...}` | $J$, $\bar J_z$, $F_q$, the cost gradients, the dots on frame 1 |
 | frontier and its weight | orange `#C8501E` in text | `\wt{...}` | $\omega(p)$, the hump, frontier cells |
 | uniform sampling | blue `#2A78D6` | `\uni`, `\Uni` | a dot beside the name; bars, lines, arrows |
 | targeted sampling | orange `#EB6834` | `\tar`, `\Tar` | a dot beside the name; bars, lines, arrows |

@@ -56,7 +56,7 @@ PPO_MATCHED = 102_400  # the only budget at which a uniform arm was run
 PPO_SEEDS = (0, 1, 2)
 
 # One colour per idea, on every slide and figure (main.tex uses the same hex
-# values): the two sampling laws, coverage (and the success rates it averages),
+# values): the two sampling laws, coverage (and the acceptance rates it averages),
 # and cost. The frontier weight shares the targeted colour, because targeted
 # sampling is sampling by that weight.
 UNIFORM, TARGETED = "#2A78D6", "#EB6834"
@@ -95,6 +95,12 @@ KAPPA = (3 + np.sqrt(3)) ** 3 * (1 + np.sqrt(3)) * np.exp(-(3 + np.sqrt(3)))
 # ----------------------------------------------------------------------------
 # One-step contraction model
 # ----------------------------------------------------------------------------
+# Notation. The report works with the squared one-step gain g^2 of a
+# plant-direction pair and c = rho^2 / (2 sigma^2). The slides call the pair a
+# "group" z and use its mean cost over the start radius, J_bar_z = 2 sigma^2 g^2,
+# with the threshold h = rho^2. Then h / J_bar_z = c / g^2, so the acceptance rate
+# 1 - exp(-c / g^2) is 1 - exp(-h / J_bar_z), and (1/c) grad g^2 = (1/h) grad
+# J_bar_z: every direction and every number below is the same in both notations.
 @dataclass(frozen=True)
 class Family:
     """Plants ``A`` (m, n, n) with weights ``mu``, unit directions and ``c``."""
@@ -116,8 +122,10 @@ def squared_gains(family: Family, K: np.ndarray) -> np.ndarray:
     return (y**2).sum(axis=-1)
 
 
-def success(family: Family, K: np.ndarray) -> np.ndarray:
-    """Success rate of every plant-direction pair (Lemma onestep_closed)."""
+def acceptance_rate(family: Family, K: np.ndarray) -> np.ndarray:
+    """Acceptance rate of every plant-direction pair (the report's "success
+    probability", Lemma onestep_closed): the
+    probability over the Rayleigh start radius that one step lands in the ball."""
     q = squared_gains(family, K)
     with np.errstate(divide="ignore"):
         return np.where(q > 0, -np.expm1(-family.c / np.maximum(q, 1e-300)), 1.0)
@@ -131,7 +139,7 @@ def weights(family: Family, K: np.ndarray) -> np.ndarray:
 
 
 def coverage(family: Family, K: np.ndarray) -> float:
-    return float(family.mu @ success(family, K).mean(axis=1))
+    return float(family.mu @ acceptance_rate(family, K).mean(axis=1))
 
 
 def weighted_outer(family: Family, K: np.ndarray, w: np.ndarray) -> np.ndarray:
@@ -213,7 +221,7 @@ def example_numbers() -> dict:
     """K = k I throughout, so a Frobenius step s moves k by s / sqrt(2)."""
     family, K = example_family(), np.zeros((2, 2))
     a, eye = np.array(EXAMPLE_PLANTS), np.eye(2)
-    p = success(family, K)[:, 0]
+    p = acceptance_rate(family, K)[:, 0]
     w = weights(family, K)[:, 0]
     gradient = coverage_gradient(family, K)
     v_targeted, v_uniform = unit(gradient), unit(uniform_direction(family, K))
@@ -233,8 +241,8 @@ def example_numbers() -> dict:
         "start": coverage(family, K),
         "uniform": coverage(family, K - EXAMPLE_MOVE * eye),
         "targeted": coverage(family, K + EXAMPLE_MOVE * eye),
-        "p_uniform": success(family, K - EXAMPLE_MOVE * eye)[:, 0],
-        "p_targeted": success(family, K + EXAMPLE_MOVE * eye)[:, 0],
+        "p_uniform": acceptance_rate(family, K - EXAMPLE_MOVE * eye)[:, 0],
+        "p_targeted": acceptance_rate(family, K + EXAMPLE_MOVE * eye)[:, 0],
         "gain_least_squares": d_uniform,
         "least_squares": coverage(family, d_uniform * eye),
         "radius_k": guaranteed_radius(family, K, delta) / np.sqrt(2),
@@ -730,7 +738,8 @@ def figure_ppo_grid(records: dict) -> None:
 
 
 def figure_hump(example: dict) -> None:
-    """Slide 2: the weight omega(p) on a condition, against its success rate."""
+    """Slide 2: the weight omega(p) on a group (a plant and a start direction),
+    against its acceptance rate."""
     p = np.linspace(0, 1, 2001)
     with np.errstate(divide="ignore", invalid="ignore"):
         omega = np.where(p < 1, (1 - p) * np.log1p(-np.minimum(p, 1 - 1e-12)) ** 2, 0)
@@ -776,9 +785,9 @@ def figure_hump(example: dict) -> None:
         arrowprops={"arrowstyle": "-", "color": MUTED, "lw": 0.5, "shrinkB": 3},
     )
     for x, align, text, color in (
-        (0.02, "left", "never succeeds:\nout of reach", INK),
-        ((left + right) / 2, "center", "success rate of\nthe condition", INK2),
-        (0.985, "right", "always succeeds:\nnothing to learn", INK),
+        (0.02, "left", "never accepted:\nout of reach", INK),
+        ((left + right) / 2, "center", "acceptance rate\nof the group, $p_z$", INK2),
+        (0.985, "right", "always accepted:\nnothing to learn", INK),
     ):
         fig.text(x, 0.012, text, ha=align, va="bottom", fontsize=6.5, color=color)
     save(fig, "hump")
@@ -996,7 +1005,7 @@ def figure_radius(check: dict) -> None:
 
 
 def draw_cartpole(ax, angle_deg: float = 24.0) -> None:
-    """A cart, a pole and the two quantities that make a condition."""
+    """A cart, a pole and the two quantities that make a cell of the grid."""
     ax.set_xlim(-1.2, 1.2)
     ax.set_ylim(-0.3, 2.45)
     ax.set_aspect("equal")
@@ -1036,7 +1045,7 @@ def draw_cartpole(ax, angle_deg: float = 24.0) -> None:
 
 
 def figure_cartpole(records: dict, counts: dict) -> None:
-    """Slide 4: one condition, and the accepted region at the start and after
+    """Slide 4: one cell, and the accepted region at the start and after
     the matched budget under each sampling law (all three seeds)."""
     width, height = 9.0, 4.15
     fig = new_figure(width, height)
@@ -1044,7 +1053,7 @@ def figure_cartpole(records: dict, counts: dict) -> None:
     fig.text(
         1.05 / width,
         0.72 / height,
-        "one condition:\na pole length and\na start angle",
+        "one cell:\na pole length and\na start angle",
         ha="center",
         va="center",
         fontsize=6.5,
@@ -1335,7 +1344,7 @@ def tex_range(values) -> str:
 
 
 def percent(value: float) -> str:
-    """A success rate in percent; values that would round to 100 keep a digit."""
+    """An acceptance rate in percent; values that would round to 100 keep a digit."""
     return f"{100 * value:.1f}" if 0.995 <= value < 1 else f"{100 * value:.0f}"
 
 
@@ -1348,12 +1357,12 @@ def write_numbers(example: dict, check: dict, records: dict, counts: dict) -> No
         "exPlantOne": f"{EXAMPLE_PLANTS[0]:g}",
         "exPlantTwo": f"{EXAMPLE_PLANTS[1]:g}",
         "exMove": f"{EXAMPLE_MOVE:g}",
-        "exSuccessOne": percent(example["p"][0]),
-        "exSuccessTwo": percent(example["p"][1]),
-        "exUniSuccessOne": percent(example["p_uniform"][0]),
-        "exUniSuccessTwo": percent(example["p_uniform"][1]),
-        "exTarSuccessOne": percent(example["p_targeted"][0]),
-        "exTarSuccessTwo": percent(example["p_targeted"][1]),
+        "exAcceptedOne": percent(example["p"][0]),
+        "exAcceptedTwo": percent(example["p"][1]),
+        "exUniAcceptedOne": percent(example["p_uniform"][0]),
+        "exUniAcceptedTwo": percent(example["p_uniform"][1]),
+        "exTarAcceptedOne": percent(example["p_targeted"][0]),
+        "exTarAcceptedTwo": percent(example["p_targeted"][1]),
         "exWeightOne": f"{example['w'][0]:.2f}",
         "exWeightTwo": f"{example['w'][1]:.3f}",
         "exPullUniform": f"{pulls_u[1] / pulls_u[0]:.0f}",

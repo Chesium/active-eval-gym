@@ -15,7 +15,7 @@
 
 % --- One colour per idea, on every slide and figure (make_figures.py uses the
 %     same hex values). A word and its symbol always share the colour.
-%       coverage, C(K), success rates      magenta
+%       coverage, C(K), accepted, acceptance rates   magenta
 %       cost, J, cost gradients            green
 %       frontier, the weight omega(p)      orange (the targeted law samples by it)
 %       the two sampling laws              a blue or orange dot beside the name
@@ -129,7 +129,7 @@
         \draw[->,black!70] ([yshift=1.5mm]plant.east) -- node[above,font=\tiny] {state $x$} ([yshift=1.5mm]ctrl.west);
         \draw[->,black!70] ([yshift=-1.5mm]ctrl.west) -- node[below,font=\tiny] {input $u$} ([yshift=-1.5mm]plant.east);
         % outer loop
-        \node[box,text width=1.75cm] (eval) at (-0.05,0) {\textbf{Evaluate}\\success rates};
+        \node[box,text width=1.75cm] (eval) at (-0.05,0) {\textbf{Evaluate}\\acceptance};
         \node[hot,text width=1.55cm] (pick) at (2.15,0) {\textbf{Choose}\\conditions $q$};
         \node[box,text width=1.55cm] (train) at (4.3,0) {\textbf{Train}\\update $K$};
         \draw[->,black!70] (eval.north |- plant.south) -- node[left,font=\tiny] {rollouts} (eval.north);
@@ -147,7 +147,7 @@
       Training lowers the \cost{\textbf{average cost}} $\cost{F_q(K)=\mathbb E_q[J]}$;
       \uni{} sampling takes every condition equally often.\\[0.3em]
       We want \cov{\textbf{coverage}} $\cov{C(K)}=\Pr\,[\cost{J}\le h]$, the share of
-      conditions whose \cost{cost} is under a threshold.
+      conditions \cov{accepted}: \cost{cost} under a threshold.
       \begin{block}{Intuition, and the question}
         Practice what you can \textbf{almost} do: train where the \cost{cost} is
         \wt{\textbf{near the threshold}}, neither easy nor out of reach.
@@ -173,7 +173,7 @@
         \begin{minipage}[c]{3.15cm}\scriptsize\raggedright
           \textbf{In practice:} CartPole\\[0.15em]
           \cov{Accepted}: \ppoParentCells{} of \ppoCells.\\[0.2em]
-          \Uni: all training conditions equally.\\[0.2em]
+          \Uni: all training cells equally.\\[0.2em]
           \Tar: half on the \wt{frontier}
           \textcolor{colTar}{$\square$}.
         \end{minipage}
@@ -194,36 +194,36 @@
         \textbf{General problem.} Plants $x_{t+1}=A_\theta x_t+B_\theta u_t$ with
         $\theta\sim\mu$, a start $x_0\sim\nu$, one shared gain $u_t=-Kx_t$.\\[2pt]
         $\cost{J_\theta(K;x_0)}=\sum_{t<H}\big(x_t^\top Qx_t+u_t^\top Ru_t\big)+x_H^\top Q_fx_H$,
-        \ success: $\cost{J}\le h$.\\[3pt]
+        \ accepted: $\cost{J}\le h$.\\[3pt]
         \textbf{Proved here for:} finitely many plants, $B_\theta=I$, a
-        \textbf{Gaussian start}, and $H=1$, $Q=R=0$, $Q_f=I$, so that
-        $\cost{J}=\lVert(A_\theta-K)\,x_0\rVert^2$.
+        \textbf{Gaussian start}, and $H=1$, $Q=R=0$, $Q_f=I$. Accepted:
+        $\cost{J}=\lVert(A_\theta-K)x_0\rVert^2\le h$, one step into a ball of radius $\sqrt h$.
       \end{tagblock}
       \vspace{-0.35em}
       \includegraphics[width=\linewidth]{hump}\\[-0.2em]
-      {\scriptsize\textcolor{black!60}{$p_z$: how often condition $z$ succeeds now. The hump is
-       the \textbf{Gaussian start}'s, for any $H$, $Q$, $R$. RL curricula \emph{assume}
-       such a shape; here it is \emph{derived}.}\par}
+      {\scriptsize\textcolor{black!60}{$p_z$: share of group $z$'s start radii accepted. The
+       hump is the \textbf{Gaussian start}'s, for any $H$, $Q$, $R$. RL curricula
+       \emph{assume} such a shape; here it is \emph{derived}.}\par}
     \end{column}
     \begin{column}{0.498\textwidth}
       \begin{tagblock}{Theorem}{one update, from any gain $K$}
         \footnotesize\setlength{\abovedisplayskip}{3pt}\setlength{\belowdisplayskip}{3pt}
-        The gradient of \cov{coverage} adds up the \cost{cost gradients} of all
-        conditions $z$, each with a \wt{weight}:
+        One condition is accepted or rejected. Group them by plant and start direction:
+        group $z$ has mean \cost{cost} $\cost{\bar J_z}$ and acceptance rate $p_z$. Then
         \[
-          \cov{\nabla_K C(K)}=\tfrac1c\,\mathbb E_{z}\big[\,\wt{\omega(p_z)}\,
-          \cost{(-\nabla_K J_z)}\,\big]
+          \cov{\nabla_K C(K)}=\tfrac1h\,\mathbb E_{z}\big[\,\wt{\omega(p_z)}\,
+          \cost{(-\nabla_K \bar J_z)}\,\big]
         \]
-        Sampling by the \wt{weight} gives the steepest ascent on \cov{coverage}. Every
+        Sampling groups by the \wt{weight} is steepest ascent on \cov{coverage}. Every
         step below an explicit size $s_\star$ beats the \uni{} step, unless the two are
         aligned.
       \end{tagblock}
       \vspace{-0.15em}
       \includegraphics[width=\linewidth]{landscape}\\[-0.3em]
       {\scriptsize \textbf{Two plants:} $x^+=\exPlantOne x$ (A) and $x^+=\exPlantTwo x$ (B);
-       one step of \exMove. \Uni: A \exSuccessOne$\to$\exUniSuccessOne\%,
-       B \exSuccessTwo$\to$\exUniSuccessTwo\%.
-       \Tar: A \exSuccessOne$\to$\exTarSuccessOne\%, B \exSuccessTwo$\to$\exTarSuccessTwo\%.\par}
+       one step of \exMove. \Uni: A \exAcceptedOne$\to$\exUniAcceptedOne\%,
+       B \exAcceptedTwo$\to$\exUniAcceptedTwo\%.
+       \Tar: A \exAcceptedOne$\to$\exTarAcceptedOne\%, B \exAcceptedTwo$\to$\exTarAcceptedTwo\%.\par}
     \end{column}
   \end{columns}
   \refnote{Starting-state curricula: Florensa et al.\ 2017.}
@@ -253,21 +253,21 @@
       \wt{\textbf{closest to tipping}}.
       \vspace{0.3em}
       \begin{enumerate}\footnotesize\setlength{\itemsep}{3pt}
-        \item \textbf{Closed form.} A random start radius makes success smooth:
-              $p_z=1-e^{-c/\cost{J_z}}$
-        \item \textbf{Chain rule.} $\nabla_K p_z=\tfrac1c\,\wt{\omega(p_z)}\,\cost{(-\nabla_K J_z)}$:
+        \item \textbf{Closed form.} Inside a group only the start radius varies, so its
+              acceptance rate is smooth: $p_z=1-e^{-h/\cost{\bar J_z}}$
+        \item \textbf{Chain rule.} $\nabla_K p_z=\tfrac1h\,\wt{\omega(p_z)}\,\cost{(-\nabla_K \bar J_z)}$:
               the same vectors, other weights\\[3pt]
               {\scriptsize
               \begin{tabular}{@{}l@{\quad}l@{}}
-                training step & $\sum_z q_z\,\cost{(-\nabla_K J_z)}$\\[2pt]
-                \cov{coverage gradient} & $\tfrac1c\sum_z \mu_z\,\wt{\omega(p_z)}\,\cost{(-\nabla_K J_z)}$
+                training step & $\sum_z q_z\,\cost{(-\nabla_K \bar J_z)}$\\[2pt]
+                \cov{coverage gradient} & $\tfrac1h\sum_z \mu_z\,\wt{\omega(p_z)}\,\cost{(-\nabla_K \bar J_z)}$
               \end{tabular}}
-        \item \textbf{Direction to step.} Each \cost{cost} is an exact quadratic in the step, so
+        \item \textbf{Direction to step.} Each mean \cost{cost} is an exact quadratic in the step, so
               Taylor's theorem gives the radius $s_\star$
       \end{enumerate}
     \end{column}
   \end{columns}
-  \strip{Success is a threshold on the trained \cost{cost}, so \textbf{reweighting is enough}.}
+  \strip{Acceptance is a threshold on the trained \cost{cost}, so \textbf{reweighting is enough}.}
         {PPO trains on a survival reward but is judged on recovery: no such link is guaranteed.}
 \end{frame}
 
@@ -352,7 +352,7 @@
               $\eta_\theta(P)=\lambda_{\min}\big(P-G_\theta^\top PG_\theta\big)$ must be positive
         \item \textbf{Safe update} (Stage 2). A step $\Delta K$ lowers the margin by at most
               $c_\theta(\Delta K)=2\lVert G_\theta^\top P\rVert_2\,d_\theta+\lVert P\rVert_2\,d_\theta^2$,
-              $d_\theta=\lVert B_\theta\Delta K\rVert_2$; accept it if
+              $d_\theta=\lVert B_\theta\Delta K\rVert_2$; take the step if
               $c_\theta(\Delta K)\le(1-\rho)\,\eta_\theta(P)$
         \item \textbf{Finding.} A safe step that lowers the training \cost{cost} can still shrink
               \cov{coverage}: in a two-plant example it falls from 1 to $\tfrac12$ while both margins
@@ -367,9 +367,10 @@
         The \textbf{sampling law} decides where the step points: the \textbf{direction}.\\[0.4em]
         The theorem compares two directions at equal length.
       \end{block}
-      {\scriptsize In the one-step model, a plant succeeds in every direction with probability at
-       least $1-e^{-c/\gamma^2}$ exactly when $\lVert G_\theta\rVert_2\le\gamma$, that is, when
-       $\lVert x\rVert_2^2$ shrinks by $\gamma^2$ each step.\par}
+      {\scriptsize In the one-step model with start $N(0,\sigma^2I)$, every group of a plant
+       has acceptance rate at least $1-e^{-h/(2\sigma^2\gamma^2)}$ exactly when
+       $\lVert G_\theta\rVert_2\le\gamma$, that is, when $\lVert x\rVert_2^2$ shrinks by
+       $\gamma^2$ each step.\par}
     \end{column}
   \end{columns}
   \refnote{Boffi et al.\ 2021. Berkenkamp et al.\ 2017. Armijo 1966.}
@@ -385,8 +386,8 @@
     Gaussian start (Rayleigh radius)
       & \cov{Coverage} is smooth, and the \wt{weight} is the hump $\omega(p)$, with derivative
         bounds that hold for every family
-      & Another radius law gives another weight curve. A fixed radius makes each condition
-        pass or fail outright; that case is open \\
+      & Another radius law gives another weight curve. A fixed radius leaves every acceptance
+        rate at 0 or 1; that case is open \\
     One-step cost ($H=1$, $Q=R=0$, $Q_f=I$)
       & A step changes each \cost{cost} by an exact quadratic
       & The gradient formula and the hump hold for any $H$, $Q$, $R$; the step constants grow
@@ -472,15 +473,21 @@
     & One-step linear model (what we prove) & CartPole with PPO (what we observe) \\
     \midrule
     Policy & One shared gain $K$, $u=-Kx$ & One neural policy (Stable-Baselines3 PPO) \\
-    Condition & Plant $A_\theta$ and start direction & Pole half-length and start angle \\
-    Randomness inside it & Start radius & Small random cart position and velocities \\
-    Success & One closed-loop step lands in a ball of radius $\rho$
+    Condition & Plant $A_\theta$ and start state $x_0\sim N(0,\sigma^2I)$
+      & Pole half-length and full start state \\
+    Group $z$ of conditions & Plant and start direction & Cell: pole half-length and start angle \\
+    What varies inside it & Start radius (Rayleigh) & Small random cart position and velocities \\
+    Outcome of one condition & Accepted: one closed-loop step lands in a ball of radius
+      $\rho=\sqrt h$
       & Recovery: survive 500 steps, final RMS angle at most $5^\circ$ \\
-    Success rate & Closed form, $1-e^{-c/J_z}$ & Estimated from \ppoEpisodes{} episodes per cell \\
-    Coverage & Mean success rate, exact & Cells of \ppoCells{} with recovery rate at least 0.9 \\
-    Training signal & The cost that also defines success & $+1$ per surviving step \\
-    Uniform sampling & Every plant and direction equally & The \ppoTrainCells{} training cells equally \\
-    Targeting & Sample with weight $\omega(p)$ & Half of the training on the frontier cells \\
+    Rate inside a group & Acceptance rate, closed form $p_z=1-e^{-h/\bar J_z}$, with mean
+      cost $\bar J_z=2\sigma^2\lVert(A_\theta-K)\hat x\rVert^2$
+      & Recovery rate, estimated from \ppoEpisodes{} episodes per cell \\
+    Coverage & Share of conditions accepted, the mean acceptance rate; exact
+      & Share of the \ppoCells{} cells accepted: recovery rate at least 0.9 \\
+    Training signal & The cost that also defines acceptance & $+1$ per surviving step \\
+    Uniform sampling & Every group equally & The \ppoTrainCells{} training cells equally \\
+    Targeting & Sample groups with weight $\omega(p_z)$ & Half of the training on the frontier cells \\
     One update & One gradient step of size $s$ & 25{,}600 PPO transitions \\
     Status & Theorem & Three development seeds, no theorem \\
     \bottomrule

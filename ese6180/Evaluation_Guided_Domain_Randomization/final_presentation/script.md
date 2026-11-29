@@ -15,20 +15,26 @@ feedback of 29 November; where the outline and this script differ, this script i
 | Time | Frame | Words (about 130/min) |
 |---|---|---:|
 | before 0:00 | Title, while walking up | — |
-| 0:00–1:05 | 1 Problem | 141 |
-| 1:05–2:26 | 2 Main result | 176 |
-| 2:26–3:14 | 3 Key idea | 103 |
-| 3:14–4:05 | 4 Beyond the model | 110 |
-| 4:05–4:48 | 5 Takeaways and next steps | 95 |
+| 0:00–1:06 | 1 Problem | 144 |
+| 1:06–2:30 | 2 Main result | 180 |
+| 2:30–3:18 | 3 Key idea | 105 |
+| 3:18–4:09 | 4 Beyond the model | 110 |
+| 4:09–4:53 | 5 Takeaways and next steps | 95 |
 | questions | Backup frames as needed | — |
 
-The narration is 625 words: 4:48 at 130 words per minute and 5:12 at 120. That leaves no
+The narration is 634 words: 4:53 at 130 words per minute and 5:17 at 120. That leaves no
 slack, so rehearse with a timer and use the cut order below if it runs past 4:45.
 
 ## How the sentences are written
 
 Every sentence is one you can say: a subject, a verb, and one idea. There are no headings read
 aloud ("The model: ...") and no lists without verbs. Keep that pattern if you reword anything.
+
+## One word for passing
+
+Say "accepted", "rejected" and "acceptance rate"; do not say "success". Accepted means "counts
+toward coverage": a condition in the model, a cell in CartPole. Inside a CartPole cell an episode
+"recovers", and the cell is accepted when its recovery rate is at least 0.9.
 
 ## Colours on the slides
 
@@ -37,8 +43,8 @@ the other.
 
 | Colour | Idea | Where it appears |
 |---|---|---|
-| magenta | coverage | the word, $C(K)$, $\nabla_K C$, the acceptance ring, accepted cells |
-| green | cost | the word, $J$, $F_q$, $\nabla_K J$, the colour of the dots on frame 1 |
+| magenta | coverage, accepted | the words, $C(K)$, $\nabla_K C$, the acceptance ring, accepted cells |
+| green | cost | the word, $J$, $\bar J_z$, $F_q$, the cost gradients, the colour of the dots on frame 1 |
 | orange | the frontier and its weight | "near the threshold", $\omega(p)$, the hump, frontier cells |
 | blue dot, orange dot | uniform and targeted sampling | beside each name, and every bar, line and arrow |
 
@@ -53,8 +59,8 @@ Lines in *italics* are actions, not speech.
 We want one controller that works across many conditions. A condition is a plant drawn from a
 family, together with a random starting state. Training lowers the average cost of the conditions
 we sample, and the standard recipe, domain randomization, samples them uniformly, so every
-condition is equally likely. But what we care about is coverage, the fraction of conditions whose
-cost ends below a threshold. Earlier in this project we followed Boffi and co-authors and learned
+condition is equally likely. But what we care about is coverage, the fraction of conditions
+accepted, which means their cost ends below a threshold. Earlier in this project we followed Boffi and co-authors and learned
 a Lyapunov function from data, which keeps every update provably stable. Even so, a stable update
 can shrink coverage. So where should it practice? People practice what they can almost do, not
 what is already easy and not what is still out of reach. For a controller, that means conditions
@@ -64,7 +70,7 @@ whose cost is near the threshold. This talk asks whether that intuition is true.
 "uniformly", point at the blue dots in the right card; on "near the threshold", at the orange
 squares.*
 
-### 1:05 — Frame 2, the main result
+### 1:06 — Frame 2, the main result
 
 *Point at the setting block, then at the formula, then trace the hump, then the two arrows on the
 coverage curve.*
@@ -72,27 +78,28 @@ coverage curve.*
 We answer in a linear-quadratic setting. In general it has a family of linear plants, one shared
 gain, and a cost with weights Q and R. We take finitely many plants, a Gaussian start, and a cost
 that looks one step ahead. Our main result is about the gradient of coverage, which is our real
-measure of robustness. That gradient is a sum of the cost gradients, one per condition,
-each multiplied by a weight. The weight depends only on how often that condition succeeds now, and
-it is this hump. A condition that always succeeds has nothing left to teach, and one that never
-succeeds is out of reach of a small step. The exact shape comes from the Gaussian start. So if we
-sample in proportion to the hump, the usual training step is the steepest climb in coverage, and
-below an explicit step size it beats the uniform step. In this two-plant example, one uniform step
-takes coverage from 46 percent down to 35, and one targeted step takes it up to 52.
+measure of robustness. One condition is either accepted or rejected, so we group conditions by
+plant and start direction. The coverage gradient is a weighted sum of the groups' cost gradients.
+The weight depends only on the fraction of the group accepted now, and it is this hump. A group
+that is always accepted has nothing left to teach, and one never accepted is out of reach of a
+small step. So if we sample in proportion to the hump, the usual training step is the steepest climb in
+coverage, and below an explicit step size it beats the uniform step. In this two-plant example,
+one uniform step takes coverage from 46 percent down to 35, and one targeted step takes it up to
+52.
 
-### 2:26 — Frame 3, the key idea
+### 2:30 — Frame 3, the key idea
 
 *Point at the blue bar, then the orange bar, then the angle.*
 
-Because the start radius is random, each condition's success rate is a smooth function of its
-cost. By the chain rule, its gradient is that condition's cost gradient times the hump weight. So
-the coverage gradient and the training step add up the same vectors, with different weights.
+Inside a group only the start radius is random, so its acceptance rate is smooth in its mean cost.
+By the chain rule, its gradient is the group's cost gradient times the hump weight. So the
+coverage gradient and the training step add up the same vectors, with different weights.
 Uniform sampling lets the largest costs pull hardest. Here the plant we cannot save pulls six
 times harder than the plant we almost have, so the step goes the wrong way. With the hump weights
 the step is parallel to the coverage gradient, and a Taylor bound turns the better direction into
 a better step.
 
-### 3:14 — Frame 4, beyond the model
+### 3:18 — Frame 4, beyond the model
 
 *One gesture per rung: the histogram, the bar, then the three maps from left to right.*
 
@@ -103,7 +110,7 @@ simulation it shows statistically. Of 667 families, targeting gained more covera
 coverage in all three seeds and kept the region the policy could already handle. Uniform sampling
 grew coverage about as much but lost a third or more of that region.
 
-### 4:05 — Frame 5, takeaways and next steps
+### 4:09 — Frame 5, takeaways and next steps
 
 First, coverage changes only at the frontier, and weighting training toward the frontier aligns
 the cost gradient with the coverage gradient. In our one-step model that is a theorem. Second,
@@ -119,12 +126,13 @@ Cut in this order:
 
 1. The counts on frame 4. Say only "in simulation it shows statistically".
 2. The last clause on frame 3, about the Taylor bound.
-3. The sentence "The exact shape comes from the Gaussian start" on frame 2. It stays on the slide.
+3. The sentence "A group that is always accepted ..." on frame 2. The labels under the hump say it.
 4. The two Boffi sentences on frame 1. The certificate then appears only in the diagram and in
    the next steps.
 
-Never cut the definition of coverage, the definition of uniform sampling, the hump, or the sentence
-that uniform sampling grew CartPole coverage about as much.
+Never cut the definition of coverage, the definition of uniform sampling, the grouping sentence on
+frame 2 (without it "acceptance rate" has no meaning), the hump, or the sentence that uniform sampling
+grew CartPole coverage about as much.
 
 ## Questions
 
@@ -134,6 +142,19 @@ check; CartPole with PPO, the whole record; the model and the practice side by s
 
 Facts to have ready, because the slides state them briefly:
 
+- **What an acceptance rate is.** One condition, a plant and a start $x_0$, has cost
+  $J=\lVert(A_\theta-K)x_0\rVert^2$ and is accepted when $J\le h$: one step lands in a ball of radius
+  $\rho=\sqrt h$. That is a yes or a no. A rate belongs to a group $z$, a plant and a start
+  direction $\hat x$, inside which only the start radius $r$ varies. With
+  $g_z=\lVert(A_\theta-K)\hat x\rVert$, the condition is accepted when $r\le\rho/g_z$. For a start
+  $N(0,\sigma^2I)$ in the plane, $r$ is Rayleigh and independent of the direction, so
+  $p_z=1-e^{-\rho^2/(2\sigma^2g_z^2)}=1-e^{-h/\bar J_z}$, where $\bar J_z=2\sigma^2g_z^2$ is the
+  group's mean cost. A plant's acceptance rate is the average of $p_z$ over directions, and coverage
+  is the average over plants. The report writes the same thing with $g_z^2$ and
+  $c=\rho^2/(2\sigma^2)$; then $h/\bar J_z=c/g_z^2$.
+- **The example in these terms.** There $\rho=\sigma$. Plant A halves the state, so it is accepted
+  when $r\le2\sigma$, which has probability $1-e^{-2}$, 86%. Plant B triples it, so it needs
+  $r\le\sigma/3$, 5%.
 - **What the hump needs.** Only the Gaussian start, more exactly a start radius with a Rayleigh
   law. The formula and the hump hold for any horizon and any $Q$, $R$, because the cost is
   quadratic in the start. A finite plant family only keeps the averages finite sums. Another radius
