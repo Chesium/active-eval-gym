@@ -17,18 +17,13 @@ Needs `pdflatex` with beamer, TikZ and booktabs, and the repository's uv
 environment (numpy, matplotlib). The Makefile runs `pdflatex` twice;
 `latexmk -pdf -outdir=build main.tex` works as well.
 
-## Drafts
-
-`drafts/` holds figures that are not on the slides and are not built by `make`.
-`drafts/pair_weight.py` writes `drafts/pair_weight.pdf`: two plants with
-direction-dependent gains, their Gaussian starts coloured by cost, and the
-weight of every plant-direction pair as a polar pattern.
-
 ## Where the numbers come from
 
 - `numbers.tex` is written by `make_figures.py`; do not edit it. It holds
-  - the two-plant example, from the closed form of the one-step model
-    (`Report_Sections/08_one_step_contraction.tex`);
+  - the two-plant example of slides 2-3, from the closed form of the one-step
+    model (`Report_Sections/08_one_step_contraction.tex`). Its plants are set
+    at the top of `make_figures.py`. Both closed loops contract in every
+    direction before and after either step, and the script asserts this;
   - a numerical check of that model on 300 random families, seed 0, with the
     protocol stated at the top of the script;
   - the CartPole counts (accepted cells, and starting cells kept, for every arm
@@ -43,12 +38,15 @@ weight of every plant-direction pair as a polar pattern.
 - A **condition** is a plant and a start state. It is **accepted** when $J\le h$
   and rejected otherwise. The slides and the script say "accepted", not
   "success"; accepted means "counts toward coverage".
-- A **group** $z$ is a plant and a start direction; only the start radius varies
-  inside it. Its **acceptance rate** $p_z$ is the probability over that radius
-  (the report's "success probability"), and coverage is the mean of the $p_z$.
-  In CartPole the matching unit is a **cell**: an episode recovers or not, and
-  the cell is accepted when its recovery rate is at least 0.9.
-- The slides write $p_z=1-e^{-h/\bar J_z}$ with the group's mean cost
+- A **pair** $z$ is a plant and a start direction; only the start radius varies
+  inside it, so it is a ray of conditions. Its **acceptance rate** $p_z$ is the
+  probability over that radius (the report's "success probability"), and
+  coverage is the mean of the $p_z$. In CartPole the matching unit is a
+  **cell**: an episode recovers or not, and the cell is accepted when its
+  recovery rate is at least 0.9.
+- **Targeted** (or reweighted) sampling draws pairs in proportion to the weight
+  $\omega(p_z)$.
+- The slides write $p_z=1-e^{-h/\bar J_z}$ with the pair's mean cost
   $\bar J_z$. The report writes the same rate as $1-e^{-c/g^2}$ with the squared
   one-step gain $g^2$ and $c=\rho^2/(2\sigma^2)$. Since $\bar J_z=2\sigma^2g^2$
   and $h=\rho^2$, the two agree, and so does every gradient direction.
@@ -80,10 +78,17 @@ One colour per idea, in the text, the formulas and the figures. `main.tex` and
 | Idea | Colour | LaTeX | Where |
 |---|---|---|---|
 | coverage, accepted | magenta `#C2188B` | `\cov{...}` | $C(K)$, $\nabla_K C$, acceptance ring, accepted cells |
-| cost | green `#1F9D1F` (`#168A16` in text) | `\cost{...}` | $J$, $\bar J_z$, $F_q$, the cost gradients, the dots on frame 1 |
-| frontier and its weight | orange `#C8501E` in text | `\wt{...}` | $\omega(p)$, the hump, frontier cells |
+| cost | green `#168A16` | `\cost{...}` | the word and $J$ |
+| frontier and its weight | orange `#C8501E` in text | `\wt{...}` | $\omega(p)$, frontier cells |
 | uniform sampling | blue `#2A78D6` | `\uni`, `\Uni` | a dot beside the name; bars, lines, arrows |
 | targeted sampling | orange `#EB6834` | `\tar`, `\Tar` | a dot beside the name; bars, lines, arrows |
+
+Frame 2 has two encodings of its own. The dots are coloured by the cost of each
+start on a green, yellow, red ramp (low, at the threshold, high), which is
+S-shaped in the log cost so that the hue changes fastest at the threshold. The
+weight of a pair is drawn in black: the rays, their dashed outline and the curve
+under the panels. Red against green is hard to tell apart for red-green
+colour-blind viewers; the shaded accepted region carries the same split.
 
 The frontier weight shares the targeted colour on purpose: targeted sampling is
 sampling by that weight. The four hues stay distinguishable under the common
@@ -94,7 +99,7 @@ forms of colour blindness (checked with the dataviz palette validator).
 The beamer style follows the ESE3990 intermediate deck
 (`sailgym/docs/intermediate-presentation`): the frame-title bar with its rule,
 the footline, rounded blocks, `\refnote` citations and the generated
-`numbers.tex`. Additions for this talk: the `\strip` at the bottom of a frame
-("In the model" beside "In practice"), the `\rung` headers on frame 4, and a
+`numbers.tex`. Additions for this talk: the rounded cards on frame 1 (the
+intuition and the CartPole example), the `\rung` headers on frame 4, and a
 footline that shows `backup` on the backup frames so that the count stays at
 five.

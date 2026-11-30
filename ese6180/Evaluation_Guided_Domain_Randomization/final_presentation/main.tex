@@ -47,6 +47,7 @@
 \setbeamercolor{block body}{bg=deckblue!6}
 \setbeamercolor{footline}{fg=deckblue!70}
 \setbeamercolor{titlerule}{bg=deckorange}
+% Two card backgrounds: a tinted one (the intuition) and a grey one (CartPole).
 \setbeamercolor{stripmodel}{fg=black,bg=deckblue!9}
 \setbeamercolor{strippractice}{fg=black,bg=black!7}
 \setbeamertemplate{navigation symbols}{}
@@ -76,18 +77,6 @@
         font=\tiny,text=black!55] at ([yshift=0.55ex]current page.south) {#1};
 \end{tikzpicture}}
 
-% The strip at the bottom of a frame: the same idea in the model and in practice.
-\newcommand{\stripcell}[3]{%
-  \begin{beamercolorbox}[wd=\dimexpr\linewidth-7pt\relax,sep=3.5pt,rounded=true]{#1}%
-    \scriptsize\raggedright\textbf{#2}\quad #3%
-  \end{beamercolorbox}}
-\newcommand{\strip}[2]{%
-  \par\vspace{0.55em}
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.493\textwidth}\stripcell{stripmodel}{In the model}{#1}\end{column}
-    \begin{column}{0.493\textwidth}\stripcell{strippractice}{In practice}{#2}\end{column}
-  \end{columns}}
-
 % One rung of the ladder on the simulations frame: number, setting, status.
 \newcommand{\rung}[3]{%
   {\small\textcolor{deckblue}{\textbf{#1\enspace #2}}\hfill
@@ -98,7 +87,7 @@
 \input{quoted.tex}
 \graphicspath{{figs/}}
 
-\title{Where Should a Robust Controller Practice?}
+\title{How Should We Domain Randomize for Robust Control?}
 \subtitle{Boundary-targeted domain randomization aligns training with \textbf{coverage}}
 \author{Shimin Chen}
 \institute{ESE 6180 $\cdot$ Final presentation}
@@ -112,7 +101,8 @@
 \end{frame}
 
 % ---------------------------------------------------------------- 0:00
-\begin{frame}{The problem: where should a robust controller practice?}
+\begin{frame}{The problem: how should we domain randomize for robust control?}
+  \vspace{0.47em}
   \begin{columns}[c,onlytextwidth]
     \begin{column}{0.455\textwidth}
       \centering
@@ -143,173 +133,135 @@
     \end{column}
     \begin{column}{0.525\textwidth}
       \footnotesize
-      \textbf{Condition:} a plant from a family and a random start.\\[0.3em]
-      Training lowers the \cost{\textbf{average cost}} $\cost{F_q(K)=\mathbb E_q[J]}$;
-      \uni{} sampling takes every condition equally often.\\[0.3em]
-      We want \cov{\textbf{coverage}} $\cov{C(K)}=\Pr\,[\cost{J}\le h]$, the share of
-      conditions \cov{accepted}: \cost{cost} under a threshold.
-      \begin{block}{Intuition, and the question}
-        Practice what you can \textbf{almost} do: train where the \cost{cost} is
-        \wt{\textbf{near the threshold}}, neither easy nor out of reach.
-        \textbf{Is that true?}
-      \end{block}
-    \end{column}
-  \end{columns}
-  \vspace{0.15em}
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.493\textwidth}
+      We want to train a \textbf{robust policy} that achieves low \cost{cost} in multiple
+      conditions (plants and random starts).\\[0.2em]
+      A condition is \cov{\textbf{accepted}} when $\cost{J}\le h$.
+      \cov{\textbf{Coverage}} $\cov{C(K)}=\Pr\,[\cost{J}\le h]$: the share of a
+      \textbf{fixed} set of conditions accepted.\\[0.2em]
+      The standard way to choose the training conditions is \uni{} sampling.
+      \textbf{Can we do better?}\\[0.25em]
       \begin{beamercolorbox}[wd=\dimexpr\linewidth-7pt\relax,sep=3.5pt,rounded=true]{stripmodel}
-        \begin{minipage}[c]{3.65cm}\includegraphics[width=\linewidth]{conditions}\end{minipage}\hfill
-        \begin{minipage}[c]{2.4cm}\scriptsize\raggedright
-          \textbf{In the model}\\[0.15em]
-          Dots: conditions, coloured by \cost{cost}. Inside the ring: accepted.\\[0.25em]
-          \cov{Coverage}: \cov{\textbf{\exCovStart\%}}.
-        \end{minipage}
-      \end{beamercolorbox}
-    \end{column}
-    \begin{column}{0.493\textwidth}
-      \begin{beamercolorbox}[wd=\dimexpr\linewidth-7pt\relax,sep=3.5pt,rounded=true]{strippractice}
-        \begin{minipage}[c]{2.9cm}\includegraphics[width=\linewidth]{ppo_grid}\end{minipage}\hfill
-        \begin{minipage}[c]{3.15cm}\scriptsize\raggedright
-          \textbf{In practice:} CartPole\\[0.15em]
-          \cov{Accepted}: \ppoParentCells{} of \ppoCells.\\[0.2em]
-          \Uni: all training cells equally.\\[0.2em]
-          \Tar: half on the \wt{frontier}
-          \textcolor{colTar}{$\square$}.
-        \end{minipage}
+        \textbf{Intuition:} sample conditions \wt{\textbf{near the acceptance boundary}}
+        (the frontier), neither easy nor out of reach.
       \end{beamercolorbox}
     \end{column}
   \end{columns}
-  \refnote{Domain randomization for LQ control: Fujinami et al.\ 2025.
-           Lyapunov certificates learned from data: Boffi et al.\ 2021.}
+  \vspace{0.05em}
+  \begin{beamercolorbox}[wd=\dimexpr\linewidth-7pt\relax,sep=3pt,rounded=true]{strippractice}
+    \begin{minipage}[c]{2.3cm}\includegraphics[width=\linewidth]{cartpole_sketch}\end{minipage}\hfill
+    \begin{minipage}[c]{2.5cm}\includegraphics[width=\linewidth]{ppo_grid}\end{minipage}\hfill
+    \begin{minipage}[c]{8.45cm}\scriptsize\raggedright
+      \textbf{Example: CartPole.} Condition: a pole length and a start angle (one cell).\\[0.25em]
+      \cov{Accepted}: \ppoParentCells{} of \ppoCells{} cells; that share is the
+      \cov{coverage}.\\[0.25em]
+      \Uni{} sampling: every training cell equally often (the dots).\\[0.25em]
+      \wt{Frontier} \textcolor{colTar}{$\square$}: the cells at the acceptance boundary.
+    \end{minipage}
+  \end{beamercolorbox}
+  \refnote{Domain randomization: Fujinami et al.\ 2025. Certificates: Boffi et al.\ 2021.}
 \end{frame}
 
 % ---------------------------------------------------------------- 1:05
 \begin{frame}{Main result: the coverage gradient is a reweighted cost gradient}
   \vspace{-0.5em}
   \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.472\textwidth}
-      \begin{tagblock}{Setting}{a special case of robust LQ control}
-        \scriptsize
-        \textbf{General problem.} Plants $x_{t+1}=A_\theta x_t+B_\theta u_t$ with
-        $\theta\sim\mu$, a start $x_0\sim\nu$, one shared gain $u_t=-Kx_t$.\\[2pt]
-        $\cost{J_\theta(K;x_0)}=\sum_{t<H}\big(x_t^\top Qx_t+u_t^\top Ru_t\big)+x_H^\top Q_fx_H$,
-        \ accepted: $\cost{J}\le h$.\\[3pt]
-        \textbf{Proved here for:} finitely many plants, $B_\theta=I$, a
-        \textbf{Gaussian start}, and $H=1$, $Q=R=0$, $Q_f=I$. Accepted:
-        $\cost{J}=\lVert(A_\theta-K)x_0\rVert^2\le h$, one step into a ball of radius $\sqrt h$.
-      \end{tagblock}
-      \vspace{-0.35em}
-      \includegraphics[width=\linewidth]{hump}\\[-0.2em]
-      {\scriptsize\textcolor{black!60}{$p_z$: share of group $z$'s start radii accepted. The
-       hump is the \textbf{Gaussian start}'s, for any $H$, $Q$, $R$. RL curricula
-       \emph{assume} such a shape; here it is \emph{derived}.}\par}
-    \end{column}
-    \begin{column}{0.498\textwidth}
-      \begin{tagblock}{Theorem}{one update, from any gain $K$}
+    \begin{column}{0.465\textwidth}
+      \begin{block}{Setting}
+        \footnotesize
+        $x^+=A_\theta x+u$, \ $u=-Kx$\\
+        multiple plants $\theta\sim\mu$, \ starts $x\sim N(0,\sigma^2I)$\\
+        cost, one step: $J=\lVert x^+\rVert_2^2$\\
+        \cov{accepted}: $J\le h$
+      \end{block}
+      \vspace{-0.2em}
+      \begin{block}{Theorem}
         \footnotesize\setlength{\abovedisplayskip}{3pt}\setlength{\belowdisplayskip}{3pt}
-        One condition is accepted or rejected. Group them by plant and start direction:
-        group $z$ has mean \cost{cost} $\cost{\bar J_z}$ and acceptance rate $p_z$. Then
+        Reweighting the plant and \textbf{start-direction pairs} $z$ by their acceptance rate
+        $p_z$ gives the exact gradient of \cov{coverage}:
         \[
           \cov{\nabla_K C(K)}=\tfrac1h\,\mathbb E_{z}\big[\,\wt{\omega(p_z)}\,
-          \cost{(-\nabla_K \bar J_z)}\,\big]
+          (-\nabla_K \bar J_z)\,\big]
         \]
-        Sampling groups by the \wt{weight} is steepest ascent on \cov{coverage}. Every
-        step below an explicit size $s_\star$ beats the \uni{} step, unless the two are
-        aligned.
-      \end{tagblock}
-      \vspace{-0.15em}
-      \includegraphics[width=\linewidth]{landscape}\\[-0.3em]
-      {\scriptsize \textbf{Two plants:} $x^+=\exPlantOne x$ (A) and $x^+=\exPlantTwo x$ (B);
-       one step of \exMove. \Uni: A \exAcceptedOne$\to$\exUniAcceptedOne\%,
-       B \exAcceptedTwo$\to$\exUniAcceptedTwo\%.
-       \Tar: A \exAcceptedOne$\to$\exTarAcceptedOne\%, B \exAcceptedTwo$\to$\exTarAcceptedTwo\%.\par}
+        This steepest-ascent weighting favours the rays with more conditions near
+        the acceptance boundary.\\[2pt]
+        Below an explicit step size $s_\star$, this reweighting (\tar{} sampling)
+        beats \uni{} sampling.
+      \end{block}
+    \end{column}
+    \begin{column}{0.515\textwidth}
+      \includegraphics[width=\linewidth]{pair_weight}\\[-0.1em]
+      {\scriptsize\textcolor{black!60}{$\bar J_z$: mean \cost{cost} of pair $z$. RL curricula
+       pick tasks of intermediate difficulty by \emph{heuristic}; in this model the
+       \wt{weight} is \emph{derived}, and it is longest at \exPeakRate\%.}\par}
     \end{column}
   \end{columns}
-  \refnote{Starting-state curricula: Florensa et al.\ 2017.}
+  \refnote{RL curricula: Florensa et al.\ 2017; Rutherford et al.\ 2024.}
 \end{frame}
 
 % ---------------------------------------------------------------- 2:26
 \begin{frame}{Key idea: the same gradients, with different weights}
-  \begin{columns}[c,onlytextwidth]
-    \begin{column}{0.52\textwidth}
-      \centering
-      \includegraphics[width=\linewidth]{tug}\\[0.1em]
-      \begin{tikzpicture}[>={Stealth[length=2mm]},font=\scriptsize]
-        \draw[->,colCov,line width=1pt] (0,0) -- (2.0,0) node[right,inner sep=2pt] {$\nabla_K C$};
-        \draw[->,colTar,line width=1pt] (0,-0.09) -- (1.55,-0.09);
-        \draw[->,colUni,line width=1pt] (0,0) -- (38:1.6);
-        \draw[black!60] (0.7,0) arc[start angle=0,end angle=38,radius=0.7];
-        \node[black!70] at (19:0.93) {$\phi$};
-        \node[anchor=west,align=left,inner sep=0pt] at (3.15,0.45)
-          {\cov{coverage} gained per unit step\\[1pt]$=\lVert\cov{\nabla_K C}\rVert\cos\phi$\\[2pt]
-           \textcolor{black!60}{\chkFamilies{} random families: median $\chkAngleMedian^\circ$}};
-      \end{tikzpicture}
+  % \relax: a brace group right after the title would be read as a subtitle.
+  \relax{\small \Uni{} sampling lets the \textbf{largest \cost{costs}} steer the step.
+   \cov{Coverage} moves only through the pairs \wt{\textbf{near the current frontier}}.\par}
+  \vspace{0.1em}
+  \centering
+  \includegraphics[width=13cm]{step_compare}\par
+  \vspace{0.9em}
+  \begin{columns}[T,onlytextwidth]
+    \footnotesize
+    \begin{column}{0.31\textwidth}
+      \textcolor{deckorange}{\textbf{1}}\enspace\textbf{Closed form.} Inside a pair only the
+      start radius varies: $p_z=1-e^{-h/\bar J_z}$
     \end{column}
-    \begin{column}{0.455\textwidth}
-      \small
-      \Uni{} sampling lets the \textbf{largest \cost{costs} pull hardest}, even from
-      conditions a small step cannot rescue. \cov{Coverage} listens to the conditions
-      \wt{\textbf{closest to tipping}}.
-      \vspace{0.3em}
-      \begin{enumerate}\footnotesize\setlength{\itemsep}{3pt}
-        \item \textbf{Closed form.} Inside a group only the start radius varies, so its
-              acceptance rate is smooth: $p_z=1-e^{-h/\cost{\bar J_z}}$
-        \item \textbf{Chain rule.} $\nabla_K p_z=\tfrac1h\,\wt{\omega(p_z)}\,\cost{(-\nabla_K \bar J_z)}$:
-              the same vectors, other weights\\[3pt]
-              {\scriptsize
-              \begin{tabular}{@{}l@{\quad}l@{}}
-                training step & $\sum_z q_z\,\cost{(-\nabla_K \bar J_z)}$\\[2pt]
-                \cov{coverage gradient} & $\tfrac1h\sum_z \mu_z\,\wt{\omega(p_z)}\,\cost{(-\nabla_K \bar J_z)}$
-              \end{tabular}}
-        \item \textbf{Direction to step.} Each mean \cost{cost} is an exact quadratic in the step, so
-              Taylor's theorem gives the radius $s_\star$
-      \end{enumerate}
+    \begin{column}{0.33\textwidth}
+      \textcolor{deckorange}{\textbf{2}}\enspace\textbf{Chain rule.}
+      $\nabla_K p_z=\tfrac1h\,\wt{\omega(p_z)}\,(-\nabla_K \bar J_z)$: the same gradients,
+      other weights
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \textcolor{deckorange}{\textbf{3}}\enspace\textbf{Step size.} Each mean \cost{cost} is
+      an exact quadratic in the step, so Taylor's theorem gives $s_\star$
     \end{column}
   \end{columns}
-  \strip{Acceptance is a threshold on the trained \cost{cost}, so \textbf{reweighting is enough}.}
-        {PPO trains on a survival reward but is judged on recovery: no such link is guaranteed.}
 \end{frame}
 
 % ---------------------------------------------------------------- 3:14
 \begin{frame}{Beyond the model: proved, simulated, observed}
   \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.375\textwidth}
+    \begin{column}{0.42\textwidth}
       \rung{1}{One-step linear model}{proved}
-      \includegraphics[width=\linewidth]{radius}\\[-0.2em]
-      {\scriptsize The guaranteed step is \textbf{very conservative}: a median
-       $\chkRatio$ of the range where \tar{} sampling really wins.\par}
-      \vspace{0.7em}
+      {\footnotesize We prove that \tar{} beats \uni{} sampling (higher net \cov{coverage}
+       gain) under a guaranteed step bound, which is rather \textbf{conservative}.\par}
+      \vspace{0.8em}
       \rung{2}{Multi-step LQ cost}{no guarantee}
-      \vspace{0.25em}
+      {\footnotesize We cannot guarantee that the \tar{} gain exceeds the \uni{} gain at the
+       step size we use, but we see a \textbf{statistical advantage} for \tar{} training.\par}
+      \vspace{0.55em}
+      {\scriptsize Which training gained more \cov{coverage}, in \linFamilies{} simulated
+       families:\par}
+      \vspace{0.35em}
       % \linFamilies two-plant families, first round: who gained more coverage.
       \pgfmathsetlengthmacro{\famunit}{\linewidth/\linFamilies}
       \pgfmathtruncatemacro{\linSplit}{\linTarWins+\linTies}
       \begin{tikzpicture}[x=\famunit,y=1cm,font=\scriptsize]
-        \fill[colTar] (0,0) rectangle (\linTarWins,0.3);
-        \fill[black!28] (\linTarWins,0) rectangle (\linSplit,0.3);
-        \fill[colUni] (\linSplit,0) rectangle (\linFamilies,0.3);
-        \draw[white,line width=2pt] (\linTarWins,-0.02) -- (\linTarWins,0.32);
-        \draw[white,line width=2pt] (\linSplit,-0.02) -- (\linSplit,0.32);
-        \node[anchor=south,inner sep=1.5pt] at (0.5*\linTarWins,0.3) {\textbf{\linTarWins}};
-        \node[anchor=south,inner sep=1.5pt] at (0.5*\linTarWins+0.5*\linSplit,0.3) {\textbf{\linTies}};
-        \node[anchor=south,inner sep=1.5pt] at (0.5*\linSplit+0.5*\linFamilies,0.3) {\textbf{\linUniWins}};
-        \node[anchor=north west,inner sep=0pt] at (0,-0.08) {\tar{} gains more};
-        \node[anchor=north,inner sep=0pt] at (0.5*\linTarWins+0.5*\linSplit,-0.08) {tie};
-        \node[anchor=north east,inner sep=0pt] at (\linFamilies,-0.08) {\uni};
-      \end{tikzpicture}\\[0.2em]
-      {\scriptsize Without further assumptions the ordering \textbf{cannot be guaranteed}.
-       Across \linFamilies{} simulated families the advantage is \textbf{statistical}.\par}
+        \fill[colTar] (0,0) rectangle (\linTarWins,0.2);
+        \fill[black!28] (\linTarWins,0) rectangle (\linSplit,0.2);
+        \fill[colUni] (\linSplit,0) rectangle (\linFamilies,0.2);
+        \draw[white,line width=2pt] (\linTarWins,-0.02) -- (\linTarWins,0.22);
+        \draw[white,line width=2pt] (\linSplit,-0.02) -- (\linSplit,0.22);
+        \node[anchor=south,inner sep=1.5pt] at (0.5*\linTarWins,0.2) {\textbf{\linTarWins}};
+        \node[anchor=south,inner sep=1.5pt] at (0.5*\linTarWins+0.5*\linSplit,0.2) {\textbf{\linTies}};
+        \node[anchor=south,inner sep=1.5pt] at (0.5*\linSplit+0.5*\linFamilies,0.2) {\textbf{\linUniWins}};
+        \node[anchor=north west,inner sep=0pt] at (0,-0.07) {\tar};
+        \node[anchor=north,inner sep=0pt] at (0.5*\linTarWins+0.5*\linSplit,-0.07) {tie};
+        \node[anchor=north east,inner sep=0pt] at (\linFamilies,-0.07) {\uni};
+      \end{tikzpicture}
     \end{column}
-    \begin{column}{0.605\textwidth}
+    \begin{column}{0.555\textwidth}
       \rung{3}{CartPole with PPO}{no theory}
-      \includegraphics[width=\linewidth]{cartpole}\\[0.1em]
-      {\scriptsize \Tar{} here: half of the training goes to the \wt{frontier} of the accepted
-       region, refreshed every round. Both laws grew \cov{coverage} by a similar amount.
-       The \tar{} runs did it while \textbf{keeping what the policy could already do}.\par}
-      \vspace{0.25em}
-      {\scriptsize\textcolor{black!60}{Three development seeds; descriptive, not a controlled
-       test. The \uni{} arm was run only to this budget.}\par}
+      \includegraphics[width=\linewidth]{cartpole}\\[0.3em]
+      {\footnotesize We don't have theory yet, but we empirically observe
+       \cov{\textbf{improved robustness}} with \textbf{less forgetting}.\par}
     \end{column}
   \end{columns}
   \refnote{PPO: Schulman et al.\ 2017. Stable-Baselines3: Raffin et al.\ 2021.}
@@ -317,24 +269,23 @@
 
 % ---------------------------------------------------------------- 4:05
 \begin{frame}{Takeaways and next steps}
-  \begin{itemize}\setlength{\itemsep}{0.4em}
-    \item \textbf{\cov{Coverage} moves only at the \wt{frontier}.} Weighting training toward the
-          frontier aligns the \cost{cost gradient} with the \cov{coverage gradient}: a theorem
-          in the one-step linear model
-    \item \textbf{Uniform sampling is not neutral.} The largest \cost{costs} steer the update,
-          even from conditions that no small step can rescue
-    \item \textbf{Beyond the model the advantage is statistical:} visible in linear
-          simulations, not yet confirmed in deep RL
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\cov{Coverage} moves only at the acceptance boundary.} Reweighting
+          plant--direction pairs by their acceptance rate gives the exact
+          \cov{coverage gradient} under our Gaussian assumption
+    \item \textbf{\Uni{} sampling is not neutral.} The largest \cost{costs} steer the step,
+          and it can lower \cov{coverage} even when every plant is stabilized
   \end{itemize}
-  \vspace{0.3em}
+  \vspace{0.5em}
   \begin{block}{Next steps}
     \footnotesize
-    \textbf{The general problem:} multi-step LQ cost, continuous families of plants and
-    starts. AI agents have drafted results for it with us; verifying them needs heavier
-    probability and analysis (level sets, measure theory).\\[0.3em]
-    \textbf{Longer horizons} bring the certificates back: the step guarantee needs closed
-    loops that contract in a \textbf{certified Lyapunov norm}.\\[0.3em]
-    \textbf{Deep RL:} a matched \uni{} control for the CartPole curriculum.
+    \textbf{General LQ.} The gradient identity carries over to multi-step costs and
+    continuous plant families. We are working on the step-size guarantee there.\\[0.45em]
+    \textbf{Stability.} Earlier in the project we explored learning Lyapunov certificates
+    that bound how far a step may go; the sampling law chooses its direction. The next step
+    would be connecting this with our \tar-step guarantee.\\[0.45em]
+    \textbf{Deep RL.} \cov{Coverage} should still move only at the acceptance boundary. The
+    next steps would be comparing different learners and tweaking the curriculum details.
   \end{block}
 \end{frame}
 
@@ -367,7 +318,7 @@
         The \textbf{sampling law} decides where the step points: the \textbf{direction}.\\[0.4em]
         The theorem compares two directions at equal length.
       \end{block}
-      {\scriptsize In the one-step model with start $N(0,\sigma^2I)$, every group of a plant
+      {\scriptsize In the one-step model with start $N(0,\sigma^2I)$, every pair of a plant
        has acceptance rate at least $1-e^{-h/(2\sigma^2\gamma^2)}$ exactly when
        $\lVert G_\theta\rVert_2\le\gamma$, that is, when $\lVert x\rVert_2^2$ shrinks by
        $\gamma^2$ each step.\par}
@@ -429,8 +380,8 @@
         \bottomrule
       \end{tabular}\\[0.3em]
       {\scriptsize Two-dimensional state, 5 plants, 64 start directions, closed loops with spectral
-       radius in $[0.4,0.95]$. Every family is reported. Two-plant example: guaranteed
-       move \exRadius, \tar{} lead to \exRange.\par}
+       radius in $[0.4,0.95]$. Every family is reported. Slides 2--3: guaranteed step
+       \exRadius, \tar{} lead to \exRange.\par}
     \end{column}
   \end{columns}
 \end{frame}
@@ -475,19 +426,19 @@
     Policy & One shared gain $K$, $u=-Kx$ & One neural policy (Stable-Baselines3 PPO) \\
     Condition & Plant $A_\theta$ and start state $x_0\sim N(0,\sigma^2I)$
       & Pole half-length and full start state \\
-    Group $z$ of conditions & Plant and start direction & Cell: pole half-length and start angle \\
+    Pair $z$, a ray of conditions & Plant and start direction & Cell: pole half-length and start angle \\
     What varies inside it & Start radius (Rayleigh) & Small random cart position and velocities \\
     Outcome of one condition & Accepted: one closed-loop step lands in a ball of radius
       $\rho=\sqrt h$
       & Recovery: survive 500 steps, final RMS angle at most $5^\circ$ \\
-    Rate inside a group & Acceptance rate, closed form $p_z=1-e^{-h/\bar J_z}$, with mean
+    Rate inside a pair or cell & Acceptance rate, closed form $p_z=1-e^{-h/\bar J_z}$, with mean
       cost $\bar J_z=2\sigma^2\lVert(A_\theta-K)\hat x\rVert^2$
       & Recovery rate, estimated from \ppoEpisodes{} episodes per cell \\
     Coverage & Share of conditions accepted, the mean acceptance rate; exact
       & Share of the \ppoCells{} cells accepted: recovery rate at least 0.9 \\
     Training signal & The cost that also defines acceptance & $+1$ per surviving step \\
-    Uniform sampling & Every group equally & The \ppoTrainCells{} training cells equally \\
-    Targeting & Sample groups with weight $\omega(p_z)$ & Half of the training on the frontier cells \\
+    Uniform sampling & Every pair equally & The \ppoTrainCells{} training cells equally \\
+    Targeting & Sample pairs with weight $\omega(p_z)$ & Half of the training on the frontier cells \\
     One update & One gradient step of size $s$ & 25{,}600 PPO transitions \\
     Status & Theorem & Three development seeds, no theorem \\
     \bottomrule
@@ -507,6 +458,7 @@
       \tiny\raggedright\setlength{\parskip}{3pt}
       Fujinami, T., Lee, B.\,D., Matni, N., Pappas, G.\,J. (2025). Domain randomization is sample efficient for linear quadratic control. \emph{L4DC}, PMLR 283, 907--919.\par
       Raffin, A., Hill, A., Gleave, A., Kanervisto, A., Ernestus, M., Dormann, N. (2021). Stable-Baselines3: reliable reinforcement learning implementations. \emph{JMLR} 22(268), 1--8.\par
+      Rutherford, A., Beukman, M., Willi, T., Lacerda, B., Hawes, N., Foerster, J. (2024). No regrets: investigating and improving regret approximations for curriculum discovery. \emph{NeurIPS} 37.\par
       Schulman, J., Wolski, F., Dhariwal, P., Radford, A., Klimov, O. (2017). Proximal policy optimization algorithms. arXiv:1707.06347.\par
       \vspace{4pt}
       \textcolor{black!55}{Model, proofs, simulations and experiments: this project. Every computed

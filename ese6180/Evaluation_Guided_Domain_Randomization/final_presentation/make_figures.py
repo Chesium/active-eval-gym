@@ -7,7 +7,8 @@ Writes ``figs/*.pdf`` and ``numbers.tex`` (LaTeX macros for every computed
 number on the slides). Nothing is trained or rolled out. The sources are:
 
 * closed forms of the one-step contraction model
-  (``Report_Sections/08_one_step_contraction.tex``), for the two-plant example;
+  (``Report_Sections/08_one_step_contraction.tex``), for the two-plant example
+  of slides 2-3;
 * one seeded numerical check of that model on random plant families;
 * two retained PPO records, both development pilots with three seeds:
   ``midterm_assets/ppo_loop_data.json`` (the adaptive frontier curriculum and
@@ -72,11 +73,23 @@ COST_MAP = LinearSegmentedColormap.from_list("cost", COST_RAMP)
 CM = 1 / 2.54
 PT = 1 / 72
 
-# --- Two-plant example (section 2 of the outline note,
-#     discussions/2026-11-28-final-presentation-outline.md)
-EXAMPLE_PLANTS = (0.5, -3.0)  # A = a * I for each plant, equal weights
-EXAMPLE_C = 0.5  # rho = sigma, so c = rho^2 / (2 sigma^2)
-EXAMPLE_MOVE = 0.2  # the move of the gain k quoted on the slides
+# --- Two-plant example of slides 2-3. Both closed loops contract in every
+#     direction, at the current gain and after either step, and the uniform
+#     step still lowers coverage (feedback of 29 November,
+#     discussions/2026-11-29-david-slides-feedback.md). Units: sigma = 1. The
+#     current gain is K = 0, so a plant's closed loop is its matrix A. One step
+#     multiplies a start by ``easy`` along the direction at ``angle_deg`` and by
+#     ``hard`` across it; plant B also flips the sign, which puts the two plants
+#     on opposite sides of the gain.
+EXAMPLE_RHO = 0.6  # radius of the target ball; the threshold is h = rho^2
+EXAMPLE_PLANTS = (
+    {"name": "A", "easy": 0.2, "hard": 0.55, "angle_deg": 25.0, "sign": 1.0},
+    {"name": "B", "easy": 0.5, "hard": 0.8, "angle_deg": 60.0, "sign": -1.0},
+)
+EXAMPLE_STEP = 0.15  # Frobenius length of the one step that is compared
+EXAMPLE_STEP_MAX = 0.2  # longest step drawn; both loops still contract there
+EXAMPLE_DIRECTIONS = 1440  # start directions per plant, equally spaced
+OMEGA_MAX = 4 * np.exp(-2)  # the largest weight, at acceptance rate 1 - exp(-2)
 
 # --- Numerical check on random families. Protocol of the longer-horizon note
 #     (discussions/2026-11-27-one-step-model-longer-horizon.md, section 4) at
@@ -208,47 +221,76 @@ def win_range(family, K, v_targeted, v_uniform, max_step, points=2001):
 # The two-plant example
 # ----------------------------------------------------------------------------
 def example_family() -> Family:
-    a = np.array(EXAMPLE_PLANTS)
+    def matrix(plant: dict) -> np.ndarray:
+        a = np.deg2rad(plant["angle_deg"])
+        R = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
+        return plant["sign"] * R @ np.diag([plant["easy"], plant["hard"]]) @ R.T
+
     return Family(
-        A=a[:, None, None] * np.eye(2),
-        mu=np.full(len(a), 1 / len(a)),
-        dirs=directions(64),
-        c=EXAMPLE_C,
+        A=np.stack([matrix(plant) for plant in EXAMPLE_PLANTS]),
+        mu=np.full(len(EXAMPLE_PLANTS), 1 / len(EXAMPLE_PLANTS)),
+        dirs=directions(EXAMPLE_DIRECTIONS),
+        c=EXAMPLE_RHO**2 / 2,
     )
 
 
+def largest_gain(family: Family, K: np.ndarray) -> float:
+    """The largest one-step gain of any plant in any direction."""
+    return max(float(np.linalg.norm(A - K, 2)) for A in family.A)
+
+
 def example_numbers() -> dict:
-    """K = k I throughout, so a Frobenius step s moves k by s / sqrt(2)."""
     family, K = example_family(), np.zeros((2, 2))
-    a, eye = np.array(EXAMPLE_PLANTS), np.eye(2)
-    p = acceptance_rate(family, K)[:, 0]
-    w = weights(family, K)[:, 0]
+    p, w = acceptance_rate(family, K), weights(family, K)
     gradient = coverage_gradient(family, K)
     v_targeted, v_uniform = unit(gradient), unit(uniform_direction(family, K))
     cosine = float(np.sum(v_targeted * v_uniform))
-    delta = float(np.sum(gradient * (v_targeted - v_uniform)))
-    pulls_uniform = family.mu * a
-    pulls_weighted = family.mu * w * a
-    q_star = family.mu * w / (family.mu * w).sum()
-    d_uniform, d_star = float(family.mu @ a), float(q_star @ a)
-    crossing = win_range(family, K, v_targeted, v_uniform, CHECK_MAX_STEP)
+
+    def after(gain: np.ndarray) -> dict:
+        return {
+            "coverage": coverage(family, gain),
+            "plants": acceptance_rate(family, gain).mean(axis=1),
+            "largest_gain": largest_gain(family, gain),
+        }
+
+    # Each plant's contribution to the two steps, as its component along the
+    # coverage gradient: positive raises coverage at first order. The gain is
+    # a matrix, so this is one component of the contribution, not all of it.
+    y = np.einsum("mij,dj->mdi", family.A - K, family.dirs)
+    outer = np.einsum("mdi,dj->mdij", y, family.dirs)
+    mass = family.mu[:, None, None]
+    per_plant_uniform = 2 * mass * outer.mean(axis=1)
+    per_plant_weighted = (
+        2 / family.c * mass * (w[:, :, None, None] * outer).mean(axis=1)
+    )
+    assert np.allclose(per_plant_weighted.sum(axis=0), gradient)
+    assert np.allclose(per_plant_uniform.sum(axis=0), uniform_direction(family, K))
+
+    steps = np.linspace(0, EXAMPLE_STEP_MAX, 81)
+    arms = (("uniform", v_uniform), ("targeted", v_targeted))
     return {
+        "family": family,
         "p": p,
         "w": w,
-        "cosine": cosine,
-        "pulls_uniform": pulls_uniform,
-        "pulls_weighted": pulls_weighted,
-        "start": coverage(family, K),
-        "uniform": coverage(family, K - EXAMPLE_MOVE * eye),
-        "targeted": coverage(family, K + EXAMPLE_MOVE * eye),
-        "p_uniform": acceptance_rate(family, K - EXAMPLE_MOVE * eye)[:, 0],
-        "p_targeted": acceptance_rate(family, K + EXAMPLE_MOVE * eye)[:, 0],
-        "gain_least_squares": d_uniform,
-        "least_squares": coverage(family, d_uniform * eye),
-        "radius_k": guaranteed_radius(family, K, delta) / np.sqrt(2),
-        "range_k": crossing / np.sqrt(2),
-        "lambda_flip": -d_uniform / (d_star - d_uniform),
-        "sign_targeted": float(np.sign(np.trace(v_targeted))),
+        "now": after(K),
+        "uniform": after(K + EXAMPLE_STEP * v_uniform),
+        "targeted": after(K + EXAMPLE_STEP * v_targeted),
+        "angle_deg": float(np.degrees(np.arccos(cosine))),
+        "pulls_uniform": np.einsum("mij,ij->m", per_plant_uniform, v_targeted),
+        "pulls_weighted": np.einsum("mij,ij->m", per_plant_weighted, v_targeted),
+        "targeted_share": w.mean(axis=1) / w.mean(axis=1).sum(),
+        "steps": steps,
+        "curve": {
+            name: np.array([coverage(family, K + s * v) for s in steps])
+            for name, v in arms
+        },
+        "largest_gain_on_curve": max(
+            largest_gain(family, K + s * v) for s in steps for _, v in arms
+        ),
+        "radius": guaranteed_radius(
+            family, K, float(np.sum(gradient * (v_targeted - v_uniform)))
+        ),
+        "range": win_range(family, K, v_targeted, v_uniform, CHECK_MAX_STEP),
     }
 
 
@@ -569,80 +611,6 @@ def ppo_counts(records: dict) -> dict:
 # ----------------------------------------------------------------------------
 # Figures
 # ----------------------------------------------------------------------------
-def figure_conditions(example: dict) -> None:
-    """Slide 1, model: every dot is a condition (a plant and a random start),
-    coloured by its cost; the ring is the acceptance threshold."""
-    rng = np.random.default_rng(1)
-    gains = np.abs(np.array(EXAMPLE_PLANTS))
-    threshold = 2 * EXAMPLE_C  # rho^2, in units of sigma^2
-    span = 1.5  # colour range: cost within 10^(+-span) of the threshold
-    width, height, side, gap, left = 4.3, 2.75, 1.78, 0.42, 0.1
-    fig = new_figure(width, height)
-    for i, (gain, name) in enumerate(zip(gains, "AB", strict=True)):
-        starts = rng.standard_normal((320, 2))  # in units of sigma
-        cost = (gain * np.hypot(*starts.T)) ** 2
-        level = np.clip(np.log10(cost / threshold), -span, span)
-        x0 = left + i * (side + gap)
-        ax = fig.add_axes([x0 / width, 0.66 / height, side / width, side / height])
-        ax.scatter(
-            *starts.T,
-            c=level,
-            cmap=COST_MAP,
-            vmin=-span,
-            vmax=span,
-            s=2.4,
-            linewidths=0,
-        )
-        ax.add_patch(
-            Circle(
-                (0, 0),
-                np.sqrt(threshold) / gain,
-                facecolor="none",
-                edgecolor=COVERAGE,
-                lw=1.0,
-            )
-        )
-        ax.set_xlim(-3.3, 3.3)
-        ax.set_ylim(-3.3, 3.3)
-        ax.set_aspect("equal")
-        ax.axis("off")
-        centre = (x0 + side / 2) / width
-        fig.text(
-            centre,
-            (0.66 + side + 0.04) / height,
-            f"plant {name}",
-            ha="center",
-            va="bottom",
-            fontsize=6.5,
-            color=INK2,
-        )
-        fig.text(
-            centre,
-            0.62 / height,
-            f"{100 * example['p'][i]:.0f}% accepted",
-            ha="center",
-            va="top",
-            fontsize=6.5,
-        )
-    bar_left, bar_width = left / width, (2 * side + gap) / width
-    bar = fig.add_axes([bar_left, 0.27 / height, bar_width, 0.075 / height])
-    bar.imshow(
-        np.linspace(-span, span, 256)[None, :],
-        aspect="auto",
-        cmap=COST_MAP,
-        extent=(-span, span, 0, 1),
-    )
-    bar.axvline(0, color=COVERAGE, lw=1.2)
-    bar.axis("off")
-    for x, align, text, color in (
-        (bar_left, "left", "low cost", INK2),
-        (bar_left + bar_width / 2, "center", "threshold", COVERAGE),
-        (bar_left + bar_width, "right", "high cost", INK2),
-    ):
-        fig.text(x, 0.22 / height, text, ha=align, va="top", fontsize=6.5, color=color)
-    save(fig, "conditions")
-
-
 def cell_edges(records: dict) -> tuple[np.ndarray, np.ndarray]:
     angles = np.array(records["angles"], dtype=float)
     step = angles[1] - angles[0]
@@ -700,8 +668,8 @@ def draw_outline(ax, records: dict, mask: np.ndarray, color: str, lw: float) -> 
 
 
 def figure_ppo_grid(records: dict) -> None:
-    """Slide 1, practice: what the parent policy handles, and where each
-    sampling law trains."""
+    """Slide 1: the cells the starting policy is accepted on, the training cells
+    of uniform sampling, and the first frontier."""
     angles, lengths = records["angles"], records["lengths"]
     step = angles[1] - angles[0]
     parent = cell_grid(records, records["parent"])
@@ -737,173 +705,221 @@ def figure_ppo_grid(records: dict) -> None:
     save(fig, "ppo_grid")
 
 
-def figure_hump(example: dict) -> None:
-    """Slide 2: the weight omega(p) on a group (a plant and a start direction),
-    against its acceptance rate."""
-    p = np.linspace(0, 1, 2001)
-    with np.errstate(divide="ignore", invalid="ignore"):
-        omega = np.where(p < 1, (1 - p) * np.log1p(-np.minimum(p, 1 - 1e-12)) ** 2, 0)
-    fig = new_figure(6.95, 2.55)
-    left, right = 0.115, 0.96
-    ax = fig.add_axes([left, 0.40, right - left, 0.575])
-    ax.fill_between(p, omega, color=TARGETED, alpha=0.10, lw=0)
-    ax.plot(p, omega, color=TARGETED, lw=1.5, solid_capstyle="round")
-    ax.set_xlim(0, 1)
-    ax.set_ylim(0, 0.8)
-    ax.set_yticks([0, 0.25, 0.5], ["0", "0.25", "0.5"])
-    ax.set_xticks([0, 0.25, 0.5, 0.75, 1], ["0%", "25%", "50%", "75%", "100%"])
-    ax.grid(axis="y")
-    ax.set_axisbelow(True)
-    ax.text(
-        0.02,
-        0.50,
-        r"weight  $\omega(p)=(1-p)\,\ln^2(1-p)$",
-        ha="left",
-        va="center",
-        fontsize=7,
-        color=TARGETED_TEXT,
-    )
-    for k in (1, 0):
-        dot(ax, example["p"][k], example["w"][k], TARGETED)
-    ax.annotate(
-        f"plant A, {100 * example['p'][0]:.0f}%: almost there, practice here",
-        (example["p"][0], example["w"][0]),
-        xytext=(4, 5),
-        textcoords="offset points",
-        ha="right",
-        va="bottom",
-        fontsize=6.5,
-    )
-    ax.annotate(
-        f"plant B, {100 * example['p'][1]:.0f}%",
-        (example["p"][1], example["w"][1]),
-        xytext=(6, 6),
-        textcoords="offset points",
-        ha="left",
-        va="bottom",
-        fontsize=6.5,
-        arrowprops={"arrowstyle": "-", "color": MUTED, "lw": 0.5, "shrinkB": 3},
-    )
-    for x, align, text, color in (
-        (0.02, "left", "never accepted:\nout of reach", INK),
-        ((left + right) / 2, "center", "acceptance rate\nof the group, $p_z$", INK2),
-        (0.985, "right", "always accepted:\nnothing to learn", INK),
-    ):
-        fig.text(x, 0.012, text, ha=align, va="bottom", fontsize=6.5, color=color)
-    save(fig, "hump")
+# --- Slide 2: the weight of every plant-direction pair
+PAIR_STARTS = 700  # dots per plant
+PAIR_SEED = 1
+PAIR_SCALE = 3.0  # drawn length, in sigma, of the largest possible weight
+PAIR_LIMIT = 3.4  # half-width of each panel, in sigma
+PAIR_RAYS = 36  # rays drawn per plant (the pattern itself is continuous)
+PAIR_DASH = (0, (3.2, 1.8))
+# Dots on slide 2: low cost, cost at the threshold, high cost. The ramp is
+# S-shaped in the log cost, so the hue changes fastest at the threshold.
+TRAFFIC_MAP = LinearSegmentedColormap.from_list(
+    "cost_traffic", ["#1F9D1F", "#F2C200", "#D7261E"]
+)
+TRAFFIC_SPAN = 1.5  # colour range: cost within 10^(+-span) of the threshold
+TRAFFIC_STEEPNESS = 2.0  # per decade of cost
+# Rays of plant A marked in the panel and on the hump: (marker, which ray).
+PAIR_MARKED = (("s", "easy"), ("^", "peak"), ("o", "hard"))
 
 
-def figure_landscape(example: dict) -> None:
-    """Slide 2: coverage of the two-plant family against the shared gain, with
-    one uniform step and one targeted step from the same start."""
-    family, eye = example_family(), np.eye(2)
-    gains = np.linspace(-3.75, 1.3, 600)
-    curve = np.array([100 * coverage(family, k * eye) for k in gains])
-    sign = example["sign_targeted"]
-    fig = new_figure(7.3, 2.5)
-    ax = fig.add_axes([0.105, 0.30, 0.875, 0.67])
-    ax.plot(gains, curve, color=COVERAGE, lw=1.5, solid_capstyle="round")
-    ax.set_xlim(gains[0], gains[-1])
-    ax.set_ylim(0, 68)
-    ax.set_yticks([0, 20, 40, 60], ["0%", "20%", "40%", "60%"])
-    ax.set_xticks([-3, -2, -1, 0, 1])
-    ax.grid(axis="y")
-    ax.set_axisbelow(True)
-    ax.set_xlabel("shared gain $k$  (the controller is $u=-kx$)", labelpad=1)
-    ax.set_ylabel("coverage", labelpad=2, color=COVERAGE)
-    start, lowest = 100 * example["start"], 100 * example["least_squares"]
-    ends = (
-        (sign * EXAMPLE_MOVE, 100 * example["targeted"], TARGETED),
-        (-sign * EXAMPLE_MOVE, 100 * example["uniform"], UNIFORM),
+def cost_shade(level: np.ndarray) -> np.ndarray:
+    """Position on ``TRAFFIC_MAP``, in [0, 1], of a cost ``10**level`` times
+    the threshold."""
+    level = np.clip(level, -TRAFFIC_SPAN, TRAFFIC_SPAN)
+    return 0.5 + 0.5 * np.tanh(TRAFFIC_STEEPNESS * level) / np.tanh(
+        TRAFFIC_STEEPNESS * TRAFFIC_SPAN
     )
-    for x, y, color in ends:
-        ax.annotate(
-            "",
-            xy=(x, y),
-            xytext=(0, start),
-            arrowprops={
-                "arrowstyle": "-",
-                "color": color,
-                "lw": 1.2,
-                "shrinkA": 0,
-                "shrinkB": 0,
-            },
+
+
+def open_marker(ax, x, y, shape, size=4.4, zorder=6):
+    ax.plot(
+        [x],
+        [y],
+        shape,
+        markersize=size,
+        markerfacecolor="white",
+        markeredgecolor=INK,
+        markeredgewidth=0.9,
+        zorder=zorder,
+        clip_on=False,
+    )
+
+
+def figure_pair_weight(example: dict) -> None:
+    """Slide 2. One panel per plant, from bottom to top: a ray per pair (plant,
+    start direction) whose length is the pair's weight ``omega(p)``, with the
+    dashed envelope of the rays; Gaussian starts coloured by their own cost;
+    the accepted region. Both panels share one scale: the largest possible
+    weight has length ``PAIR_SCALE``. The strip underneath is the key: the hump
+    converts a ray's acceptance rate into its length. Three rays of plant A
+    carry the same markers in the panel and on the hump."""
+    family = example["family"]
+    threshold = EXAMPLE_RHO**2
+    rng = np.random.default_rng(PAIR_SEED)
+    width, height = 8.0, 6.72
+    side, gap, left, bottom = 3.85, 0.2, 0.05, 2.55
+    fig = new_figure(width, height)
+    count = len(family.dirs)
+    closed = np.r_[np.arange(count), 0]
+
+    # the easiest ray of plant A, its hardest ray, and the heaviest one between
+    first = EXAMPLE_PLANTS[0]
+    easy = int(round(first["angle_deg"] * count / 360)) % count
+    hard = int(round((first["angle_deg"] + 90) * count / 360)) % count
+    between = np.arange(easy, hard + 1)
+    marks = {
+        "easy": easy,
+        "hard": hard,
+        "peak": int(between[example["w"][0][between].argmax()]),
+    }
+
+    for i, plant in enumerate(EXAMPLE_PLANTS):
+        G, dirs = family.A[i], family.dirs
+        x0 = left + i * (side + gap)
+        ax = fig.add_axes([x0 / width, bottom / height, side / width, side / height])
+        pattern = dirs * (PAIR_SCALE * example["w"][i] / OMEGA_MAX)[:, None]
+        for tip in pattern[:: count // PAIR_RAYS]:
+            ax.plot(
+                [0, tip[0]],
+                [0, tip[1]],
+                color=INK,
+                lw=0.45,
+                solid_capstyle="round",
+                zorder=1,
+            )
+        ax.plot(*pattern[closed].T, color=INK, lw=1.0, ls=PAIR_DASH, zorder=2)
+        starts = rng.standard_normal((PAIR_STARTS, 2))
+        cost = ((starts @ G.T) ** 2).sum(axis=1)
+        ax.scatter(
+            *starts.T,
+            c=cost_shade(np.log10(cost / threshold)),
+            cmap=TRAFFIC_MAP,
+            vmin=0,
+            vmax=1,
+            s=3.0,
+            alpha=0.7,
+            linewidths=0,
+            zorder=3,
         )
-    dot(ax, 0, start, INK, size=4.6)
-    for x, y, color in ends:
-        dot(ax, x, y, color, size=5.2, zorder=6)
-    ax.annotate(
-        f"targeted: {100 * example['targeted']:.0f}%",
-        ends[0][:2],
-        xytext=(-5, 5),
-        textcoords="offset points",
-        ha="right",
-        va="bottom",
-        fontsize=6.5,
-        color=TARGETED_TEXT,
-    )
-    ax.annotate(
-        f"uniform: {100 * example['uniform']:.0f}%",
-        ends[1][:2],
-        xytext=(6, -1),
-        textcoords="offset points",
-        ha="left",
-        va="top",
-        fontsize=6.5,
-        color=UNIFORM,
-    )
-    ax.annotate(
-        f"now: {start:.0f}%",
-        (0, start),
-        xytext=(-7, -1),
-        textcoords="offset points",
-        ha="right",
-        va="center",
-        fontsize=6.5,
-        color=INK,
-    )
-    k_low = example["gain_least_squares"]
-    dot(ax, k_low, lowest, COST, size=4.6)
-    ax.annotate(
-        f"lowest average cost: coverage {lowest:.0f}%",
-        (k_low, lowest),
-        xytext=(0, -6),
-        textcoords="offset points",
-        ha="center",
-        va="top",
-        fontsize=6.5,
-        color=COST,
-    )
-    for x, name in ((EXAMPLE_PLANTS[1], "B"), (EXAMPLE_PLANTS[0] + 0.28, "A")):
-        ax.text(
-            x,
-            57,
-            f"suits plant {name}",
+        radius = np.sqrt(threshold / ((dirs @ G.T) ** 2).sum(axis=1))
+        ax.fill(*(dirs * radius[:, None]).T, color=COVERAGE, alpha=0.26, lw=0, zorder=4)
+        if i == 0:
+            for shape, which in PAIR_MARKED:
+                open_marker(ax, *pattern[marks[which]], shape)
+        ax.set_xlim(-PAIR_LIMIT, PAIR_LIMIT)
+        ax.set_ylim(-PAIR_LIMIT, PAIR_LIMIT)
+        ax.set_aspect("equal")
+        ax.axis("off")
+        fig.text(
+            (x0 + side / 2) / width,
+            (bottom + side + 0.02) / height,
+            f"plant {plant['name']}: {100 * example['now']['plants'][i]:.0f}% accepted",
             ha="center",
             va="bottom",
-            fontsize=6.5,
-            color=COVERAGE,
-            linespacing=1.05,
+            fontsize=7,
+            fontweight="bold",
         )
-    save(fig, "landscape")
+
+    fig.text(
+        0.5,
+        2.36 / height,
+        r"weight of a pair:  $\omega(p)=(1-p)\,\ln^2(1-p)$",
+        ha="center",
+        va="center",
+        fontsize=7.5,
+        color=TARGETED_TEXT,
+    )
+
+    # key, left: the hump, from a ray's acceptance rate to its length
+    hump = fig.add_axes([0.8 / width, 0.78 / height, 3.5 / width, 1.2 / height])
+    rate = np.linspace(0, 1, 1001)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        omega = np.where(
+            rate < 1, (1 - rate) * np.log1p(-np.minimum(rate, 1 - 1e-12)) ** 2, 0
+        )
+    hump.plot(rate, omega, color=INK, lw=1.0, ls=PAIR_DASH, clip_on=False)
+    peak_rate = -np.expm1(-2)
+    hump.plot([peak_rate] * 2, [0, OMEGA_MAX], color=AXIS, lw=0.6, zorder=0)
+    hump.text(
+        peak_rate - 0.14,
+        OMEGA_MAX + 0.02,
+        f"longest at {100 * peak_rate:.0f}%",
+        ha="right",
+        va="bottom",
+        fontsize=6.5,
+    )
+    for shape, which in PAIR_MARKED:
+        k = marks[which]
+        open_marker(hump, example["p"][0][k], example["w"][0][k], shape)
+    hump.set_xlim(0, 1)
+    hump.set_ylim(0, 0.62)
+    hump.set_xticks([0, 0.5, 1], ["0%", "50%", "100%"])
+    hump.set_yticks([])
+    hump.spines["left"].set_visible(False)
+    hump.set_xlabel("acceptance rate of the pair", labelpad=1.5)
+    hump.set_ylabel("ray length\n= weight", labelpad=3)
+
+    # key, right: the dots and the accepted region
+    key_left, key_width = 4.95, 2.95
+
+    def key_text(x_cm, y_cm, text, ha="left", va="top", color=INK):
+        fig.text(
+            (key_left + x_cm) / width,
+            y_cm / height,
+            text,
+            ha=ha,
+            va=va,
+            fontsize=6.5,
+            color=color,
+        )
+
+    key_text(0, 1.9, "dots: starts, by cost")
+    bar = fig.add_axes(
+        [key_left / width, 1.45 / height, key_width / width, 0.085 / height]
+    )
+    bar.imshow(
+        cost_shade(np.linspace(-TRAFFIC_SPAN, TRAFFIC_SPAN, 256))[None, :],
+        aspect="auto",
+        cmap=TRAFFIC_MAP,
+        vmin=0,
+        vmax=1,
+        extent=(-TRAFFIC_SPAN, TRAFFIC_SPAN, 0, 1),
+    )
+    bar.axvline(0, color=COVERAGE, lw=1.2)
+    bar.axis("off")
+    for x, align, text, color in (
+        (0, "left", "low", INK2),
+        (key_width / 2, "center", "threshold", COVERAGE),
+        (key_width, "right", "high", INK2),
+    ):
+        key_text(x, 1.4, text, ha=align, color=color)
+    patch = fig.add_axes([key_left / width, 0.68 / height, 0.42 / width, 0.26 / height])
+    patch.fill([0, 1, 1, 0], [0, 0, 1, 1], color=COVERAGE, alpha=0.26, lw=0)
+    patch.set_xlim(0, 1)
+    patch.set_ylim(0, 1)
+    patch.axis("off")
+    key_text(0.55, 0.81, "accepted starts", va="center")
+    key_text(0, 0.42, "rays: one per pair", va="center")
+    save(fig, "pair_weight")
 
 
-def figure_tug(example: dict) -> None:
-    """Slide 3: each plant's share of the pull on the gain, per sampling law."""
+# --- Slide 3: one uniform step against one targeted step
+def draw_tug(ax, example: dict) -> None:
+    """Each plant's share of the pull on the gain under the two sampling laws,
+    measured along the coverage gradient."""
     rows = (
-        ("Uniform sampling", example["pulls_uniform"], UNIFORM, INK, "net step"),
+        ("Uniform sampling", example["pulls_uniform"], UNIFORM, UNIFORM, "net step"),
         (
-            "Frontier-weighted sampling",
+            "Targeted sampling",
             example["pulls_weighted"],
             TARGETED,
             COVERAGE,
-            "the coverage\ngradient",
+            "net step: the\ncoverage gradient",
         ),
     )
-    fig = new_figure(7.4, 3.9)
-    ax = fig.add_axes([0.01, 0.11, 0.98, 0.87])
-    ax.set_xlim(-1.85, 1.85)
-    ax.set_ylim(-0.25, 2.55)
+    ax.set_xlim(-1.3, 1.3)
+    ax.set_ylim(-0.72, 2.55)
     ax.axis("off")
     ax.plot([0, 0], [-0.12, 2.02], color=AXIS, lw=0.6)
     half = 0.17
@@ -917,17 +933,15 @@ def figure_tug(example: dict) -> None:
             ha="center",
             va="bottom",
             fontsize=7,
-            color=INK,
             bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.5},
         )
-        for share, plant in zip(shares, "AB", strict=True):
-            if abs(share) > 0.004:
-                rounded_bar(ax, 0, share, y - half, y + half, color)
+        for share, plant in zip(shares, EXAMPLE_PLANTS, strict=True):
+            rounded_bar(ax, 0, share, y - half, y + half, color)
             side = 1 if share > 0 else -1
             ax.text(
                 share + side * 0.03,
                 y,
-                f"plant {plant}: {100 * abs(share):.0f}%",
+                f"plant {plant['name']}: {100 * abs(share):.0f}%",
                 ha="left" if side > 0 else "right",
                 va="center",
                 fontsize=6.5,
@@ -935,8 +949,8 @@ def figure_tug(example: dict) -> None:
         net = shares.sum()
         ax.annotate(
             "",
-            xy=(net, y - 0.36),
-            xytext=(0, y - 0.36),
+            xy=(net, y - 0.46),
+            xytext=(0, y - 0.46),
             arrowprops={
                 "arrowstyle": "-|>",
                 "color": net_color,
@@ -946,62 +960,76 @@ def figure_tug(example: dict) -> None:
         )
         ax.text(
             net + np.sign(net) * 0.03,
-            y - 0.36,
+            y - 0.46,
             net_label,
             ha="left" if net > 0 else "right",
             va="center",
             fontsize=6.5,
-            color=net_color if net_color != INK else INK2,
+            color=INK2 if net_color == UNIFORM else net_color,
         )
-    fig.text(
-        0.02, 0.02, "← gain moves toward plant B", ha="left", fontsize=6.5, color=INK2
-    )
-    fig.text(
-        0.98, 0.02, "gain moves toward plant A →", ha="right", fontsize=6.5, color=INK2
-    )
-    save(fig, "tug")
+    ax.text(-1.3, -0.72, "← lowers coverage", ha="left", fontsize=6.5, color=INK2)
+    ax.text(1.3, -0.72, "raises coverage →", ha="right", fontsize=6.5, color=INK2)
 
 
-def figure_radius(check: dict) -> None:
-    """Slide 4: how short the guaranteed step is, on the random families."""
-    logs = np.log10(check["ratios"])
-    low, high = int(np.floor(logs.min())), int(np.ceil(logs.max()))
-    edges = np.arange(low, high + 1e-9, 0.25)
-    counts, _ = np.histogram(logs, bins=edges)
-    fig = new_figure(5.5, 2.1)
-    ax = fig.add_axes([0.15, 0.39, 0.805, 0.55])
-    ax.set_xlim(low, high)
-    ax.set_ylim(0, counts.max() * 1.3)
-    ax.grid(axis="y")
-    ax.set_axisbelow(True)
-    for left, count in zip(edges[:-1], counts, strict=True):
-        if count:
-            rounded_bar(
-                ax,
-                0,
-                count,
-                left + 0.02,
-                left + 0.23,
-                MUTED,
-                horizontal=False,
-                radius_pt=1.5,
-            )
-    ax.set_xticks(
-        range(low, high + 1), [rf"$10^{{{v}}}$" for v in range(low, high + 1)]
+def draw_steps(ax, example: dict) -> None:
+    """Coverage after a step of the same Frobenius length along each direction."""
+    steps = example["steps"]
+    series = (
+        ("uniform", "uniform step", UNIFORM, UNIFORM),
+        ("targeted", "targeted step", TARGETED, TARGETED_TEXT),
     )
-    ax.set_xlabel("guaranteed step ÷ true winning range", labelpad=1.5)
-    ax.set_ylabel("families", labelpad=2)
-    median = np.log10(check["ratio_median"])
-    ax.axvline(median, color=INK, lw=0.7)
-    ax.text(
-        median + 0.08,
-        counts.max() * 1.22,
-        "median: " + f"${power_of_ten(check['ratio_median'], digits=1)}$",
+    for name, label, color, text_color in series:
+        ax.plot(
+            steps,
+            100 * example["curve"][name],
+            color=color,
+            lw=1.5,
+            solid_capstyle="round",
+        )
+        after = 100 * example[name]["coverage"]
+        dot(ax, EXAMPLE_STEP, after, color)
+        ax.annotate(
+            f"{label}: {after:.0f}%",
+            (EXAMPLE_STEP, after),
+            xytext=(0, 7 if name == "targeted" else -7),
+            textcoords="offset points",
+            ha="right",
+            va="bottom" if name == "targeted" else "top",
+            fontsize=6.5,
+            color=text_color,
+        )
+    now = 100 * example["now"]["coverage"]
+    dot(ax, 0, now, INK)
+    ax.annotate(
+        f"now: {now:.0f}%",
+        (0, now),
+        xytext=(6, 11),
+        textcoords="offset points",
         ha="left",
-        va="center",
+        va="bottom",
         fontsize=6.5,
     )
-    save(fig, "radius")
+    ax.axvline(EXAMPLE_STEP, color=AXIS, lw=0.6, zorder=0)
+    ax.set_xlim(0, EXAMPLE_STEP_MAX)
+    low = 100 * min(curve.min() for curve in example["curve"].values())
+    high = 100 * max(curve.max() for curve in example["curve"].values())
+    bottom, top = np.floor(low / 2) * 2 - 2, np.ceil(high / 2) * 2 + 2
+    ax.set_ylim(bottom, top)
+    ax.set_yticks(np.arange(bottom, top + 1, 2))
+    ax.set_xticks([0, 0.05, 0.1, 0.15, 0.2], ["0", "0.05", "0.1", "0.15", "0.2"])
+    ax.yaxis.set_major_formatter(lambda value, _: f"{value:.0f}%")
+    ax.grid(axis="y")
+    ax.set_axisbelow(True)
+    ax.set_xlabel("step length, the same for both")
+    ax.set_ylabel("coverage after the step")
+
+
+def figure_step_compare(example: dict) -> None:
+    """Slide 3: who steers each step, and what a step of the same length does."""
+    fig = new_figure(13.0, 3.9)
+    draw_tug(fig.add_axes([0.01, 0.04, 0.50, 0.94]), example)
+    draw_steps(fig.add_axes([0.615, 0.21, 0.355, 0.74]), example)
+    save(fig, "step_compare")
 
 
 def draw_cartpole(ax, angle_deg: float = 24.0) -> None:
@@ -1044,22 +1072,19 @@ def draw_cartpole(ax, angle_deg: float = 24.0) -> None:
     ax.text(0.6, 0.8, "pole\nlength", ha="left", va="center", fontsize=6.5, color=INK)
 
 
-def figure_cartpole(records: dict, counts: dict) -> None:
-    """Slide 4: one cell, and the accepted region at the start and after
-    the matched budget under each sampling law (all three seeds)."""
-    width, height = 9.0, 4.15
+def figure_cartpole_sketch() -> None:
+    """Slide 1: a cart and a pole, with the two quantities that make a condition."""
+    width, height = 2.8, 2.3
     fig = new_figure(width, height)
-    draw_cartpole(fig.add_axes([0.0, 1.15 / height, 2.0 / width, 2.3 / height]))
-    fig.text(
-        1.05 / width,
-        0.72 / height,
-        "one cell:\na pole length and\na start angle",
-        ha="center",
-        va="center",
-        fontsize=6.5,
-        color=INK2,
-        linespacing=1.1,
-    )
+    draw_cartpole(fig.add_axes([0.0, 0.0, 2.0 / width, 1.0]))  # labels overhang
+    save(fig, "cartpole_sketch")
+
+
+def figure_cartpole(records: dict, counts: dict) -> None:
+    """Slide 4: the accepted region at the start and after the matched budget
+    under each sampling law (all three seeds)."""
+    width, height = 7.3, 3.62
+    fig = new_figure(width, height)
     parent = cell_grid(records, records["parent"])
     frontier, final = records["frontier"], records["pilot_final"]
     panels = (
@@ -1077,7 +1102,7 @@ def figure_cartpole(records: dict, counts: dict) -> None:
             counts["uniform"],
         ),
     )
-    map_width, map_height, bottom, pitch, first = 1.85, 2.35, 1.08, 2.2, 2.5
+    map_width, map_height, bottom, pitch, first = 2.05, 1.9, 1.0, 2.42, 0.3
     x_edges, y_edges = cell_edges(records)
     centres = []
     for i, (title, color, levels, pair) in enumerate(panels):
@@ -1183,7 +1208,7 @@ def figure_cartpole(records: dict, counts: dict) -> None:
         fontsize=6.5,
         color=INK2,
     )
-    x_line = 7.3 / width
+    x_line = (first + 4.95) / width
     fig.add_artist(
         Line2D(
             [x_line, x_line + 0.28 / width],
@@ -1351,32 +1376,41 @@ def percent(value: float) -> str:
 def write_numbers(example: dict, check: dict, records: dict, counts: dict) -> None:
     pulls_u = np.abs(example["pulls_uniform"])
     pulls_w = np.abs(example["pulls_weighted"])
+    gain_after = max(example[arm]["largest_gain"] for arm in ("uniform", "targeted"))
     q25, q50, q75 = check["angle_quartiles"]
     macros = {
         # two-plant example
-        "exPlantOne": f"{EXAMPLE_PLANTS[0]:g}",
-        "exPlantTwo": f"{EXAMPLE_PLANTS[1]:g}",
-        "exMove": f"{EXAMPLE_MOVE:g}",
-        "exAcceptedOne": percent(example["p"][0]),
-        "exAcceptedTwo": percent(example["p"][1]),
-        "exUniAcceptedOne": percent(example["p_uniform"][0]),
-        "exUniAcceptedTwo": percent(example["p_uniform"][1]),
-        "exTarAcceptedOne": percent(example["p_targeted"][0]),
-        "exTarAcceptedTwo": percent(example["p_targeted"][1]),
-        "exWeightOne": f"{example['w'][0]:.2f}",
-        "exWeightTwo": f"{example['w'][1]:.3f}",
-        "exPullUniform": f"{pulls_u[1] / pulls_u[0]:.0f}",
-        "exPullWeighted": f"{pulls_w[0] / pulls_w[1]:.0f}",
-        "exCovStart": f"{100 * example['start']:.0f}",
-        "exCovUniform": f"{100 * example['uniform']:.0f}",
-        "exCovTargeted": f"{100 * example['targeted']:.0f}",
-        "exDropPoints": f"{100 * (example['start'] - example['uniform']):.0f}",
-        "exGainPoints": f"{100 * (example['targeted'] - example['start']):.0f}",
-        "exGainLeastSquares": f"{example['gain_least_squares']:g}",
-        "exCovLeastSquares": f"{100 * example['least_squares']:.0f}",
-        "exRadius": f"{example['radius_k']:.4f}",
-        "exRange": f"{example['range_k']:.2f}",
-        "exLambdaFlip": f"{example['lambda_flip']:.2f}",
+        "exRho": f"{EXAMPLE_RHO:g}",
+        "exStep": f"{EXAMPLE_STEP:g}",
+        "exAngle": f"{example['angle_deg']:.0f}",
+        "exGainLowOne": f"{EXAMPLE_PLANTS[0]['easy']:g}",
+        "exGainHighOne": f"{EXAMPLE_PLANTS[0]['hard']:g}",
+        "exGainLowTwo": f"{EXAMPLE_PLANTS[1]['easy']:g}",
+        "exGainHighTwo": f"{EXAMPLE_PLANTS[1]['hard']:g}",
+        "exAcceptedOne": percent(example["now"]["plants"][0]),
+        "exAcceptedTwo": percent(example["now"]["plants"][1]),
+        "exUniAcceptedOne": percent(example["uniform"]["plants"][0]),
+        "exUniAcceptedTwo": percent(example["uniform"]["plants"][1]),
+        "exTarAcceptedOne": percent(example["targeted"]["plants"][0]),
+        "exTarAcceptedTwo": percent(example["targeted"]["plants"][1]),
+        "exRateLowOne": percent(example["p"][0].min()),
+        "exRateHighOne": percent(example["p"][0].max()),
+        "exRateLowTwo": percent(example["p"][1].min()),
+        "exRateHighTwo": percent(example["p"][1].max()),
+        "exShareOne": f"{100 * example['targeted_share'][0]:.0f}",
+        "exShareTwo": f"{100 * example['targeted_share'][1]:.0f}",
+        "exPullUniOne": f"{100 * pulls_u[0] / pulls_u.sum():.0f}",
+        "exPullUniTwo": f"{100 * pulls_u[1] / pulls_u.sum():.0f}",
+        "exPullTarOne": f"{100 * pulls_w[0] / pulls_w.sum():.0f}",
+        "exPullTarTwo": f"{100 * pulls_w[1] / pulls_w.sum():.0f}",
+        "exCovStart": f"{100 * example['now']['coverage']:.0f}",
+        "exCovUniform": f"{100 * example['uniform']['coverage']:.0f}",
+        "exCovTargeted": f"{100 * example['targeted']['coverage']:.0f}",
+        "exPeakRate": f"{100 * -np.expm1(-2):.0f}",
+        "exGainNow": f"{example['now']['largest_gain']:.2f}",
+        "exGainAfter": f"{gain_after:.2f}",
+        "exRadius": f"{example['radius']:.4f}",
+        "exRange": f"{example['range']:.2f}",
         # numerical check on random families
         "chkFamilies": f"{CHECK_FAMILIES}",
         "chkSeed": f"{CHECK_SEED}",
@@ -1422,15 +1456,17 @@ def write_numbers(example: dict, check: dict, records: dict, counts: dict) -> No
 def main() -> None:
     style()
     example, records = example_numbers(), ppo_records()
-    assert abs(example["cosine"] + 1) < 1e-9, "the example is the anti-aligned case"
+    assert max(example["now"]["largest_gain"], example["largest_gain_on_curve"]) < 1, (
+        "a closed loop of the example stops contracting"
+    )
+    assert example["uniform"]["coverage"] < example["now"]["coverage"]
+    assert example["targeted"]["coverage"] > example["now"]["coverage"]
     counts = ppo_counts(records)
     check = run_check()
-    figure_conditions(example)
+    figure_cartpole_sketch()
     figure_ppo_grid(records)
-    figure_hump(example)
-    figure_landscape(example)
-    figure_tug(example)
-    figure_radius(check)
+    figure_pair_weight(example)
+    figure_step_compare(example)
     figure_cartpole(records, counts)
     figure_ppo_run(records)
     figure_angles(check)
