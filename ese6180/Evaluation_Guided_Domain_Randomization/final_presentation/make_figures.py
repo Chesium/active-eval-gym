@@ -10,6 +10,8 @@ number on the slides). Nothing is trained or rolled out. The sources are:
   (``Report_Sections/08_one_step_contraction.tex``), for the two-plant example
   of slides 2-3;
 * one seeded numerical check of that model on random plant families;
+* one seeded check of the same gradient formula for other start laws (a
+  Gaussian start in more dimensions, a uniform start), for the backup frame;
 * two retained PPO records, both development pilots with three seeds:
   ``midterm_assets/ppo_loop_data.json`` (the adaptive frontier curriculum and
   the parent policy) and ``data/ppo_v4_pilot.json`` (the uniform arm and the
@@ -25,6 +27,7 @@ import json
 import os
 import re
 import tempfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -47,6 +50,7 @@ from matplotlib.patches import (  # noqa: E402
     Rectangle,
 )
 from matplotlib.path import Path as MplPath  # noqa: E402
+from scipy import stats  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 FIGS = HERE / "figs"
@@ -90,6 +94,7 @@ EXAMPLE_STEP = 0.15  # Frobenius length of the one step that is compared
 EXAMPLE_STEP_MAX = 0.2  # longest step drawn; both loops still contract there
 EXAMPLE_DIRECTIONS = 1440  # start directions per plant, equally spaced
 OMEGA_MAX = 4 * np.exp(-2)  # the largest weight, at acceptance rate 1 - exp(-2)
+BOUND_STEPS = (1e-4, 2.0)  # step lengths of the backup figure on the guaranteed step
 
 # --- Numerical check on random families. Protocol of the longer-horizon note
 #     (discussions/2026-11-27-one-step-model-longer-horizon.md, section 4) at
@@ -103,6 +108,17 @@ CHECK_RADIUS_RANGE = (0.4, 0.95)  # spectral radius of each closed loop
 CHECK_MAX_STEP = 5.0
 
 KAPPA = (3 + np.sqrt(3)) ** 3 * (1 + np.sqrt(3)) * np.exp(-(3 + np.sqrt(3)))
+
+# --- Other start laws (backup frame). The gradient formula with the general
+#     pair weight is compared with finite differences on random families, for
+#     each law below. Fixed before any result was read; every family is reported.
+LAW_SEED = 0
+LAW_FAMILIES = 50  # per start law
+LAW_PLANTS = 3
+LAW_DIRECTIONS = 96
+LAW_DIMENSIONS = (2, 4, 6)  # Gaussian starts; 2 is the case of the slides
+LAW_GAIN_SCALE = 0.1  # entries of the current gain are N(0, scale^2)
+LAW_SHADES = ("#EB6834", "#B8481A", "#7A2E0E")  # the weight's orange, darker with n
 
 
 # ----------------------------------------------------------------------------
@@ -268,7 +284,30 @@ def example_numbers() -> dict:
 
     steps = np.linspace(0, EXAMPLE_STEP_MAX, 81)
     arms = (("uniform", v_uniform), ("targeted", v_targeted))
+    # The explicit-radius theorem on this example: the first-order lead of the
+    # targeted step, the true lead and its guaranteed lower bound.
+    delta = float(np.sum(gradient * (v_targeted - v_uniform)))
+    g_max = largest_gain(family, K)
+    lead_steps = np.geomspace(*BOUND_STEPS, 600)
     return {
+        "delta": delta,
+        # First-order rate of coverage along each unit step.
+        "rates": {
+            "uniform": float(np.sum(gradient * v_uniform)),
+            "targeted": float(np.sum(gradient * v_targeted)),
+        },
+        "radius_closed": min(g_max, delta / curvature_bound(family, K, g_max)),
+        "lead_steps": lead_steps,
+        "lead": np.array(
+            [
+                coverage(family, K + s * v_targeted)
+                - coverage(family, K + s * v_uniform)
+                for s in lead_steps
+            ]
+        ),
+        "lead_bound": np.array(
+            [s * delta - s * s * curvature_bound(family, K, s) for s in lead_steps]
+        ),
         "family": family,
         "p": p,
         "w": w,
@@ -287,9 +326,7 @@ def example_numbers() -> dict:
         "largest_gain_on_curve": max(
             largest_gain(family, K + s * v) for s in steps for _, v in arms
         ),
-        "radius": guaranteed_radius(
-            family, K, float(np.sum(gradient * (v_targeted - v_uniform)))
-        ),
+        "radius": guaranteed_radius(family, K, delta),
         "range": win_range(family, K, v_targeted, v_uniform, CHECK_MAX_STEP),
     }
 
@@ -370,6 +407,174 @@ def run_check() -> dict:
         "angle_quartiles": np.percentile(angles, [25, 50, 75]),
         "over_ninety": int((angles > 90).sum()),
     }
+
+
+# ----------------------------------------------------------------------------
+# Other start laws
+# ----------------------------------------------------------------------------
+# On the ray of a pair z the start radius has density f0(r / s_z) / s_z, with
+# the same f0 on every ray and a scale s_z that may differ between rays. The
+# pair is accepted up to the radius sqrt(h / J_hat_z), which is t_z = that / s_z
+# in units of the scale, so p_z = F0(t_z). With the pair's mean cost
+# J_bar_z = m0 s_z^2 J_hat_z (m0 is the second moment of f0), the chain rule gives
+#
+#     grad p_z = W(p_z) (-grad J_bar_z) / h,   W = t^3 f0(t) / (2 m0),  t = F0^{-1}(p).
+#
+# For the Rayleigh law W is omega(p) = (1 - p) ln^2(1 - p). W depends on the
+# acceptance rate alone because the rays share f0 up to scale. The algebra is in
+# discussions/2026-11-30-why-reweight-pairs.md; run_law_check tests it.
+@dataclass(frozen=True)
+class RadiusLaw:
+    """Law of the start radius on a ray, at unit scale."""
+
+    name: str
+    pdf: Callable[[np.ndarray], np.ndarray]
+    cdf: Callable[[np.ndarray], np.ndarray]
+    ppf: Callable[[np.ndarray], np.ndarray]
+    second_moment: float
+
+
+@dataclass(frozen=True)
+class RayModel:
+    """Plants ``A`` (m, n, n) with weights ``mu``; unit directions ``dirs``
+    (N, n) with weights ``nu`` and radius scales ``scale``; threshold ``h``."""
+
+    A: np.ndarray
+    mu: np.ndarray
+    dirs: np.ndarray
+    nu: np.ndarray
+    scale: np.ndarray
+    law: RadiusLaw
+    h: float
+
+
+def gaussian_radius(n: int) -> RadiusLaw:
+    """Radius of N(0, I) in n dimensions: the chi law (Rayleigh for n = 2)."""
+    chi = stats.chi(n)
+    return RadiusLaw(f"gaussian{n}", chi.pdf, chi.cdf, chi.ppf, float(n))
+
+
+def uniform_radius() -> RadiusLaw:
+    """Radius on a ray of a uniform start in the plane; the ray ends at 1."""
+    return RadiusLaw(
+        "uniform",
+        lambda t: np.where(t <= 1, 2 * t, 0.0),
+        lambda t: np.minimum(t, 1.0) ** 2,
+        np.sqrt,
+        0.5,
+    )
+
+
+def pair_weight(law: RadiusLaw, t: np.ndarray) -> np.ndarray:
+    """W above: the weight on -grad J_bar / h of a pair whose threshold radius
+    is ``t`` scales."""
+    return t**3 * law.pdf(t) / (2 * law.second_moment)
+
+
+def ray_unit_costs(model: RayModel, K: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    y = np.einsum("mij,dj->mdi", model.A - K, model.dirs)
+    return y, (y**2).sum(axis=-1)
+
+
+def ray_coverage(model: RayModel, K: np.ndarray) -> float:
+    _, unit_cost = ray_unit_costs(model, K)
+    t = np.sqrt(model.h / unit_cost) / model.scale
+    return float(model.mu @ (model.law.cdf(t) @ model.nu))
+
+
+def ray_gradient(model: RayModel, K: np.ndarray) -> np.ndarray:
+    """E_z[ W(p_z) (-grad J_bar_z) ] / h, with -grad J_hat_z = 2 G x x^T."""
+    y, unit_cost = ray_unit_costs(model, K)
+    t = np.sqrt(model.h / unit_cost) / model.scale
+    mean_cost_factor = 2 * model.law.second_moment * model.scale**2
+    w = pair_weight(model.law, t) * mean_cost_factor / model.h
+    return np.einsum("m,d,md,mdi,dj->ij", model.mu, model.nu, w, y, model.dirs)
+
+
+def random_ray_model(rng: np.random.Generator, kind: str, multiplier: float):
+    """A random family with the start law ``kind``, and a random current gain.
+
+    ``gaussian<n>``: N(0, I) in n dimensions, with random directions of equal
+    weight. ``disk``: uniform on the unit disk. ``box``: uniform on the square
+    [-1, 1]^2, whose ray at angle phi ends at R = 1 / max(|cos|, |sin|) and
+    carries the share R^2 of the directions.
+    """
+    if kind.startswith("gaussian"):
+        n = int(kind.removeprefix("gaussian"))
+        law = gaussian_radius(n)
+        dirs = rng.standard_normal((LAW_DIRECTIONS, n))
+        dirs /= np.linalg.norm(dirs, axis=1, keepdims=True)
+        scale = np.ones(LAW_DIRECTIONS)
+    else:
+        n, law = 2, uniform_radius()
+        angles = 2 * np.pi * (np.arange(LAW_DIRECTIONS) + 0.5) / LAW_DIRECTIONS
+        dirs = np.stack([np.cos(angles), np.sin(angles)], axis=1)
+        scale = (
+            1 / np.abs(dirs).max(axis=1) if kind == "box" else np.ones(LAW_DIRECTIONS)
+        )
+    nu = scale**2 / (scale**2).sum()  # equal weights unless the rays differ (box)
+    A = rng.standard_normal((LAW_PLANTS, n, n))
+    for i in range(LAW_PLANTS):
+        target = rng.uniform(*CHECK_RADIUS_RANGE)
+        A[i] *= target / np.abs(np.linalg.eigvals(A[i])).max()
+    K = LAW_GAIN_SCALE * rng.standard_normal((n, n))
+    mu = np.full(LAW_PLANTS, 1 / LAW_PLANTS)
+    probe = RayModel(A, mu, dirs, nu, scale, law, 1.0)
+    _, unit_cost = ray_unit_costs(probe, K)
+    # The pair with the median unit cost is accepted half of the time at multiplier 1.
+    h = float(np.median(unit_cost * scale**2) * law.ppf(0.5) ** 2 * multiplier)
+    return RayModel(A, mu, dirs, nu, scale, law, h), K
+
+
+def law_gradient_error(model: RayModel, K: np.ndarray) -> float:
+    eps, finite = 1e-6, np.zeros_like(K)
+    for index in np.ndindex(*K.shape):
+        E = np.zeros_like(K)
+        E[index] = eps
+        finite[index] = (ray_coverage(model, K + E) - ray_coverage(model, K - E)) / (
+            2 * eps
+        )
+    return float(
+        np.linalg.norm(ray_gradient(model, K) - finite) / np.linalg.norm(finite)
+    )
+
+
+def weight_curve(law: RadiusLaw, points: int = 4001) -> tuple[np.ndarray, np.ndarray]:
+    """Acceptance rates strictly inside (0, 1) and the weight W there."""
+    p = np.linspace(0, 1, points + 2)[1:-1]
+    return p, pair_weight(law, law.ppf(p))
+
+
+def run_law_check() -> dict:
+    rng = np.random.default_rng(LAW_SEED)
+    kinds = [f"gaussian{n}" for n in LAW_DIMENSIONS] + ["disk", "box"]
+    errors, full, partial = {}, 0, 0
+    for kind in kinds:
+        rows = []
+        for i in range(LAW_FAMILIES):
+            multiplier = CHECK_MULTIPLIERS[i % len(CHECK_MULTIPLIERS)]
+            model, K = random_ray_model(rng, kind, multiplier)
+            rows.append(law_gradient_error(model, K))
+            if not kind.startswith("gaussian"):
+                _, unit_cost = ray_unit_costs(model, K)
+                accepted_fully = np.sqrt(model.h / unit_cost) / model.scale >= 1
+                full += int(accepted_fully.sum())
+                partial += int((~accepted_fully).sum())
+        errors[kind] = max(rows)
+    # The uniform laws are tested on both sides of the kink at full acceptance.
+    assert full > 0 and partial > 0
+    curves, peaks = {}, {}
+    for n in LAW_DIMENSIONS:
+        law = gaussian_radius(n)
+        p, w = weight_curve(law)
+        curves[law.name] = (p, w / w.max())
+        peaks[n] = float(p[np.argmax(w)])
+        # The weight is largest where t^2 = n + 2.
+        assert abs(peaks[n] - law.cdf(np.sqrt(n + 2))) < 1e-3
+    assert abs(peaks[2] + np.expm1(-2)) < 1e-3  # the hump of the slides
+    p, w = weight_curve(uniform_radius())
+    curves["uniform"] = (p, w / w.max())
+    return {"errors": errors, "peaks": peaks, "curves": curves}
 
 
 # ----------------------------------------------------------------------------
@@ -905,9 +1110,92 @@ def figure_pair_weight(example: dict) -> None:
 
 
 # --- Slide 3: one uniform step against one targeted step
-def draw_tug(ax, example: dict) -> None:
-    """Each plant's share of the pull on the gain under the two sampling laws,
-    measured along the coverage gradient."""
+STEP_FIGURE = (4.7, 3.3)  # each of the three panels of slide 3, in cm
+RAY_STARTS = 28  # starts drawn on the ray: equally spaced quantiles of its radius
+
+
+def figure_step_ray(example: dict) -> None:
+    """Slide 3, step 1: on one ray a start is accepted when its radius is below
+    the boundary, so the acceptance rate is the Rayleigh distribution function
+    there. The ray is plant A's pair with the largest weight."""
+    p = float(example["p"][0][example["w"][0].argmax()])
+    boundary = float(np.sqrt(-2 * np.log1p(-p)))  # in units of sigma
+
+    def density(r):
+        return r * np.exp(-(r**2) / 2)
+
+    fig = new_figure(*STEP_FIGURE)
+    ax = fig.add_axes([0.05, 0.215, 0.91, 0.765])
+    ax.set_xlim(0, 3.75)
+    ax.set_ylim(-0.17, 0.80)
+    radius = np.linspace(0, 3.75, 400)
+    inside = radius <= boundary
+    ax.fill_between(radius[inside], density(radius[inside]), color=ACCEPTED_FILL, lw=0)
+    ax.plot(radius, density(radius), color=INK2, lw=1.0)
+    ax.plot([boundary, boundary], [-0.15, 0.78], color=COVERAGE, lw=0.9)
+    ax.text(
+        boundary + 0.09,
+        0.78,
+        "acceptance\nboundary",
+        ha="left",
+        va="top",
+        fontsize=6.3,
+        color=COVERAGE,
+    )
+    ax.text(
+        0.98,
+        0.21,
+        f"accepted:\n$p_z$ = {100 * p:.0f}%",
+        ha="center",
+        va="center",
+        fontsize=6.5,
+        color=COVERAGE,
+        linespacing=1.1,
+    )
+    ax.plot(
+        boundary,
+        density(boundary),
+        "o",
+        ms=4.2,
+        mfc=TARGETED,
+        mec="white",
+        mew=0.8,
+        zorder=6,
+    )
+    ax.text(
+        boundary + 0.16,
+        density(boundary) + 0.03,
+        "density here\nsets the weight",
+        ha="left",
+        va="bottom",
+        fontsize=6.3,
+        color=TARGETED_TEXT,
+        linespacing=1.1,
+    )
+    # The starts on the ray, as equally spaced quantiles of the Rayleigh radius.
+    quantile = (np.arange(RAY_STARTS) + 0.5) / RAY_STARTS
+    starts = np.sqrt(-2 * np.log1p(-quantile))
+    starts = starts[starts < 3.7]
+    ax.scatter(
+        starts,
+        np.full(len(starts), -0.085),
+        s=5,
+        c=[COVERAGE if r <= boundary else MUTED for r in starts],
+        linewidths=0,
+        zorder=4,
+        clip_on=False,
+    )
+    ax.spines["left"].set_visible(False)
+    ax.set_yticks([])
+    ax.spines["bottom"].set_position(("data", -0.17))
+    ax.set_xticks([0, 1, 2, 3], ["0", "σ", "2σ", "3σ"])
+    ax.set_xlabel("start radius on one ray", labelpad=1.5)
+    save(fig, "step_ray")
+
+
+def figure_step_tug(example: dict) -> None:
+    """Slide 3, step 2: each plant's share of the pull on the gain under the two
+    sampling laws, measured along the coverage gradient."""
     rows = (
         ("Uniform sampling", example["pulls_uniform"], UNIFORM, UNIFORM, "net step"),
         (
@@ -915,13 +1203,15 @@ def draw_tug(ax, example: dict) -> None:
             example["pulls_weighted"],
             TARGETED,
             COVERAGE,
-            "net step: the\ncoverage gradient",
+            "net step: coverage\ngradient",
         ),
     )
-    ax.set_xlim(-1.3, 1.3)
-    ax.set_ylim(-0.72, 2.55)
+    fig = new_figure(*STEP_FIGURE)
+    ax = fig.add_axes([0.0, 0.0, 1.0, 1.0])
+    ax.set_xlim(-1.85, 1.85)
+    ax.set_ylim(-0.78, 2.5)
     ax.axis("off")
-    ax.plot([0, 0], [-0.12, 2.02], color=AXIS, lw=0.6)
+    ax.plot([0, 0], [-0.22, 2.02], color=AXIS, lw=0.6)
     half = 0.17
     for row, (label, pulls, color, net_color, net_label) in enumerate(rows):
         y = 1.62 - 1.32 * row
@@ -939,12 +1229,12 @@ def draw_tug(ax, example: dict) -> None:
             rounded_bar(ax, 0, share, y - half, y + half, color)
             side = 1 if share > 0 else -1
             ax.text(
-                share + side * 0.03,
+                share + side * 0.04,
                 y,
                 f"plant {plant['name']}: {100 * abs(share):.0f}%",
                 ha="left" if side > 0 else "right",
                 va="center",
-                fontsize=6.5,
+                fontsize=6.0,
             )
         net = shares.sum()
         ax.annotate(
@@ -958,27 +1248,41 @@ def draw_tug(ax, example: dict) -> None:
                 "mutation_scale": 6,
             },
         )
+        # Both labels sit left of the centre line, where there is room.
         ax.text(
-            net + np.sign(net) * 0.03,
+            min(net, 0) - 0.06,
             y - 0.46,
             net_label,
-            ha="left" if net > 0 else "right",
+            ha="right",
             va="center",
-            fontsize=6.5,
+            fontsize=6.0,
             color=INK2 if net_color == UNIFORM else net_color,
+            linespacing=1.05,
         )
-    ax.text(-1.3, -0.72, "← lowers coverage", ha="left", fontsize=6.5, color=INK2)
-    ax.text(1.3, -0.72, "raises coverage →", ha="right", fontsize=6.5, color=INK2)
+    ax.text(-1.8, -0.74, "← lowers coverage", ha="left", fontsize=6.0, color=INK2)
+    ax.text(1.8, -0.74, "raises coverage →", ha="right", fontsize=6.0, color=INK2)
+    save(fig, "step_tug")
 
 
-def draw_steps(ax, example: dict) -> None:
-    """Coverage after a step of the same Frobenius length along each direction."""
+def figure_step_curve(example: dict) -> None:
+    """Slide 3, step 3: coverage after a step of the same Frobenius length along
+    each direction (solid), and its first-order prediction (dashed)."""
     steps = example["steps"]
+    now = 100 * example["now"]["coverage"]
     series = (
-        ("uniform", "uniform step", UNIFORM, UNIFORM),
-        ("targeted", "targeted step", TARGETED, TARGETED_TEXT),
+        ("uniform", "uniform", UNIFORM, UNIFORM),
+        ("targeted", "targeted", TARGETED, TARGETED_TEXT),
     )
+    fig = new_figure(*STEP_FIGURE)
+    ax = fig.add_axes([0.245, 0.215, 0.695, 0.745])
     for name, label, color, text_color in series:
+        ax.plot(
+            steps,
+            now + 100 * example["rates"][name] * steps,
+            color=color,
+            lw=0.8,
+            ls=(0, (2.2, 1.6)),
+        )
         ax.plot(
             steps,
             100 * example["curve"][name],
@@ -987,27 +1291,26 @@ def draw_steps(ax, example: dict) -> None:
             solid_capstyle="round",
         )
         after = 100 * example[name]["coverage"]
-        dot(ax, EXAMPLE_STEP, after, color)
+        dot(ax, EXAMPLE_STEP, after, color, size=4.6)
         ax.annotate(
             f"{label}: {after:.0f}%",
             (EXAMPLE_STEP, after),
-            xytext=(0, 7 if name == "targeted" else -7),
+            xytext=(-3, 6 if name == "targeted" else -6),
             textcoords="offset points",
             ha="right",
             va="bottom" if name == "targeted" else "top",
-            fontsize=6.5,
+            fontsize=6.3,
             color=text_color,
         )
-    now = 100 * example["now"]["coverage"]
-    dot(ax, 0, now, INK)
+    dot(ax, 0, now, INK, size=4.6)
     ax.annotate(
         f"now: {now:.0f}%",
         (0, now),
-        xytext=(6, 11),
+        xytext=(5, 9),
         textcoords="offset points",
         ha="left",
         va="bottom",
-        fontsize=6.5,
+        fontsize=6.3,
     )
     ax.axvline(EXAMPLE_STEP, color=AXIS, lw=0.6, zorder=0)
     ax.set_xlim(0, EXAMPLE_STEP_MAX)
@@ -1015,21 +1318,23 @@ def draw_steps(ax, example: dict) -> None:
     high = 100 * max(curve.max() for curve in example["curve"].values())
     bottom, top = np.floor(low / 2) * 2 - 2, np.ceil(high / 2) * 2 + 2
     ax.set_ylim(bottom, top)
-    ax.set_yticks(np.arange(bottom, top + 1, 2))
+    ax.set_yticks(np.arange(bottom, top + 1, 4))
     ax.set_xticks([0, 0.05, 0.1, 0.15, 0.2], ["0", "0.05", "0.1", "0.15", "0.2"])
     ax.yaxis.set_major_formatter(lambda value, _: f"{value:.0f}%")
     ax.grid(axis="y")
     ax.set_axisbelow(True)
-    ax.set_xlabel("step length, the same for both")
-    ax.set_ylabel("coverage after the step")
-
-
-def figure_step_compare(example: dict) -> None:
-    """Slide 3: who steers each step, and what a step of the same length does."""
-    fig = new_figure(13.0, 3.9)
-    draw_tug(fig.add_axes([0.01, 0.04, 0.50, 0.94]), example)
-    draw_steps(fig.add_axes([0.615, 0.21, 0.355, 0.74]), example)
-    save(fig, "step_compare")
+    ax.text(
+        0.006,
+        top - 0.5,
+        "dashed: first-order prediction",
+        ha="left",
+        va="top",
+        fontsize=6.0,
+        color=INK2,
+    )
+    ax.set_xlabel("step length (same for both)", labelpad=1.5)
+    ax.set_ylabel("coverage", labelpad=1.5)
+    save(fig, "step_curve")
 
 
 def draw_cartpole(ax, angle_deg: float = 24.0) -> None:
@@ -1349,6 +1654,143 @@ def figure_angles(check: dict) -> None:
     save(fig, "angles")
 
 
+def figure_step_bound(example: dict) -> None:
+    """Backup: the true lead of the targeted step over the uniform step in the
+    example, and the lower bound of Theorem onestep_radius, against the step
+    length. Both axes are logarithmic, so each curve is drawn while it is positive."""
+    low = 1e-5
+    fig = new_figure(6.3, 4.9)
+    ax = fig.add_axes([0.205, 0.185, 0.765, 0.63])
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlim(*BOUND_STEPS)
+    ax.set_ylim(low, 0.5)
+    ax.grid(axis="y")
+    ax.set_axisbelow(True)
+    steps = example["lead_steps"]
+    ends = (
+        ("lead", example["range"], TARGETED, 1.7, "-"),
+        ("lead_bound", example["radius"], INK, 1.0, (0, (2.4, 1.6))),
+    )
+    for key, end, color, lw, ls in ends:
+        keep = steps < end
+        # The curve reaches zero at ``end``: draw it down to the bottom of the axes.
+        x = np.append(steps[keep], end)
+        y = np.append(example[key][keep], low)
+        assert (y > 0).all()
+        ax.plot(x, y, color=color, lw=lw, ls=ls, zorder=4 if key == "lead" else 5)
+    ax.plot(
+        EXAMPLE_STEP,
+        example["targeted"]["coverage"] - example["uniform"]["coverage"],
+        "o",
+        ms=3.6,
+        mfc=TARGETED,
+        mec="white",
+        mew=0.7,
+        zorder=6,
+    )
+    ax.annotate(
+        "step on slide 3",
+        (
+            EXAMPLE_STEP,
+            example["targeted"]["coverage"] - example["uniform"]["coverage"],
+        ),
+        xytext=(-4, 4),
+        textcoords="offset points",
+        ha="right",
+        va="bottom",
+        fontsize=6.3,
+        color=INK2,
+    )
+    notes = (
+        (
+            example["radius"],
+            f"guaranteed\nbelow {floor_at(example['radius'], 4)}",
+            "left",
+        ),
+        (example["range"], f"lead ends\nat {example['range']:.2f}", "right"),
+    )
+    for x, text, side in notes:
+        shift = 1.25 if side == "left" else 1 / 1.25
+        ax.text(
+            x * shift,
+            2.0 * low,
+            text,
+            ha=side,
+            va="bottom",
+            fontsize=6.3,
+            color=INK2,
+            linespacing=1.05,
+        )
+    fig.legend(
+        handles=[
+            Line2D([], [], color=TARGETED, lw=1.7, label="true lead"),
+            Line2D(
+                [], [], color=INK, lw=1.0, ls=(0, (2.4, 1.6)), label="guaranteed lead"
+            ),
+        ],
+        loc="upper left",
+        bbox_to_anchor=(0.18, 1.0),
+        ncols=2,
+        frameon=False,
+        handlelength=1.6,
+        handletextpad=0.45,
+        columnspacing=1.2,
+        borderaxespad=0.2,
+        labelcolor=INK,
+    )
+    ax.set_xlabel("step length $s$", labelpad=2)
+    ax.set_ylabel("lead in coverage", labelpad=2)
+    save(fig, "step_bound")
+
+
+def figure_start_laws(laws: dict) -> None:
+    """Backup: the weight of a pair against its acceptance rate, for other start
+    laws. Each curve is divided by its largest value, which leaves the sampling
+    law unchanged."""
+    fig = new_figure(7.4, 5.0)
+    ax = fig.add_axes([0.125, 0.175, 0.845, 0.615])
+    ax.set_xlim(0, 103)
+    ax.set_ylim(0, 1.09)
+    ax.grid(axis="y")
+    ax.set_axisbelow(True)
+    handles = []
+    for n, color, lw in zip(LAW_DIMENSIONS, LAW_SHADES, (1.7, 1.2, 1.2), strict=True):
+        p, w = laws["curves"][f"gaussian{n}"]
+        ax.plot(100 * p, w, color=color, lw=lw, solid_capstyle="round", zorder=4)
+        peak = 100 * laws["peaks"][n]
+        ax.plot(peak, 1, "o", ms=3.4, mfc=color, mec="white", mew=0.7, zorder=5)
+        label = f"Gaussian, {n}-D: peak {peak:.0f}%"
+        handles.append(Line2D([], [], color=color, lw=lw, label=label))
+    p, w = laws["curves"]["uniform"]
+    ax.plot(100 * p, w, color=INK2, lw=1.2, solid_capstyle="round", zorder=3)
+    # At full acceptance the uniform weight drops from its largest value to zero.
+    ax.plot([100, 100], [0, 1], color=INK2, lw=0.7, ls=(0, (1.5, 1.5)), zorder=3)
+    ax.plot(100, 1, "o", ms=3.4, mfc="white", mec=INK2, mew=0.8, zorder=5)
+    ax.plot(
+        100, 0, "o", ms=3.4, mfc=INK2, mec="white", mew=0.7, zorder=5, clip_on=False
+    )
+    handles.append(Line2D([], [], color=INK2, lw=1.2, label="uniform box: no peak"))
+    fig.legend(
+        handles=handles,
+        loc="upper left",
+        bbox_to_anchor=(0.005, 1.0),
+        ncols=2,
+        frameon=False,
+        handlelength=1.3,
+        handletextpad=0.45,
+        labelspacing=0.3,
+        columnspacing=1.4,
+        borderaxespad=0.2,
+        labelcolor=INK,
+    )
+    ax.set_xticks(np.arange(0, 101, 25), [f"{v}%" for v in range(0, 101, 25)])
+    ax.set_yticks([0, 0.5, 1], ["0", "0.5", "1"])
+    ax.set_xlabel("acceptance rate of a pair", labelpad=2)
+    ax.set_ylabel("weight (largest = 1)", labelpad=2)
+    save(fig, "start_laws")
+
+
 # ----------------------------------------------------------------------------
 # numbers.tex
 # ----------------------------------------------------------------------------
@@ -1368,12 +1810,19 @@ def tex_range(values) -> str:
     return seed_range(values).replace("–", "--")
 
 
+def floor_at(value: float, decimals: int) -> str:
+    """Rounded down: for a guaranteed bound, rounding up would overstate it."""
+    return f"{np.floor(value * 10**decimals) / 10**decimals:.{decimals}f}"
+
+
 def percent(value: float) -> str:
     """An acceptance rate in percent; values that would round to 100 keep a digit."""
     return f"{100 * value:.1f}" if 0.995 <= value < 1 else f"{100 * value:.0f}"
 
 
-def write_numbers(example: dict, check: dict, records: dict, counts: dict) -> None:
+def write_numbers(
+    example: dict, check: dict, laws: dict, records: dict, counts: dict
+) -> None:
     pulls_u = np.abs(example["pulls_uniform"])
     pulls_w = np.abs(example["pulls_weighted"])
     gain_after = max(example[arm]["largest_gain"] for arm in ("uniform", "targeted"))
@@ -1409,7 +1858,11 @@ def write_numbers(example: dict, check: dict, records: dict, counts: dict) -> No
         "exPeakRate": f"{100 * -np.expm1(-2):.0f}",
         "exGainNow": f"{example['now']['largest_gain']:.2f}",
         "exGainAfter": f"{gain_after:.2f}",
-        "exRadius": f"{example['radius']:.4f}",
+        "exRadius": floor_at(example["radius"], 4),
+        "exRadiusClosed": floor_at(example["radius_closed"], 4),
+        "exDelta": f"{example['delta']:.2f}",
+        "exThreshold": f"{example['family'].c:g}",
+        "exKappa": f"{KAPPA:.2f}",
         "exRange": f"{example['range']:.2f}",
         # numerical check on random families
         "chkFamilies": f"{CHECK_FAMILIES}",
@@ -1423,6 +1876,12 @@ def write_numbers(example: dict, check: dict, records: dict, counts: dict) -> No
         "chkAngleMedian": f"{q50:.0f}",
         "chkAngleHigh": f"{q75:.0f}",
         "chkOverNinety": f"{check['over_ninety']}",
+        # other start laws (backup frame)
+        "lawFamilies": f"{LAW_FAMILIES}",
+        "lawSeed": f"{LAW_SEED}",
+        "lawGradError": power_of_ten(max(laws["errors"].values())),
+        "lawPeakFour": f"{100 * laws['peaks'][4]:.0f}",
+        "lawPeakSix": f"{100 * laws['peaks'][6]:.0f}",
         # CartPole with PPO: accepted cells and starting cells kept, seeds 0/1/2
         "ppoCells": f"{records['cells']}",
         "ppoParentCells": f"{len(records['parent'])}",
@@ -1462,15 +1921,19 @@ def main() -> None:
     assert example["uniform"]["coverage"] < example["now"]["coverage"]
     assert example["targeted"]["coverage"] > example["now"]["coverage"]
     counts = ppo_counts(records)
-    check = run_check()
+    check, laws = run_check(), run_law_check()
     figure_cartpole_sketch()
     figure_ppo_grid(records)
     figure_pair_weight(example)
-    figure_step_compare(example)
+    figure_step_ray(example)
+    figure_step_tug(example)
+    figure_step_curve(example)
     figure_cartpole(records, counts)
     figure_ppo_run(records)
     figure_angles(check)
-    write_numbers(example, check, records, counts)
+    figure_step_bound(example)
+    figure_start_laws(laws)
+    write_numbers(example, check, laws, records, counts)
     print(f"wrote {FIGS.relative_to(HERE)}/ and numbers.tex")
     print(
         f"check: {CHECK_FAMILIES} families, "
@@ -1478,6 +1941,10 @@ def main() -> None:
         f"{check['violations']} violations, {check['ended']} wins ended before "
         f"{CHECK_MAX_STEP:g}, median radius/range {check['ratio_median']:.1e}, "
         f"angle quartiles {np.round(check['angle_quartiles'], 1)}"
+    )
+    print(
+        f"start laws: {LAW_FAMILIES} families each, largest gradient error "
+        + ", ".join(f"{kind} {error:.1e}" for kind, error in laws["errors"].items())
     )
     print(
         f"ppo at {PPO_MATCHED:,}: frontier {counts['frontier']}, "

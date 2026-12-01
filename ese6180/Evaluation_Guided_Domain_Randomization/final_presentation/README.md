@@ -14,7 +14,7 @@ make clean    # remove build/
 ```
 
 Needs `pdflatex` with beamer, TikZ and booktabs, and the repository's uv
-environment (numpy, matplotlib). The Makefile runs `pdflatex` twice;
+environment (numpy, scipy, matplotlib). The Makefile runs `pdflatex` twice;
 `latexmk -pdf -outdir=build main.tex` works as well.
 
 ## Where the numbers come from
@@ -23,9 +23,16 @@ environment (numpy, matplotlib). The Makefile runs `pdflatex` twice;
   - the two-plant example of slides 2-3, from the closed form of the one-step
     model (`Report_Sections/08_one_step_contraction.tex`). Its plants are set
     at the top of `make_figures.py`. Both closed loops contract in every
-    direction before and after either step, and the script asserts this;
+    direction before and after either step, and the script asserts this. The
+    example's guaranteed step size, on the backup frame of that name, is
+    rounded down;
   - a numerical check of that model on 300 random families, seed 0, with the
     protocol stated at the top of the script;
+  - a check of the same gradient formula for other start laws (Gaussian in 2, 4
+    and 6 dimensions, uniform on a disk, uniform in a box), 50 random families
+    each, seed 0, and the acceptance rates at which those weights peak. This
+    backs the backup frame "other start distributions"; the algebra is in the
+    [pair-reweighting note](../../discussions/2026-11-30-why-reweight-pairs.md);
   - the CartPole counts (accepted cells, and starting cells kept, for every arm
     and seed), from the two PPO records below.
 - `quoted.tex` is written by hand. It holds the counts quoted from the linear
@@ -46,6 +53,9 @@ environment (numpy, matplotlib). The Makefile runs `pdflatex` twice;
   recovery rate is at least 0.9.
 - **Targeted** (or reweighted) sampling draws pairs in proportion to the weight
   $\omega(p_z)$.
+- The start is $N(0,\sigma^2I)$ in the plane, so the start radius is Rayleigh.
+  The report assumes the Rayleigh radius directly, in any dimension. The 86% peak
+  belongs to that radius law, not to Gaussian starts in general.
 - The slides write $p_z=1-e^{-h/\bar J_z}$ with the pair's mean cost
   $\bar J_z$. The report writes the same rate as $1-e^{-c/g^2}$ with the squared
   one-step gain $g^2$ and $c=\rho^2/(2\sigma^2)$. Since $\bar J_z=2\sigma^2g^2$
@@ -90,6 +100,10 @@ weight of a pair is drawn in black: the rays, their dashed outline and the curve
 under the panels. Red against green is hard to tell apart for red-green
 colour-blind viewers; the shaded accepted region carries the same split.
 
+The backup frame on other start distributions draws the weight in the targeted
+orange, darker as the dimension of the Gaussian start grows, and the uniform
+start in grey. The legend names every curve.
+
 The frontier weight shares the targeted colour on purpose: targeted sampling is
 sampling by that weight. The four hues stay distinguishable under the common
 forms of colour blindness (checked with the dataviz palette validator).
@@ -100,6 +114,6 @@ The beamer style follows the ESE3990 intermediate deck
 (`sailgym/docs/intermediate-presentation`): the frame-title bar with its rule,
 the footline, rounded blocks, `\refnote` citations and the generated
 `numbers.tex`. Additions for this talk: the rounded cards on frame 1 (the
-intuition and the CartPole example), the `\rung` headers on frame 4, and a
+intuition and the CartPole example), the `\rung` headers on frames 3 and 4, and a
 footline that shows `backup` on the backup frames so that the count stays at
 five.

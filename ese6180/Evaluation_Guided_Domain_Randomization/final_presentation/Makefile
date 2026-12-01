@@ -2,8 +2,9 @@
 REPO := $(abspath ../../..)
 HERE := ese6180/Evaluation_Guided_Domain_Randomization/final_presentation
 PY := cd $(REPO) && env -u PYTHONPATH uv run --frozen --no-sync python
-FIGS := figs/cartpole_sketch.pdf figs/ppo_grid.pdf figs/pair_weight.pdf figs/step_compare.pdf \
-	figs/cartpole.pdf figs/ppo_run.pdf figs/angles.pdf
+FIGS := figs/cartpole_sketch.pdf figs/ppo_grid.pdf figs/pair_weight.pdf figs/step_ray.pdf \
+	figs/step_tug.pdf figs/step_curve.pdf 	figs/cartpole.pdf figs/ppo_run.pdf figs/angles.pdf figs/start_laws.pdf \
+	figs/step_bound.pdf
 TEX := pdflatex -interaction=nonstopmode -halt-on-error -output-directory=build
 
 # Two passes: the frame count and the footline citations need the .aux file.

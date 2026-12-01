@@ -168,7 +168,7 @@
     \begin{column}{0.465\textwidth}
       \begin{block}{Setting}
         \footnotesize
-        $x^+=A_\theta x+u$, \ $u=-Kx$\\
+        $x^+=A_\theta x+u$, \ $u=-Kx$, \ $x\in\mathbb R^2$\\
         multiple plants $\theta\sim\mu$, \ starts $x\sim N(0,\sigma^2I)$\\
         cost, one step: $J=\lVert x^+\rVert_2^2$\\
         \cov{accepted}: $J\le h$
@@ -199,28 +199,33 @@
 \end{frame}
 
 % ---------------------------------------------------------------- 2:26
-\begin{frame}{Key idea: the same gradients, with different weights}
-  % \relax: a brace group right after the title would be read as a subtitle.
-  \relax{\small \Uni{} sampling lets the \textbf{largest \cost{costs}} steer the step.
-   \cov{Coverage} moves only through the pairs \wt{\textbf{near the current frontier}}.\par}
-  \vspace{0.1em}
-  \centering
-  \includegraphics[width=13cm]{step_compare}\par
-  \vspace{0.9em}
+\begin{frame}{Key steps: rays, an exact gradient, a guaranteed step}
+  \vspace{-0.2em}
+  \setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
   \begin{columns}[T,onlytextwidth]
-    \footnotesize
-    \begin{column}{0.31\textwidth}
-      \textcolor{deckorange}{\textbf{1}}\enspace\textbf{Closed form.} Inside a pair only the
-      start radius varies: $p_z=1-e^{-h/\bar J_z}$
+    \begin{column}{0.318\textwidth}
+      \rung{1}{Rays give a rate}{}
+      \includegraphics[width=\linewidth]{step_ray}\par\vspace{0.3em}
+      {\footnotesize On one ray only the start radius varies, so its acceptance rate is the
+       Rayleigh CDF at the boundary:
+       \[p_z=1-e^{-h/\bar J_z}\]
+       \cov{Coverage} is the mean of the $p_z$.\par}
     \end{column}
-    \begin{column}{0.33\textwidth}
-      \textcolor{deckorange}{\textbf{2}}\enspace\textbf{Chain rule.}
-      $\nabla_K p_z=\tfrac1h\,\wt{\omega(p_z)}\,(-\nabla_K \bar J_z)$: the same gradients,
-      other weights
+    \begin{column}{0.318\textwidth}
+      \rung{2}{Reweight the gradients}{}
+      \includegraphics[width=\linewidth]{step_tug}\par\vspace{0.3em}
+      {\footnotesize Differentiating the CDF gives the \wt{weight}:
+       \[\nabla_K p_z=\tfrac1h\,\wt{\omega(p_z)}\,(-\nabla_K \bar J_z)\]
+       Sampling by it sums the same \cost{cost} gradients into $\cov{\nabla_K C}$, the
+       steepest step. Equal weights let the largest \cost{costs} steer.\par}
     \end{column}
-    \begin{column}{0.31\textwidth}
-      \textcolor{deckorange}{\textbf{3}}\enspace\textbf{Step size.} Each mean \cost{cost} is
-      an exact quadratic in the step, so Taylor's theorem gives $s_\star$
+    \begin{column}{0.318\textwidth}
+      \rung{3}{From direction to step}{}
+      \includegraphics[width=\linewidth]{step_curve}\par\vspace{0.3em}
+      {\footnotesize By Taylor's theorem, the \tar{} lead is at least
+       \[s\,\Delta-s^2L\]
+       a first-order lead minus a curvature penalty. Each \cost{cost} is an exact quadratic
+       in the step $s$, so $L$ is explicit.\par}
     \end{column}
   \end{columns}
 \end{frame}
@@ -334,11 +339,11 @@
     \toprule
     Assumption & What it buys & Without it \\
     \midrule
-    Gaussian start (Rayleigh radius)
+    Gaussian start in $\mathbb R^2$ (Rayleigh radius)
       & \cov{Coverage} is smooth, and the \wt{weight} is the hump $\omega(p)$, with derivative
         bounds that hold for every family
-      & Another radius law gives another weight curve. A fixed radius leaves every acceptance
-        rate at 0 or 1; that case is open \\
+      & Another start law with a density gives another exact weight curve (next slide). A
+        fixed radius leaves every acceptance rate at 0 or 1 \\
     One-step cost ($H=1$, $Q=R=0$, $Q_f=I$)
       & A step changes each \cost{cost} by an exact quadratic
       & The gradient formula and the hump hold for any $H$, $Q$, $R$; the step constants grow
@@ -356,6 +361,73 @@
         repeated rounds \\
     \bottomrule
   \end{tabular}
+\end{frame}
+
+\begin{frame}[noframenumbering]{Backup: other start distributions}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.445\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{start_laws}
+    \end{column}
+    \begin{column}{0.535\textwidth}
+      \footnotesize
+      \wt{Weight} of a pair $=$ share of its starts at the acceptance boundary $\times$
+      response of the boundary start.\\[0.5em]
+      \begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.35cm}>{\raggedright\arraybackslash}p{4.75cm}@{}}
+        \toprule
+        Start distribution & Reweighting pairs \\
+        \midrule
+        A density along each ray & Still exact, with another \wt{weight} curve \\
+        Gaussian in $\mathbb R^n$ & A hump; the peak moves from \exPeakRate\% ($n=2$) to
+          \lawPeakFour\% ($n=4$) and \lawPeakSix\% ($n=6$) \\
+        Uniform in a box & Rises until a pair is fully accepted, then zero \\
+        Finite grid, fixed radius & \cov{Coverage} has no gradient. A \cost{cost} band
+          at the threshold ascends a smoothed coverage (drafted) \\
+        \bottomrule
+      \end{tabular}\\[0.3em]
+      {\scriptsize Formula vs.\ finite differences, \lawFamilies{} random families per
+       distribution (seed \lawSeed): largest relative error $\lawGradError$. The step-size
+       guarantee is proved only for the Gaussian start in~$\mathbb R^2$.\par}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[noframenumbering]{Backup: the guaranteed step size}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.6\textwidth}
+      \footnotesize\setlength{\abovedisplayskip}{3pt}\setlength{\belowdisplayskip}{3pt}
+      Take two steps of the same length $s$ from the same gain $K$, along unit directions
+      $V_{\mathrm t}$ (\tar) and $V_{\mathrm u}$ (\uni). Then
+      \[
+        \cov{C(K+sV_{\mathrm t})-C(K+sV_{\mathrm u})}\ \ge\ s\,\Delta-s^2L(s),
+      \]
+      so \tar{} beats \uni{} for every $0<s<s_\star$, where $s_\star L(s_\star)=\Delta$.
+      In closed form, $s_\star\ge\min\{g_{\max},\,\Delta/L(g_{\max})\}$.\par
+      \vspace{0.45em}
+      {\scriptsize\setlength{\parskip}{1.5pt}
+       $s$: step length, the Frobenius norm of the change of $K$\par
+       $\Delta=\langle\nabla_KC(K),\,V_{\mathrm t}-V_{\mathrm u}\rangle$: first-order lead
+         of the \tar{} step ($\langle\cdot,\cdot\rangle$: entrywise inner product)\par
+       $L(s)=\frac{4\kappa}{c^2}(g_{\max}+s)^2+\frac{8e^{-2}}{c}$: curvature bound for
+         \cov{coverage} along the step\par
+       $g_{\max}=\max_\theta\lVert A_\theta-K\rVert_2$: largest one-step gain (spectral
+         norm)\par
+       $c=h/(2\sigma^2)$: threshold relative to the start spread\par
+       $\kappa=\max_{u>0}\lvert2u^3-u^4\rvert e^{-u}\approx\exKappa$: a universal constant\par}
+      \vspace{0.45em}
+      \textbf{Where it comes from.} Taylor's theorem on $s\mapsto p_z(K+sV)$, each pair's
+      acceptance rate along a step. The pair's mean \cost{cost} is an exact quadratic in $s$,
+      so $\lvert p_z''\rvert\le L(s)$ for every pair, and \cov{coverage} differs from its
+      first-order prediction by at most $\tfrac12s^2L(s)$.
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{step_bound}\\[0.1em]
+      {\scriptsize\raggedright Example of slides 2--3: $\Delta=\exDelta$,
+       $g_{\max}=\exGainNow$, $c=\exThreshold$, so $s_\star=\exRadius$. $L$ bounds every pair
+       by the worst one, so $s_\star$ is conservative.\par}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 \begin{frame}[noframenumbering]{Backup: numerical check of the one-step model}

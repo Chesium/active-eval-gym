@@ -4,7 +4,7 @@
 **Format** (`ese6180/resources/ESE6180-26Fall-Final-Project-Description.txt`, from line 95): about five
 slides, one minute each: problem, main result, key ideas, simulations, takeaways.
 
-Slides: `build/main.pdf`. Five numbered frames, then five backup frames and references. Computed
+Slides: `build/main.pdf`. Five numbered frames, then six backup frames and references. Computed
 numbers come from `numbers.tex` (written by `make_figures.py`); quoted numbers are in `quoted.tex`.
 The reasons behind the structure are in the
 [outline note](../../discussions/2026-11-28-final-presentation-outline.md). This version follows the
@@ -17,12 +17,12 @@ feedback of 29 November; where the outline and this script differ, this script i
 | before 0:00 | Title, while walking up | — |
 | 0:00–1:04 | 1 Problem | 138 |
 | 1:04–2:24 | 2 Main result | 175 |
-| 2:24–3:17 | 3 Key idea | 114 |
-| 3:17–4:09 | 4 Beyond the model | 112 |
-| 4:09–4:53 | 5 Takeaways and next steps | 95 |
+| 2:24–3:12 | 3 Key steps | 105 |
+| 3:12–4:04 | 4 Beyond the model | 112 |
+| 4:04–4:48 | 5 Takeaways and next steps | 95 |
 | questions | Backup frames as needed | — |
 
-The narration is 634 words: 4:53 at 130 words per minute and 5:17 at 120. That leaves no
+The narration is 625 words: 4:48 at 130 words per minute and 5:12 at 120. That leaves no
 slack, so rehearse with a timer and use the cut order below if it runs past 4:45.
 
 ## How the sentences are written
@@ -89,20 +89,27 @@ reinforcement learning pick such tasks of intermediate difficulty by heuristic, 
 the weight is derived. We also get an explicit step size below which this reweighting, which we
 call targeted sampling, beats uniform sampling.
 
-### 2:24 — Frame 3, the key idea
+### 2:24 — Frame 3, the key steps
 
-*Point at the three steps at the bottom, then the blue bar, the blue curve, the orange bar and the
-orange curve.*
+*The slide has three columns, one per step. Point at the shaded area and the orange dot in column
+1, at the blue bar and then the orange bar in column 2, and at the two curves in column 3.*
 
-Why does it work? Inside a pair only the start radius is random, so its acceptance rate is smooth
-in its mean cost. By the chain rule, its gradient is the pair's cost gradient times the weight. So
-the coverage gradient and the training step add up the same vectors, with different weights.
-Uniform sampling lets the largest costs pull hardest. In this example plant B pulls harder, and a
-uniform step lowers coverage from 52 percent to 51. With the weights plant A leads, and a step of
-the same length raises coverage to 57. Both plants stay stable after either step. A Taylor bound
-turns the better direction into a better step.
+This paragraph is a draft for the three-column slide of 30 November, not yet in the speaker's own
+words. The narration of the other frames is being rewritten in
+`discussions/2026-11-30-script-redo.md`.
 
-### 3:17 — Frame 4, beyond the model
+How do we get there? Three steps. First, look at one ray. Only the start radius changes along
+it, so the ray's acceptance rate is the Rayleigh CDF at the boundary, and coverage is the average
+of these rates. Second, differentiate. The derivative of the CDF is the density of starts at the
+boundary, and it gives the weight. So the coverage gradient sums the same cost gradients as
+training, with new weights. With equal weights the largest costs steer, and here coverage drops.
+Third, each cost is exactly quadratic in the step, so Taylor's theorem bounds the error and gives
+the guaranteed step size.
+
+Optional, if there is time after "coverage drops": "from 52 percent to 51, while the weighted step
+of the same length reaches 57."
+
+### 3:12 — Frame 4, beyond the model
 
 *One gesture per rung: the first paragraph, the bar, then the three maps from left to right.*
 
@@ -114,7 +121,7 @@ statistical advantage. Of 667 families, it gained more coverage in 303, tied in 
 three seeds and forgot less, keeping the region the policy could already handle. Uniform sampling
 grew coverage about as much but lost a third or more of that region.
 
-### 4:09 — Frame 5, takeaways and next steps
+### 4:04 — Frame 5, takeaways and next steps
 
 First, coverage moves only at the acceptance boundary. Reweighting plant and direction pairs by
 their acceptance rate gives the exact coverage gradient under our Gaussian assumption. Second,
@@ -129,7 +136,7 @@ learners and tweak the curriculum details.
 Cut in this order:
 
 1. The counts on frame 4. Stop after "targeted training has a statistical advantage".
-2. The last sentence on frame 3, about the Taylor bound.
+2. The last sentence on frame 3, the third step.
 3. The two sentences "In the figure each dot ..." and "Each ray is one pair ..." on frame 2, if you
    point at the figure instead of describing it.
 4. The sentence "For CartPole, it is a pole length and a start angle" on frame 1, if you point at
@@ -144,8 +151,8 @@ sentence that uniform sampling grew CartPole coverage about as much.
 Likely questions and the five derivations to know cold are in the outline note, §6. That note
 predates the changes of 29 November (the example, the words "accepted" and "pair", the new
 slides), so where it differs from the facts below, the facts below are current.
-Backup frames, in order: certificates in this project; what each assumption buys; the numerical
-check; CartPole with PPO, the whole record; the model and the practice side by side.
+Backup frames, in order: certificates in this project; what each assumption buys; other start
+distributions; the numerical check; CartPole with PPO, the whole record; the model and the practice side by side.
 
 Facts to have ready, because the slides state them briefly:
 
@@ -192,11 +199,43 @@ Facts to have ready, because the slides state them briefly:
   with the uniform step and to 57% with the targeted step. Plant A goes from 69% to 57% or 83%;
   plant B goes from 36% to 44% or 31%. So the targeted step gives up five points on plant B: the
   coverage gradient trades them for fourteen on plant A. The bars show each plant's share of the
-  pull along the coverage gradient, not the whole pull, because the gain is a matrix.
-- **What the hump needs.** Only the Gaussian start, more exactly a start radius with a Rayleigh
-  law. The formula and the hump hold for any horizon and any $Q$, $R$, because the cost is
-  quadratic in the start. A finite plant family only keeps the averages finite sums. Another radius
-  law gives another weight curve, and a fixed radius gives no smooth weight at all.
+  pull along the coverage gradient, not the whole pull, because the gain is a matrix. The dashed
+  lines in column 3 are the first-order predictions: coverage changes at a rate of $+0.23$ per unit
+  step along the targeted direction and $-0.08$ along the uniform one. In column 1 the ray is
+  plant A's pair with the largest weight (the triangle on frame 2), whose boundary sits at
+  $2\sigma$.
+- **What the hump needs.** A Gaussian start in the plane, more exactly a start radius with a
+  Rayleigh law. Slide 2 now states the dimension. The formula and the hump hold for any horizon
+  and any $Q$, $R$, because the cost is quadratic in the start. A finite plant family only keeps
+  the averages finite sums. Other start laws are the next two answers; the backup frame "other
+  start distributions" shows the curves.
+- **If asked: what if the state is not two-dimensional?** The gradient argument does not use the
+  dimension. A Gaussian start in $n$ dimensions has a chi-distributed radius, which is Rayleigh
+  only for $n=2$. Reweighting pairs is still exact and the weight is still a hump, but its peak
+  moves: 86% for $n=2$, 80% for $n=4$, 76% for $n=6$ (it sits where the squared threshold radius is
+  $(n+2)\sigma^2$). The report avoids the question by assuming a Rayleigh radius in any dimension.
+  A draft answer, to rephrase: "The argument does not use the dimension. In more dimensions a
+  Gaussian start has a different radius law, and the same chain rule gives an exact weight for
+  each pair. It is still a hump, and its peak moves down from 86 percent, to about 80 percent in
+  four dimensions."
+- **If asked: what if the starts are not Gaussian?** What the argument needs is a density of the
+  start radius along each ray. Then the weight of a pair is the share of its starts at the
+  acceptance boundary times the response of the boundary start, and reweighting by it is exact. It
+  is a function of the acceptance rate alone when the rays share one radius law up to scale. The
+  hump is not guaranteed. For a uniform start in a box the weight is proportional to $p^2$ until
+  the pair is fully accepted and zero afterwards, so coverage has a kink there. On a finite grid
+  of starts, or with a fixed radius, coverage has no gradient; in the general chain a cost band
+  around the threshold ascends a ramp-smoothed coverage exactly, and the gap to true coverage is
+  the band error. That chain is drafted, not claimed. A draft answer, to rephrase: "We need a
+  density along each ray. Then reweighting pairs is still exact, with a different curve. The hump
+  is not guaranteed: for uniform starts in a box the weight rises until a pair is fully accepted
+  and then drops to zero. On a finite grid coverage has no gradient, and there a band of costs
+  around the threshold climbs a smoothed coverage. That part is drafted."
+- **What is checked for other start laws.** `make_figures.py` compares the general formula with
+  finite differences on 50 random families for each of five laws (Gaussian in 2, 4 and 6
+  dimensions, uniform on a disk, uniform in a box, seed 0); the largest relative error is
+  $2\times10^{-9}$. Do not extend the step-size guarantee to these laws: it is proved only for
+  the Rayleigh radius, and its constants use that law.
 - **The example is not typical.** Its uniform step points 111° away from the coverage gradient,
   so it lowers coverage. In the 300 random families the angle has quartiles 22°, 38° and 55°, and
   in 16 of them the uniform step lowers coverage at first order.
