@@ -16,15 +16,15 @@ feedback of 29 and 30 November; where the outline and this script differ, this s
 |---|---|---:|
 | before 0:00 | Title, while walking up | — |
 | 0:00–1:03 | 1 Problem | 136 |
-| 1:03–3:00 | 2 Main result | 253 |
-| 3:00–3:47 | 3 Key steps | 103 |
-| 3:47–4:27 | 4 Beyond the model | 87 |
-| 4:27–5:17 | 5 Takeaways and next steps | 107 |
+| 1:03–3:03 | 2 Main result | 260 |
+| 3:03–3:50 | 3 Key steps | 103 |
+| 3:50–4:27 | 4 Beyond the model | 79 |
+| 4:27–5:16 | 5 Takeaways and next steps | 107 |
 | questions | Backup frames as needed | — |
 
-The narration is 686 words: 5:17 at 130 words per minute and 5:43 at 120, which is over
+The narration is 685 words: 5:16 at 130 words per minute and 5:42 at 120, which is over
 the limit. Frame 2 contains one sentence marked "(may be trimmed)", the rationale for rays
-(51 words). Without it the talk is 635 words, 4:53 at 130 words per minute. Rehearse with a
+(51 words). Without it the talk is 634 words, 4:53 at 130 words per minute. Rehearse with a
 timer and use the cut order below.
 
 ## How the sentences are written
@@ -63,35 +63,40 @@ one word changed on frame 5 ("stabilized" for "improved", to match the slide). F
 were later rewritten to follow the speaker's new slide text for those frames. Frames 1 and 2
 were then revised to match the slides and the feedback of 30 November: coverage as a soft proxy
 for stabilizing the family, the slide's question "which data raises coverage the most", an
-introduction of the frame 2 figure, and one spoken sentence on RL curricula. Frame 3 is the
+introduction of the frame 2 figure, and one spoken sentence on RL curricula. Frame 1 now gives
+the general definitions first and CartPole as their example, and frame 2 opens by naming the
+one-step linear model, so that the two settings are not mixed. Frame 3 is the
 speaker's later paragraph, the one the three-column slide was built from; the rewrite file still
 holds an older draft for that frame.
 
 ### 0:00 — Frame 1, the problem
 
 *Point at the stack of plants and the single controller. On "in CartPole", move to the sketch at
-the bottom; on "accepted" and "the pink region", to the magenta cells; on "uniform", to the dots;
-on "the frontier", to the orange squares.*
+the bottom; on "the pole recovers" and "the pink region", to the magenta cells; on "uniform", to
+the dots; on "the frontier", to the orange squares.*
 
 We want to train one controller that stabilizes a whole family of plants. A condition is a plant
-together with a random start. For example, in CartPole it is a pole length and a start angle. We
-call a condition accepted when the closed loop brings the state near the origin in a few steps, so
-its cost ends below a threshold. Coverage is the share of conditions accepted. Here it is the "area"
-of the pink region. It is a soft, average-case measure of how well we stabilize the family.
+together with a random start. We call a condition accepted when the controller brings the state back
+near its equilibrium within a finite horizon, so its cost ends below a threshold. Coverage is the
+share of conditions accepted. It is a soft, average-case measure of how well we stabilize the
+family. For example, in CartPole a condition is a pole length and a start angle, it is accepted when
+the pole recovers, and coverage is the "area" of this pink region.
 
 The standard choice of training data is uniform sampling, where every condition is equally likely.
-Which data raises coverage the most? Our intuition is to sample conditions near the acceptance
-boundary, the frontier, which are neither too easy nor too difficult. Is that intuition right?
+But which data raises coverage the most? Our intuition is to sample conditions near the acceptance
+boundary, the frontier. Is that intuition right?
 
 ### 1:03 — Frame 2, the main result
 
-*Point at the formula on "exact gradient of coverage". Trace one ray, grey part included, on "the
-rays in this graph"; then a dot, the pink region, and the black part of a line as you name them. On
-"the function is shown here", point at the curve under the panels, then at the dashed pattern; on
-"86%", at the triangle in the panel and then on the curve.*
+*Read the setting block from top to bottom on "a simple one-step linear model". Point at the
+formula on "exact gradient of coverage". Trace one ray, grey part included, on "the rays in this
+graph"; then a dot, the pink region, and the black part of a line as you name them. On "the weight
+is a function", point at the curve under the panels, then at the dashed pattern; on "86%", at the
+triangle in the panel and then on the curve.*
 
-Our main result is about the gradient of coverage. It tells us which data is the most influential
-for raising coverage.
+We answer this in a simple one-step linear model: several linear plants share one feedback gain, the
+starts are Gaussian, and a start is accepted when one step lands in a small ball. Our main result
+tells us which data is most influential for raising coverage.
 
 It turns out that by reweighting the training data, we get the exact gradient of coverage. We are
 not reweighting individual conditions, instead we reweight the plant and start-direction pairs, the
@@ -104,36 +109,31 @@ we care about ultimately is how we can reweight these gradient directions to con
 of the coverage.
 
 The weight is a function of the ray's acceptance rate, which is the share of its starts that are
-accepted. The function is shown here, and you can see the weight for different directions on this
-black pattern. It has a maximum at 86% acceptance rate, and it assigns less weight to rays that are
+accepted. It has a maximum at 86% acceptance rate, and it assigns less weight to rays that are
 almost always accepted or almost never. So the intuition holds in this model: the most influential
-data are the rays with more conditions near the acceptance boundary. RL curricula pick such
-intermediate difficulty by heuristic, and here it is derived.
+data are the rays with more conditions near the acceptance boundary.
 
 We call this targeted sampling, and below an explicit step size it beats uniform sampling.
 
-### 3:00 — Frame 3, the key steps
+### 3:03 — Frame 3, the key steps
 
 *One gesture per column: the shaded area in column 1, the orange strip in column 2, and the
 shaded region up to the guaranteed step size in column 3.*
 
 We derive the result in three steps. First, we look at one single ray. Its acceptance rate can be
-seen as a measure of how strongly the closed loop contracts in that start direction, and it has this
-closed form, a Rayleigh CDF. Its mean across directions and plants is the coverage. Second,
+seen as a measure of how strongly the closed loop system contracts in that start direction, and it has this
+closed form, a CDF. Its mean across directions and plants is the coverage. Second,
 differentiating this CDF gives the weight, which lets us reweight the rays to construct the exact
-coverage gradient. Third, because our cost is quadratic in the step, Taylor's theorem gives us a
-step size below which the targeted step is guaranteed to improve coverage and to beat the uniform
+coverage gradient. Third, because our cost is quadratic in the step size, Taylor's theorem gives us a
+step size bound below which the targeted step is guaranteed to improve coverage and to beat the uniform
 step.
 
-The slide shows no numbers for the example. The outcome of the example step (coverage 52% to 51%
-with uniform sampling, 57% with targeted sampling) is on the backup frame "the example step".
-
-### 3:47 — Frame 4, beyond the model
+### 3:50 — Frame 4, beyond the model
 
 *One gesture per rung: the first paragraph, the bar, then the three maps from left to right.*
 
 In the above one-step model we prove that the targeted step gains more coverage than the uniform
-step below a guaranteed step size. Simulation shows that this bound is rather conservative.
+step below a guaranteed step size.
 
 With a multi-step cost we believe a guaranteed step can also be derived. And in simulation, with a
 standard line-search step size, targeted training has a statistical advantage. We also tested
@@ -148,8 +148,8 @@ is not neutral: because our cost is quadratic, the hardest conditions also have 
 gradients, so they steer the step.
 
 Next, we will expand the theory to multi-step costs and continuous plant families, where we are
-working on the step-size guarantee. We would also connect our earlier Lyapunov certificates, which
-bound how far a step may go, with the targeted-step guarantee. And in deep RL, we would explore
+working on the step-size guarantee. We could also try connecting Lyapunov certificates, which
+bound how far a step may go, with this kind of targeted-step guarantee. And in deep RL, we could explore
 similar theory and test this boundary-targeting idea on different problems.
 
 ## If a rehearsal runs over
@@ -158,11 +158,11 @@ Cut in this order:
 
 1. On frame 2, the sentence marked "(may be trimmed)", which starts "The rationale is ...". It is
    the longest sentence of the talk; the questions can carry the reason.
-2. On frame 2, the sentence "The function is shown here ..." if you point at the curve instead.
+2. On frame 2, the sentence "RL curricula pick such intermediate difficulty by heuristic, and here
+   it is derived."
 3. On frame 4, the sentence "With a multi-step cost we believe a guaranteed step can also be
    derived."
-4. On frame 1, the sentence "For example in CartPole ..." if you point at the sketch instead.
-5. On frame 5, the last sentence, about deep RL.
+4. On frame 5, the last sentence, about deep RL.
 
 Never cut the definition of coverage, the definition of uniform sampling, the sentence on frame 2
 that introduces plant-direction pairs (without it "acceptance rate" has no meaning), the 86 percent
