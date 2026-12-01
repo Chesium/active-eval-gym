@@ -163,9 +163,9 @@
 
 % ---------------------------------------------------------------- 1:05
 \begin{frame}{Main result: the coverage gradient is a reweighted cost gradient}
-  \vspace{-0.7em}
-  \begin{columns}[c,onlytextwidth]
-    \begin{column}{0.485\textwidth}
+  \vspace{-0.5em}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.465\textwidth}
       \begin{block}{Setting}
         \footnotesize
         $x^+=A_\theta x+u$, \ $u=-Kx$, \ $x\in\mathbb R^2$\\
@@ -173,7 +173,7 @@
         cost, one step: $J=\lVert x^+\rVert_2^2$\\
         \cov{accepted}: $J\le h$
       \end{block}
-      \vspace{-0.35em}
+      \vspace{-0.2em}
       \begin{block}{Theorem}
         \footnotesize\setlength{\abovedisplayskip}{3pt}\setlength{\belowdisplayskip}{3pt}
         Reweighting the plant and \textbf{start-direction pairs (rays)} $z$ by their
@@ -182,19 +182,18 @@
           \cov{\nabla_K C(K)}=\tfrac1h\,\mathbb E_{z}\big[\,\wt{\omega(p_z)}\,
           (-\nabla_K \bar J_z)\,\big]
         \]
-        {\scriptsize $\bar J_z$: mean \cost{cost} of ray $z$; \
-         $\wt{\omega(p)=(1-p)\ln^2(1-p)}$\par}
         This steepest-ascent weighting favours the rays with more conditions near
         the acceptance boundary.\\[2pt]
         Below an explicit step size $s_\star$, this reweighting (\tar{} sampling)
         beats \uni{} sampling.
       \end{block}
     \end{column}
-    \begin{column}{0.495\textwidth}
-      \centering
-      \includegraphics[height=6.75cm]{pair_weight}
+    \begin{column}{0.515\textwidth}
+      \vspace{0.3em}
+      \includegraphics[width=\linewidth]{pair_weight}
     \end{column}
   \end{columns}
+  \refnote{$\bar J_z$: mean \cost{cost} of ray $z$.}
 \end{frame}
 
 % ---------------------------------------------------------------- 2:26
@@ -231,13 +230,14 @@
 \begin{frame}{Beyond the model: proved, simulated, observed}
   \begin{columns}[T,onlytextwidth]
     \begin{column}{0.42\textwidth}
-      \rung{1}{One-step linear model}{proved}
+      \rung{1}{One-step linear model}{}
       {\footnotesize We prove that \tar{} beats \uni{} sampling (higher net \cov{coverage}
        gain) under a guaranteed step bound, which is rather \textbf{conservative}.\par}
       \vspace{0.8em}
-      \rung{2}{Multi-step LQ cost}{no guarantee}
-      {\footnotesize We cannot guarantee that the \tar{} gain exceeds the \uni{} gain at the
-       step size we use, but we see a \textbf{statistical advantage} for \tar{} training.\par}
+      \rung{2}{Multi-step LQ cost}{}
+      {\footnotesize We believe a guaranteed step can be derived here too. In simulation, with
+       a line-search step size, we see a \textbf{statistical advantage} for \tar{}
+       training.\par}
       \vspace{0.55em}
       {\scriptsize Which training gained more \cov{coverage}, in \linFamilies{} simulated
        families:\par}
@@ -260,10 +260,15 @@
       \end{tikzpicture}
     \end{column}
     \begin{column}{0.555\textwidth}
-      \rung{3}{CartPole with PPO}{no theory}
-      \includegraphics[width=\linewidth]{cartpole}\\[0.3em]
-      {\footnotesize We don't have theory yet, but we empirically observe
-       \cov{\textbf{improved robustness}} with \textbf{less forgetting}.\par}
+      \rung{3}{CartPole with PPO}{}
+      \includegraphics[width=\linewidth]{cartpole}\\[0.2em]
+      \begin{minipage}[c]{2.45cm}
+        \includegraphics[width=\linewidth]{cartpole_sketch}
+      \end{minipage}\hfill
+      \begin{minipage}[c]{\dimexpr\linewidth-2.75cm\relax}
+        \footnotesize\raggedright We don't have theory yet, but we empirically observe
+        \cov{\textbf{improved robustness}} with \textbf{less forgetting}.
+      \end{minipage}
     \end{column}
   \end{columns}
   \refnote{PPO: Schulman et al.\ 2017. Stable-Baselines3: Raffin et al.\ 2021.}
@@ -272,22 +277,25 @@
 % ---------------------------------------------------------------- 4:05
 \begin{frame}{Takeaways and next steps}
   \begin{itemize}\setlength{\itemsep}{0.5em}
-    \item \textbf{\cov{Coverage} moves only at the acceptance boundary.} Reweighting
-          plant--direction pairs by their acceptance rate gives the exact
-          \cov{coverage gradient} under our Gaussian assumption
-    \item \textbf{\Uni{} sampling is not neutral.} The largest \cost{costs} steer the step,
-          and it can lower \cov{coverage} even when every plant is stabilized
+    \item As our \textbf{\cov{coverage} only moves at the acceptance boundary}, reweighting
+          samples towards this boundary aligns the \cost{cost} gradient with the
+          \cov{coverage} gradient
+    \item \textbf{\Uni{} sampling is not neutral}: because our \cost{cost} is quadratic, the
+          hardest conditions, with higher \cost{cost}, also have larger gradients, so they
+          steer the step
   \end{itemize}
   \vspace{0.5em}
   \begin{block}{Next steps}
     \footnotesize
-    \textbf{General LQ.} The gradient identity carries over to multi-step costs and
-    continuous plant families. We are working on the step-size guarantee there.\\[0.45em]
+    \textbf{General LQ.} Expand the theory to more general linear cases, with multi-step
+    LQ cost and continuous plant families. We are working on the step-size guarantee
+    there.\\[0.45em]
     \textbf{Stability.} Earlier in the project we explored learning Lyapunov certificates
-    that bound how far a step may go; the sampling law chooses its direction. The next step
-    would be connecting this with our \tar-step guarantee.\\[0.45em]
-    \textbf{Deep RL.} \cov{Coverage} should still move only at the acceptance boundary. The
-    next steps would be comparing different learners and tweaking the curriculum details.
+    that bound how far a step may go. The next step would be connecting this with our
+    \tar-step guarantee.\\[0.45em]
+    \textbf{Deep RL.} In nonlinear cases our \cov{coverage} should still move only at the
+    acceptance boundary. The next steps would be exploring similar theory there and testing
+    different RL problems with this boundary-targeting idea.
   \end{block}
 \end{frame}
 

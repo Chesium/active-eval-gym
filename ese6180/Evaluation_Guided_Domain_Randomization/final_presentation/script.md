@@ -15,16 +15,17 @@ feedback of 29 and 30 November; where the outline and this script differ, this s
 | Time | Frame | Words (about 130/min) |
 |---|---|---:|
 | before 0:00 | Title, while walking up | — |
-| 0:00–0:58 | 1 Problem | 126 |
-| 0:58–2:43 | 2 Main result | 228 |
-| 2:43–3:31 | 3 Key steps | 103 |
-| 3:31–4:14 | 4 Beyond the model | 93 |
-| 4:14–5:00 | 5 Takeaways and next steps | 99 |
+| 0:00–1:03 | 1 Problem | 136 |
+| 1:03–3:00 | 2 Main result | 253 |
+| 3:00–3:47 | 3 Key steps | 103 |
+| 3:47–4:27 | 4 Beyond the model | 87 |
+| 4:27–5:17 | 5 Takeaways and next steps | 107 |
 | questions | Backup frames as needed | — |
 
-The narration is 649 words: 5:00 at 130 words per minute and 5:24 at 120. That is
-over or at the limit at any normal pace, and frame 2 alone takes 1:45. Rehearse with a timer
-and use the cut order below.
+The narration is 686 words: 5:17 at 130 words per minute and 5:43 at 120, which is over
+the limit. Frame 2 contains one sentence marked "(may be trimmed)", the rationale for rays
+(51 words). Without it the talk is 635 words, 4:53 at 130 words per minute. Rehearse with a
+timer and use the cut order below.
 
 ## How the sentences are written
 
@@ -51,14 +52,18 @@ the other.
 | orange | the frontier and its weight | "near the acceptance boundary", $\omega(p)$ and its formula on frame 2, frontier cells |
 | blue dot, orange dot | uniform and targeted sampling | beside each name, and every bar, line and arrow |
 | green to yellow to red | cost of one start, on frame 2 only | the dots: green is low, yellow is at the threshold, red is high |
-| black | the weight of a ray, on frame 2 | each ray from the origin to its arrowhead, and the dashed outline through the arrowheads |
-| grey | the rest of each ray, on frame 2 | from the arrowhead out to a common radius: the starts split into directions |
+| black | the weight of a ray, on frame 2 | each ray from the origin to the dashed outline, the outline itself, and the curve under the panels |
+| grey | the rest of each ray, on frame 2 | from the dashed outline out to a common radius: the starts split into directions |
 
 ## Narration
 
 Lines in *italics* are actions, not speech. The spoken text was ported from the speaker's own
 rewrite, `discussions/2026-11-30-script-redo.md`, with spelling and grammar fixed and
-one word changed on frame 5 ("stabilized" for "improved", to match the slide). Frame 3 is the
+one word changed on frame 5 ("stabilized" for "improved", to match the slide). Frames 4 and 5
+were later rewritten to follow the speaker's new slide text for those frames. Frames 1 and 2
+were then revised to match the slides and the feedback of 30 November: coverage as a soft proxy
+for stabilizing the family, the slide's question "which data raises coverage the most", an
+introduction of the frame 2 figure, and one spoken sentence on RL curricula. Frame 3 is the
 speaker's later paragraph, the one the three-column slide was built from; the rewrite file still
 holds an older draft for that frame.
 
@@ -68,46 +73,46 @@ holds an older draft for that frame.
 the bottom; on "accepted" and "the pink region", to the magenta cells; on "uniform", to the dots;
 on "the frontier", to the orange squares.*
 
-We want to train a policy that is robust, that keeps the cost low across many conditions, each of
-which is a plant together with a random start. For example in CartPole we want a policy that works
-for different pole lengths and start angles. We call a condition accepted when its cost ends below a
-threshold, and coverage is the share of conditions accepted. Here it is the "area" of the pink
-region.
+We want to train one controller that stabilizes a whole family of plants. A condition is a plant
+together with a random start. For example, in CartPole it is a pole length and a start angle. We
+call a condition accepted when the closed loop brings the state near the origin in a few steps, so
+its cost ends below a threshold. Coverage is the share of conditions accepted. Here it is the "area"
+of the pink region. It is a soft, average-case measure of how well we stabilize the family.
 
-We know that training lowers the average cost of sampled conditions, and the standard choice is
-uniform sampling, where every condition is equally likely. Can we do better? Our intuition is to
-sample conditions near the acceptance boundary, the frontier, which are neither too easy nor too
-difficult. Is that intuition right?
+The standard choice of training data is uniform sampling, where every condition is equally likely.
+Which data raises coverage the most? Our intuition is to sample conditions near the acceptance
+boundary, the frontier, which are neither too easy nor too difficult. Is that intuition right?
 
-### 0:58 — Frame 2, the main result
+### 1:03 — Frame 2, the main result
 
-*Point at the formula on "exact gradient of coverage". Trace one ray, grey part included, on
-"plant-direction pairs". The figure now shows plant A only and has no key, no curve of the weight
-function and no marked rays: the sentences "The function is shown here ..." and "It has a maximum
-at 86% ..." need rewording to match (the formula for the weight is under the theorem's display;
-the longest black ray is the one at 86%).*
+*Point at the formula on "exact gradient of coverage". Trace one ray, grey part included, on "the
+rays in this graph"; then a dot, the pink region, and the black part of a line as you name them. On
+"the function is shown here", point at the curve under the panels, then at the dashed pattern; on
+"86%", at the triangle in the panel and then on the curve.*
 
-Our main result is about the gradient of coverage, which is our real measure of robustness.
+Our main result is about the gradient of coverage. It tells us which data is the most influential
+for raising coverage.
 
-It turns out that by reweighting conditions, we can construct a perfect sampling that gives the
-exact gradient of coverage. The thing is that we are not reweighting individual conditions, instead
-we reweight the plant-direction pairs, which contain multiple conditions, shown in this graph as
-black rays. The rationale is, the costs of all starts in the same direction with different radii are
-just a scalar multiple of each other, so their gradient directions are the same, and what we care
-about ultimately is how we can reweight these gradient directions to construct the gradient of the
-coverage.
+It turns out that by reweighting the training data, we get the exact gradient of coverage. We are
+not reweighting individual conditions, instead we reweight the plant and start-direction pairs, the
+rays in this graph. Each dot is a start, its color is the cost, and the pink region is the accepted
+starts. Each line is one direction, and the length of its black part is the weight of that ray.
 
-Here we reweight each plant-direction pair, the ray, using a function of its "acceptance rate",
-which is, in this direction, under the Gaussian sampling, how many of the conditions meet the cost
-threshold. The function is shown here, and you can see the weight for different directions on this
-black pattern. It has a maximum at 86% acceptance rate, and it assigns less weight to those almost
-always accepted or almost never. Essentially, by targeting those directions with more conditions
-near the acceptance boundary, we can have a better, exact gradient for increasing coverage.
+(may be trimmed) The rationale is, the costs of all starts in the same direction with different
+radii are just a scalar multiple of each other, so their gradient directions are the same, and what
+we care about ultimately is how we can reweight these gradient directions to construct the gradient
+of the coverage.
 
-Furthermore, we also have an explicit step size bound. This reweighted targeted sampling beats
-uniform sampling under this step size.
+The weight is a function of the ray's acceptance rate, which is the share of its starts that are
+accepted. The function is shown here, and you can see the weight for different directions on this
+black pattern. It has a maximum at 86% acceptance rate, and it assigns less weight to rays that are
+almost always accepted or almost never. So the intuition holds in this model: the most influential
+data are the rays with more conditions near the acceptance boundary. RL curricula pick such
+intermediate difficulty by heuristic, and here it is derived.
 
-### 2:43 — Frame 3, the key steps
+We call this targeted sampling, and below an explicit step size it beats uniform sampling.
+
+### 3:00 — Frame 3, the key steps
 
 *One gesture per column: the shaded area in column 1, the orange strip in column 2, and the
 shaded region up to the guaranteed step size in column 3.*
@@ -123,46 +128,46 @@ step.
 The slide shows no numbers for the example. The outcome of the example step (coverage 52% to 51%
 with uniform sampling, 57% with targeted sampling) is on the backup frame "the example step".
 
-### 3:31 — Frame 4, beyond the model
+### 3:47 — Frame 4, beyond the model
 
 *One gesture per rung: the first paragraph, the bar, then the three maps from left to right.*
 
 In the above one-step model we prove that the targeted step gains more coverage than the uniform
-step below a guaranteed step size, although that bound is rather conservative. With a multi-step
-cost we cannot guarantee this at the step size we use, but in simulation targeted training has a
-statistical advantage. In the families we tried, targeted gains more frequently. We also tested
+step below a guaranteed step size. Simulation shows that this bound is rather conservative.
+
+With a multi-step cost we believe a guaranteed step can also be derived. And in simulation, with a
+standard line-search step size, targeted training has a statistical advantage. We also tested
 CartPole with PPO using a boundary targeting curriculum. We have no theory yet, but empirically it
-improved robustness and forgot less. Uniform sampling also grew coverage but forgot more.
+improved robustness, and it forgot less than uniform training.
 
-### 4:14 — Frame 5, takeaways and next steps
+### 4:27 — Frame 5, takeaways and next steps
 
-Finally for takeaways, first, coverage moves only at the acceptance boundary. Reweighting plant and
-direction pairs by their acceptance rate gives the exact coverage gradient under our Gaussian
-assumption.
+Finally for takeaways. First, as coverage only moves at the acceptance boundary, reweighting samples
+towards this boundary aligns the cost gradient with the coverage gradient. Second, uniform sampling
+is not neutral: because our cost is quadratic, the hardest conditions also have the largest
+gradients, so they steer the step.
 
-Second, uniform sampling is not neutral: the largest costs steer its step, and it can lower coverage
-even when every plant is stabilized.
-
-Next we will expand the theory to multi-step costs and continuous plant families.
-
-We would also connect our earlier Lyapunov certificates, which bound how far a step may go, with the
-targeted-step guarantee. Also in deep RL, we would compare different learners and tweak the
-curriculum details.
+Next, we will expand the theory to multi-step costs and continuous plant families, where we are
+working on the step-size guarantee. We would also connect our earlier Lyapunov certificates, which
+bound how far a step may go, with the targeted-step guarantee. And in deep RL, we would explore
+similar theory and test this boundary-targeting idea on different problems.
 
 ## If a rehearsal runs over
 
 Cut in this order:
 
-1. On frame 2, the sentence "The function is shown here ..." if you point at the curve instead.
-2. On frame 2, the sentence that starts "The rationale is ...". It is the longest sentence of the
-   talk; frame 3 and the questions can carry the reason.
-3. On frame 4, the sentence "In the families we tried, targeted gains more frequently."
+1. On frame 2, the sentence marked "(may be trimmed)", which starts "The rationale is ...". It is
+   the longest sentence of the talk; the questions can carry the reason.
+2. On frame 2, the sentence "The function is shown here ..." if you point at the curve instead.
+3. On frame 4, the sentence "With a multi-step cost we believe a guaranteed step can also be
+   derived."
 4. On frame 1, the sentence "For example in CartPole ..." if you point at the sketch instead.
 5. On frame 5, the last sentence, about deep RL.
 
 Never cut the definition of coverage, the definition of uniform sampling, the sentence on frame 2
 that introduces plant-direction pairs (without it "acceptance rate" has no meaning), the 86 percent
-sentence, or the sentence that uniform sampling also grew CartPole coverage.
+sentence, or the words "than uniform training" after "forgot less" on frame 4: the comparison
+that the CartPole runs support is about forgetting, not about coverage.
 
 ## Questions
 
@@ -230,10 +235,9 @@ Facts to have ready, because the slides state them briefly:
   depending on the direction, and plant B also flips the sign. Both closed loops contract in every
   direction: the largest one-step gain is 0.80 now and at most 0.92 after either step. Plant A's
   pairs have acceptance rates from 45% to 99% and plant B's from 25% to 51%; targeted sampling
-  draws 72% of its pairs from plant A. Frame 2 draws plant A only; plant B appears on the backup
-  frame "the example step".
+  draws 72% of its pairs from plant A.
 - **The pictures on frame 3.** Columns 1 and 2 show one ray, plant A's pair with the largest
-  weight (the longest black ray on frame 2), whose boundary sits at $2\sigma$. In column 1 the shaded area
+  weight (the triangle on frame 2), whose boundary sits at $2\sigma$. In column 1 the shaded area
   is its acceptance rate; a smaller one-step gain moves the boundary out, since the boundary radius
   is $\rho/g_z$. In column 2 the strip is what the rate gains when the boundary moves: the
   derivative of the rate in the boundary radius is the density there. The weight is that density
@@ -293,6 +297,15 @@ Facts to have ready, because the slides state them briefly:
   at which the targeted lead ends (264 of 300 families; in the other 36 the lead lasts past step
   5). In the example it is 0.0015 against 0.93. The research note reports about 3% with sharper
   per-direction constants; that figure is from a scratch check and is not reproduced here.
+- **The simulation on frame 4.** "A standard line-search step size" is Armijo backtracking,
+  limited by our Lyapunov certificate. The 667 families differ from the theorem's setting in more
+  than the horizon: the training law is a hard cost band, not the weight, and the starts lie on a
+  fixed-radius grid, not a Gaussian. "We believe a guaranteed step can be derived" rests on the
+  longer-horizon note of 27 November, where the comparison carries over with new constants for the
+  cost $\sum_t\lVert x_t\rVert^2$; it is not in the report.
+- **Deep RL on frame 5.** "Coverage should still move only at the acceptance boundary" holds when
+  the conditions have a density and the cost is smooth in the policy; our notes prove the linear
+  case and only sketch the general one. That is why the slide says "should".
 - **What "targeted" means in CartPole.** Half of the training goes uniformly to the 143 training
   cells and half to the frontier cells, which are refreshed after every 25,600 transitions.
 - **What "improved robustness with less forgetting" means.** Coverage grew from the start under

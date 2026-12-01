@@ -97,10 +97,10 @@ One colour per idea, in the text, the formulas and the figures. `main.tex` and
 Frame 2 has two encodings of its own. The dots are coloured by the cost of each
 start on a green, yellow, red ramp (low, at the threshold, high), which is
 S-shaped in the log cost so that the hue changes fastest at the threshold. The
-weight of a ray is drawn in black: each ray from the origin to its arrowhead,
-and the dashed outline through the arrowheads. The rays continue in grey to a
-common radius, to show the starts split into directions. The figure shows plant
-A only and has no key; the speaker introduces it. Red against green is hard to tell apart for red-green
+weight of a ray is drawn in black: each ray from the origin to the dashed
+outline, the outline itself, and the curve under the panels. The rays continue
+in grey to a common radius, to show the starts split into directions. Red
+against green is hard to tell apart for red-green
 colour-blind viewers; the shaded accepted region carries the same split.
 
 The backup frame on other start distributions draws the weight in the targeted
