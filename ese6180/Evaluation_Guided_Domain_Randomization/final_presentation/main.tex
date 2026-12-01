@@ -102,7 +102,7 @@
 
 % ---------------------------------------------------------------- 0:00
 \begin{frame}{The problem: how should we domain randomize for robust control?}
-  \vspace{0.47em}
+  \vspace{0.72em}
   \begin{columns}[c,onlytextwidth]
     \begin{column}{0.455\textwidth}
       \centering
@@ -133,13 +133,13 @@
     \end{column}
     \begin{column}{0.525\textwidth}
       \footnotesize
-      We want to train a \textbf{robust policy} that achieves low \cost{cost} in multiple
-      conditions (plants and random starts).\\[0.2em]
-      A condition is \cov{\textbf{accepted}} when $\cost{J}\le h$.
-      \cov{\textbf{Coverage}} $\cov{C(K)}=\Pr\,[\cost{J}\le h]$: the share of a
-      \textbf{fixed} set of conditions accepted.\\[0.2em]
-      The standard way to choose the training conditions is \uni{} sampling.
-      \textbf{Can we do better?}\\[0.25em]
+      Goal: one controller that \textbf{stabilizes a family} of plants.\\[0.2em]
+      A condition (plant + start) is \cov{\textbf{accepted}} if the loop brings the
+      state near the origin in a few steps: $\cost{J}\le h$.\\[0.2em]
+      \cov{\textbf{Coverage}} $\cov{C(K)}=\Pr\,[\cost{J}\le h]$: a \textbf{soft,
+      average-case proxy} for stabilizing the family.\\[0.2em]
+      \textbf{Which training data raises \cov{coverage} the most?} The standard choice is
+      \uni{} sampling.\\[0.25em]
       \begin{beamercolorbox}[wd=\dimexpr\linewidth-7pt\relax,sep=3.5pt,rounded=true]{stripmodel}
         \textbf{Intuition:} sample conditions \wt{\textbf{near the acceptance boundary}}
         (the frontier), neither easy nor out of reach.
@@ -152,7 +152,7 @@
     \begin{minipage}[c]{2.5cm}\includegraphics[width=\linewidth]{ppo_grid}\end{minipage}\hfill
     \begin{minipage}[c]{8.45cm}\scriptsize\raggedright
       \textbf{Example: CartPole.} Condition: a pole length and a start angle (one cell).\\[0.25em]
-      \cov{Accepted}: \ppoParentCells{} of \ppoCells{} cells; that share is the
+      \cov{Accepted} (the pole recovers): \ppoParentCells{} of \ppoCells{} cells, the
       \cov{coverage}.\\[0.25em]
       \Uni{} sampling: every training cell equally often (the dots).\\[0.25em]
       \wt{Frontier} \textcolor{colTar}{$\square$}: the cells at the acceptance boundary.
@@ -163,9 +163,9 @@
 
 % ---------------------------------------------------------------- 1:05
 \begin{frame}{Main result: the coverage gradient is a reweighted cost gradient}
-  \vspace{-0.5em}
-  \begin{columns}[T,onlytextwidth]
-    \begin{column}{0.465\textwidth}
+  \vspace{-0.7em}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.485\textwidth}
       \begin{block}{Setting}
         \footnotesize
         $x^+=A_\theta x+u$, \ $u=-Kx$, \ $x\in\mathbb R^2$\\
@@ -173,59 +173,56 @@
         cost, one step: $J=\lVert x^+\rVert_2^2$\\
         \cov{accepted}: $J\le h$
       \end{block}
-      \vspace{-0.2em}
+      \vspace{-0.35em}
       \begin{block}{Theorem}
         \footnotesize\setlength{\abovedisplayskip}{3pt}\setlength{\belowdisplayskip}{3pt}
-        Reweighting the plant and \textbf{start-direction pairs} $z$ by their acceptance rate
-        $p_z$ gives the exact gradient of \cov{coverage}:
+        Reweighting the plant and \textbf{start-direction pairs (rays)} $z$ by their
+        acceptance rate $p_z$ gives the exact gradient of \cov{coverage}:
         \[
           \cov{\nabla_K C(K)}=\tfrac1h\,\mathbb E_{z}\big[\,\wt{\omega(p_z)}\,
           (-\nabla_K \bar J_z)\,\big]
         \]
+        {\scriptsize $\bar J_z$: mean \cost{cost} of ray $z$; \
+         $\wt{\omega(p)=(1-p)\ln^2(1-p)}$\par}
         This steepest-ascent weighting favours the rays with more conditions near
         the acceptance boundary.\\[2pt]
         Below an explicit step size $s_\star$, this reweighting (\tar{} sampling)
         beats \uni{} sampling.
       \end{block}
     \end{column}
-    \begin{column}{0.515\textwidth}
-      \includegraphics[width=\linewidth]{pair_weight}\\[-0.1em]
-      {\scriptsize\textcolor{black!60}{$\bar J_z$: mean \cost{cost} of pair $z$. RL curricula
-       pick tasks of intermediate difficulty by \emph{heuristic}; in this model the
-       \wt{weight} is \emph{derived}, and it is longest at \exPeakRate\%.}\par}
+    \begin{column}{0.495\textwidth}
+      \centering
+      \includegraphics[height=6.75cm]{pair_weight}
     \end{column}
   \end{columns}
-  \refnote{RL curricula: Florensa et al.\ 2017; Rutherford et al.\ 2024.}
 \end{frame}
 
 % ---------------------------------------------------------------- 2:26
 \begin{frame}{Key steps: rays, an exact gradient, a guaranteed step}
   \vspace{-0.2em}
-  \setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+  \setlength{\abovedisplayskip}{5pt}\setlength{\belowdisplayskip}{5pt}
   \begin{columns}[T,onlytextwidth]
     \begin{column}{0.318\textwidth}
-      \rung{1}{Rays give a rate}{}
+      \rung{1}{The rate of one ray}{}
       \includegraphics[width=\linewidth]{step_ray}\par\vspace{0.3em}
-      {\footnotesize On one ray only the start radius varies, so its acceptance rate is the
-       Rayleigh CDF at the boundary:
+      {\footnotesize A ray's acceptance rate measures how strongly the loop
+       \textbf{contracts} in that direction:
        \[p_z=1-e^{-h/\bar J_z}\]
-       \cov{Coverage} is the mean of the $p_z$.\par}
+       a Rayleigh CDF. Its mean across directions and plants is the \cov{coverage}.\par}
     \end{column}
     \begin{column}{0.318\textwidth}
-      \rung{2}{Reweight the gradients}{}
-      \includegraphics[width=\linewidth]{step_tug}\par\vspace{0.3em}
-      {\footnotesize Differentiating the CDF gives the \wt{weight}:
+      \rung{2}{Differentiate the CDF}{}
+      \includegraphics[width=\linewidth]{step_weight}\par\vspace{0.3em}
+      {\footnotesize Differentiating this CDF gives the \wt{weight}:
        \[\nabla_K p_z=\tfrac1h\,\wt{\omega(p_z)}\,(-\nabla_K \bar J_z)\]
-       Sampling by it sums the same \cost{cost} gradients into $\cov{\nabla_K C}$, the
-       steepest step. Equal weights let the largest \cost{costs} steer.\par}
+       Reweighting the rays by it constructs the exact \cov{coverage} gradient.\par}
     \end{column}
     \begin{column}{0.318\textwidth}
-      \rung{3}{From direction to step}{}
-      \includegraphics[width=\linewidth]{step_curve}\par\vspace{0.3em}
-      {\footnotesize By Taylor's theorem, the \tar{} lead is at least
-       \[s\,\Delta-s^2L\]
-       a first-order lead minus a curvature penalty. Each \cost{cost} is an exact quadratic
-       in the step $s$, so $L$ is explicit.\par}
+      \rung{3}{Guarantee the step}{}
+      \includegraphics[width=\linewidth]{step_guarantee}\par\vspace{0.3em}
+      {\footnotesize Our \cost{cost} is quadratic in the step, so Taylor's theorem gives a
+       step size $s_\star$ below which the \tar{} step is guaranteed to improve
+       \cov{coverage} and to beat the \uni{} step.\par}
     \end{column}
   \end{columns}
 \end{frame}
@@ -390,6 +387,27 @@
        guarantee is proved only for the Gaussian start in~$\mathbb R^2$.\par}
     \end{column}
   \end{columns}
+\end{frame}
+
+\begin{frame}[noframenumbering]{Backup: the example step}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{step_tug}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{step_curve}
+    \end{column}
+  \end{columns}
+  \vspace{0.6em}
+  {\footnotesize The two plants of slide 2, one step of the same length (\exStep) from the same
+   gain. \Uni{} sampling lowers \cov{coverage} from \exCovStart\% to \exCovUniform\%, because
+   the largest \cost{costs} steer the step: plant B gives \exPullUniTwo\% of the pull.
+   \Tar{} sampling raises it to \exCovTargeted\%. Both closed loops contract before and
+   after either step (largest one-step gain \exGainNow{} before, at most \exGainAfter{} after).
+   Left: each plant's share of the pull along the \cov{coverage} gradient. Right: dashed lines
+   are the first-order predictions.\par}
 \end{frame}
 
 \begin{frame}[noframenumbering]{Backup: the guaranteed step size}

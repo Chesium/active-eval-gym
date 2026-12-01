@@ -25,7 +25,8 @@ environment (numpy, scipy, matplotlib). The Makefile runs `pdflatex` twice;
     at the top of `make_figures.py`. Both closed loops contract in every
     direction before and after either step, and the script asserts this. The
     example's guaranteed step size, on the backup frame of that name, is
-    rounded down;
+    rounded down. The third panel of slide 3 draws the same lead and bound at
+    small steps, with no numbers on its axes;
   - a numerical check of that model on 300 random families, seed 0, with the
     protocol stated at the top of the script;
   - a check of the same gradient formula for other start laws (Gaussian in 2, 4
@@ -96,8 +97,10 @@ One colour per idea, in the text, the formulas and the figures. `main.tex` and
 Frame 2 has two encodings of its own. The dots are coloured by the cost of each
 start on a green, yellow, red ramp (low, at the threshold, high), which is
 S-shaped in the log cost so that the hue changes fastest at the threshold. The
-weight of a pair is drawn in black: the rays, their dashed outline and the curve
-under the panels. Red against green is hard to tell apart for red-green
+weight of a ray is drawn in black: each ray from the origin to its arrowhead,
+and the dashed outline through the arrowheads. The rays continue in grey to a
+common radius, to show the starts split into directions. The figure shows plant
+A only and has no key; the speaker introduces it. Red against green is hard to tell apart for red-green
 colour-blind viewers; the shaded accepted region carries the same split.
 
 The backup frame on other start distributions draws the weight in the targeted

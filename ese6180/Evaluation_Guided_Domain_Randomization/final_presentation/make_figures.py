@@ -289,6 +289,8 @@ def example_numbers() -> dict:
     delta = float(np.sum(gradient * (v_targeted - v_uniform)))
     g_max = largest_gain(family, K)
     lead_steps = np.geomspace(*BOUND_STEPS, 600)
+    radius = guaranteed_radius(family, K, delta)
+    zoom_steps = np.linspace(0, ZOOM_STEPS * radius, 161)
     return {
         "delta": delta,
         # First-order rate of coverage along each unit step.
@@ -326,7 +328,19 @@ def example_numbers() -> dict:
         "largest_gain_on_curve": max(
             largest_gain(family, K + s * v) for s in steps for _, v in arms
         ),
-        "radius": guaranteed_radius(family, K, delta),
+        "radius": radius,
+        # The same lead and bound at small steps, for the third panel of slide 3.
+        "zoom_steps": zoom_steps,
+        "zoom": np.array(
+            [
+                coverage(family, K + s * v_targeted)
+                - coverage(family, K + s * v_uniform)
+                for s in zoom_steps
+            ]
+        ),
+        "zoom_bound": np.array(
+            [s * delta - s * s * curvature_bound(family, K, s) for s in zoom_steps]
+        ),
         "range": win_range(family, K, v_targeted, v_uniform, CHECK_MAX_STEP),
     }
 
@@ -911,11 +925,16 @@ def figure_ppo_grid(records: dict) -> None:
 
 
 # --- Slide 2: the weight of every plant-direction pair
-PAIR_STARTS = 700  # dots per plant
+PAIR_STARTS = 700  # dots drawn
 PAIR_SEED = 1
+PAIR_SIDE = 6.8  # side of the square figure, in cm
 PAIR_SCALE = 3.0  # drawn length, in sigma, of the largest possible weight
-PAIR_LIMIT = 3.4  # half-width of each panel, in sigma
-PAIR_RAYS = 36  # rays drawn per plant (the pattern itself is continuous)
+PAIR_REACH = 3.3  # radius, in sigma, to which every ray is extended in grey
+PAIR_LIMIT = 3.4  # half-width of the panel, in sigma
+PAIR_RAYS = 36  # rays drawn (the pattern itself is continuous)
+PAIR_LINE = 0.55  # line width of a ray, black and grey parts alike
+PAIR_HEAD = 0.17  # length, in sigma, of the arrowhead at a ray's weight
+PAIR_GREY = "#A3A29B"
 PAIR_DASH = (0, (3.2, 1.8))
 # Dots on slide 2: low cost, cost at the threshold, high cost. The ramp is
 # S-shaped in the log cost, so the hue changes fastest at the threshold.
@@ -924,8 +943,6 @@ TRAFFIC_MAP = LinearSegmentedColormap.from_list(
 )
 TRAFFIC_SPAN = 1.5  # colour range: cost within 10^(+-span) of the threshold
 TRAFFIC_STEEPNESS = 2.0  # per decade of cost
-# Rays of plant A marked in the panel and on the hump: (marker, which ray).
-PAIR_MARKED = (("s", "easy"), ("^", "peak"), ("o", "hard"))
 
 
 def cost_shade(level: np.ndarray) -> np.ndarray:
@@ -937,202 +954,113 @@ def cost_shade(level: np.ndarray) -> np.ndarray:
     )
 
 
-def open_marker(ax, x, y, shape, size=4.4, zorder=6):
-    ax.plot(
-        [x],
-        [y],
-        shape,
-        markersize=size,
-        markerfacecolor="white",
-        markeredgecolor=INK,
-        markeredgewidth=0.9,
-        zorder=zorder,
-        clip_on=False,
-    )
-
-
 def figure_pair_weight(example: dict) -> None:
-    """Slide 2. One panel per plant, from bottom to top: a ray per pair (plant,
-    start direction) whose length is the pair's weight ``omega(p)``, with the
-    dashed envelope of the rays; Gaussian starts coloured by their own cost;
-    the accepted region. Both panels share one scale: the largest possible
-    weight has length ``PAIR_SCALE``. The strip underneath is the key: the hump
-    converts a ray's acceptance rate into its length. Three rays of plant A
-    carry the same markers in the panel and on the hump."""
+    """Slide 2: plant A alone, with no title and no key (the speaker introduces
+    it). From bottom to top: one line per ray (plant A with a start direction),
+    black from the origin to the ray's weight ``omega(p)`` with an arrowhead
+    there, then grey out to a common radius, so that the lines also show how
+    the starts are split into directions; the dashed envelope of the weights;
+    Gaussian starts coloured by their own cost; the accepted region. The
+    largest possible weight has length ``PAIR_SCALE``."""
     family = example["family"]
     threshold = EXAMPLE_RHO**2
     rng = np.random.default_rng(PAIR_SEED)
-    width, height = 8.0, 6.72
-    side, gap, left, bottom = 3.85, 0.2, 0.05, 2.55
-    fig = new_figure(width, height)
-    count = len(family.dirs)
+    fig = new_figure(PAIR_SIDE, PAIR_SIDE)
+    ax = fig.add_axes([0, 0, 1, 1])
+    G, dirs = family.A[0], family.dirs
+    count = len(dirs)
     closed = np.r_[np.arange(count), 0]
-
-    # the easiest ray of plant A, its hardest ray, and the heaviest one between
-    first = EXAMPLE_PLANTS[0]
-    easy = int(round(first["angle_deg"] * count / 360)) % count
-    hard = int(round((first["angle_deg"] + 90) * count / 360)) % count
-    between = np.arange(easy, hard + 1)
-    marks = {
-        "easy": easy,
-        "hard": hard,
-        "peak": int(between[example["w"][0][between].argmax()]),
-    }
-
-    for i, plant in enumerate(EXAMPLE_PLANTS):
-        G, dirs = family.A[i], family.dirs
-        x0 = left + i * (side + gap)
-        ax = fig.add_axes([x0 / width, bottom / height, side / width, side / height])
-        pattern = dirs * (PAIR_SCALE * example["w"][i] / OMEGA_MAX)[:, None]
-        for tip in pattern[:: count // PAIR_RAYS]:
-            ax.plot(
-                [0, tip[0]],
-                [0, tip[1]],
-                color=INK,
-                lw=0.45,
-                solid_capstyle="round",
-                zorder=1,
-            )
-        ax.plot(*pattern[closed].T, color=INK, lw=1.0, ls=PAIR_DASH, zorder=2)
-        starts = rng.standard_normal((PAIR_STARTS, 2))
-        cost = ((starts @ G.T) ** 2).sum(axis=1)
-        ax.scatter(
-            *starts.T,
-            c=cost_shade(np.log10(cost / threshold)),
-            cmap=TRAFFIC_MAP,
-            vmin=0,
-            vmax=1,
-            s=3.0,
-            alpha=0.7,
-            linewidths=0,
-            zorder=3,
+    pattern = dirs * (PAIR_SCALE * example["w"][0] / OMEGA_MAX)[:, None]
+    for k in range(0, count, count // PAIR_RAYS):
+        tip, direction = pattern[k], dirs[k]
+        end = PAIR_REACH * direction
+        ax.plot(
+            [tip[0], end[0]], [tip[1], end[1]], color=PAIR_GREY, lw=PAIR_LINE, zorder=1
         )
-        radius = np.sqrt(threshold / ((dirs @ G.T) ** 2).sum(axis=1))
-        ax.fill(*(dirs * radius[:, None]).T, color=COVERAGE, alpha=0.26, lw=0, zorder=4)
-        if i == 0:
-            for shape, which in PAIR_MARKED:
-                open_marker(ax, *pattern[marks[which]], shape)
-        ax.set_xlim(-PAIR_LIMIT, PAIR_LIMIT)
-        ax.set_ylim(-PAIR_LIMIT, PAIR_LIMIT)
-        ax.set_aspect("equal")
-        ax.axis("off")
-        fig.text(
-            (x0 + side / 2) / width,
-            (bottom + side + 0.02) / height,
-            f"plant {plant['name']}: {100 * example['now']['plants'][i]:.0f}% accepted",
-            ha="center",
-            va="bottom",
-            fontsize=7,
-            fontweight="bold",
-        )
-
-    fig.text(
-        0.5,
-        2.36 / height,
-        r"weight of a pair:  $\omega(p)=(1-p)\,\ln^2(1-p)$",
-        ha="center",
-        va="center",
-        fontsize=7.5,
-        color=TARGETED_TEXT,
-    )
-
-    # key, left: the hump, from a ray's acceptance rate to its length
-    hump = fig.add_axes([0.8 / width, 0.78 / height, 3.5 / width, 1.2 / height])
-    rate = np.linspace(0, 1, 1001)
-    with np.errstate(divide="ignore", invalid="ignore"):
-        omega = np.where(
-            rate < 1, (1 - rate) * np.log1p(-np.minimum(rate, 1 - 1e-12)) ** 2, 0
-        )
-    hump.plot(rate, omega, color=INK, lw=1.0, ls=PAIR_DASH, clip_on=False)
-    peak_rate = -np.expm1(-2)
-    hump.plot([peak_rate] * 2, [0, OMEGA_MAX], color=AXIS, lw=0.6, zorder=0)
-    hump.text(
-        peak_rate - 0.14,
-        OMEGA_MAX + 0.02,
-        f"longest at {100 * peak_rate:.0f}%",
-        ha="right",
-        va="bottom",
-        fontsize=6.5,
-    )
-    for shape, which in PAIR_MARKED:
-        k = marks[which]
-        open_marker(hump, example["p"][0][k], example["w"][0][k], shape)
-    hump.set_xlim(0, 1)
-    hump.set_ylim(0, 0.62)
-    hump.set_xticks([0, 0.5, 1], ["0%", "50%", "100%"])
-    hump.set_yticks([])
-    hump.spines["left"].set_visible(False)
-    hump.set_xlabel("acceptance rate of the pair", labelpad=1.5)
-    hump.set_ylabel("ray length\n= weight", labelpad=3)
-
-    # key, right: the dots and the accepted region
-    key_left, key_width = 4.95, 2.95
-
-    def key_text(x_cm, y_cm, text, ha="left", va="top", color=INK):
-        fig.text(
-            (key_left + x_cm) / width,
-            y_cm / height,
-            text,
-            ha=ha,
-            va=va,
-            fontsize=6.5,
-            color=color,
-        )
-
-    key_text(0, 1.9, "dots: starts, by cost")
-    bar = fig.add_axes(
-        [key_left / width, 1.45 / height, key_width / width, 0.085 / height]
-    )
-    bar.imshow(
-        cost_shade(np.linspace(-TRAFFIC_SPAN, TRAFFIC_SPAN, 256))[None, :],
-        aspect="auto",
+        ax.plot([0, tip[0]], [0, tip[1]], color=INK, lw=PAIR_LINE, zorder=1)
+        across = np.array([-direction[1], direction[0]])
+        back = tip - PAIR_HEAD * direction
+        head = [tip, back + 0.36 * PAIR_HEAD * across, back - 0.36 * PAIR_HEAD * across]
+        ax.fill(*np.array(head).T, color=INK, lw=0, zorder=5)
+    ax.plot(*pattern[closed].T, color=INK, lw=1.1, ls=PAIR_DASH, zorder=2)
+    starts = rng.standard_normal((PAIR_STARTS, 2))
+    cost = ((starts @ G.T) ** 2).sum(axis=1)
+    ax.scatter(
+        *starts.T,
+        c=cost_shade(np.log10(cost / threshold)),
         cmap=TRAFFIC_MAP,
         vmin=0,
         vmax=1,
-        extent=(-TRAFFIC_SPAN, TRAFFIC_SPAN, 0, 1),
+        s=5.5,
+        alpha=0.7,
+        linewidths=0,
+        zorder=3,
     )
-    bar.axvline(0, color=COVERAGE, lw=1.2)
-    bar.axis("off")
-    for x, align, text, color in (
-        (0, "left", "low", INK2),
-        (key_width / 2, "center", "threshold", COVERAGE),
-        (key_width, "right", "high", INK2),
-    ):
-        key_text(x, 1.4, text, ha=align, color=color)
-    patch = fig.add_axes([key_left / width, 0.68 / height, 0.42 / width, 0.26 / height])
-    patch.fill([0, 1, 1, 0], [0, 0, 1, 1], color=COVERAGE, alpha=0.26, lw=0)
-    patch.set_xlim(0, 1)
-    patch.set_ylim(0, 1)
-    patch.axis("off")
-    key_text(0.55, 0.81, "accepted starts", va="center")
-    key_text(0, 0.42, "rays: one per pair", va="center")
+    radius = np.sqrt(threshold / ((dirs @ G.T) ** 2).sum(axis=1))
+    ax.fill(*(dirs * radius[:, None]).T, color=COVERAGE, alpha=0.26, lw=0, zorder=4)
+    ax.set_xlim(-PAIR_LIMIT, PAIR_LIMIT)
+    ax.set_ylim(-PAIR_LIMIT, PAIR_LIMIT)
+    ax.set_aspect("equal")
+    ax.axis("off")
     save(fig, "pair_weight")
 
 
 # --- Slide 3: one uniform step against one targeted step
 STEP_FIGURE = (4.7, 3.3)  # each of the three panels of slide 3, in cm
 RAY_STARTS = 28  # starts drawn on the ray: equally spaced quantiles of its radius
+RAY_STRIP = 0.16  # width, in sigma, of the strip that shows a moved boundary
+TARGETED_TINT = "#FBDCCB"  # the targeted colour, lightened for a filled region
+ZOOM_STEPS = 1.6  # the guarantee panel runs to this multiple of the guaranteed step
+
+
+def rayleigh_density(r):
+    """Density of the start radius on a ray, in units of sigma."""
+    return r * np.exp(-(r**2) / 2)
+
+
+def draw_ray(ax, example: dict) -> tuple[float, float]:
+    """One ray of the example: the density of its start radius, the accepted
+    part shaded, and the starts as dots. The ray is plant A's pair with the
+    largest weight. Returns its acceptance rate and its boundary radius."""
+    p = float(example["p"][0][example["w"][0].argmax()])
+    boundary = float(np.sqrt(-2 * np.log1p(-p)))  # in units of sigma
+    ax.set_xlim(0, 3.75)
+    ax.set_ylim(-0.17, 0.80)
+    radius = np.linspace(0, 3.75, 400)
+    inside = radius <= boundary
+    ax.fill_between(
+        radius[inside], rayleigh_density(radius[inside]), color=ACCEPTED_FILL, lw=0
+    )
+    ax.plot(radius, rayleigh_density(radius), color=INK2, lw=1.0)
+    ax.plot([boundary, boundary], [-0.15, 0.78], color=COVERAGE, lw=0.9)
+    # The starts on the ray, as equally spaced quantiles of the Rayleigh radius.
+    quantile = (np.arange(RAY_STARTS) + 0.5) / RAY_STARTS
+    starts = np.sqrt(-2 * np.log1p(-quantile))
+    starts = starts[starts < 3.7]
+    ax.scatter(
+        starts,
+        np.full(len(starts), -0.085),
+        s=5,
+        c=[COVERAGE if r <= boundary else MUTED for r in starts],
+        linewidths=0,
+        zorder=4,
+        clip_on=False,
+    )
+    ax.spines["left"].set_visible(False)
+    ax.set_yticks([])
+    ax.spines["bottom"].set_position(("data", -0.17))
+    ax.set_xticks([0, 1, 2, 3], ["0", "σ", "2σ", "3σ"])
+    ax.set_xlabel("start radius on one ray", labelpad=1.5)
+    return p, boundary
 
 
 def figure_step_ray(example: dict) -> None:
     """Slide 3, step 1: on one ray a start is accepted when its radius is below
     the boundary, so the acceptance rate is the Rayleigh distribution function
-    there. The ray is plant A's pair with the largest weight."""
-    p = float(example["p"][0][example["w"][0].argmax()])
-    boundary = float(np.sqrt(-2 * np.log1p(-p)))  # in units of sigma
-
-    def density(r):
-        return r * np.exp(-(r**2) / 2)
-
+    there. A smaller one-step gain puts the boundary further out."""
     fig = new_figure(*STEP_FIGURE)
     ax = fig.add_axes([0.05, 0.215, 0.91, 0.765])
-    ax.set_xlim(0, 3.75)
-    ax.set_ylim(-0.17, 0.80)
-    radius = np.linspace(0, 3.75, 400)
-    inside = radius <= boundary
-    ax.fill_between(radius[inside], density(radius[inside]), color=ACCEPTED_FILL, lw=0)
-    ax.plot(radius, density(radius), color=INK2, lw=1.0)
-    ax.plot([boundary, boundary], [-0.15, 0.78], color=COVERAGE, lw=0.9)
+    p, boundary = draw_ray(ax, example)
     ax.text(
         boundary + 0.09,
         0.78,
@@ -1152,45 +1080,118 @@ def figure_step_ray(example: dict) -> None:
         color=COVERAGE,
         linespacing=1.1,
     )
-    ax.plot(
-        boundary,
-        density(boundary),
-        "o",
-        ms=4.2,
-        mfc=TARGETED,
-        mec="white",
-        mew=0.8,
-        zorder=6,
+    ax.annotate(
+        "",
+        xy=(boundary + 0.95, 0.47),
+        xytext=(boundary + 0.06, 0.47),
+        arrowprops={"arrowstyle": "-|>", "color": INK2, "lw": 0.9, "mutation_scale": 6},
     )
     ax.text(
-        boundary + 0.16,
-        density(boundary) + 0.03,
-        "density here\nsets the weight",
+        boundary + 0.12,
+        0.43,
+        "stronger\ncontraction",
         ha="left",
+        va="top",
+        fontsize=6.3,
+        color=INK2,
+        linespacing=1.1,
+    )
+    save(fig, "step_ray")
+
+
+def figure_step_weight(example: dict) -> None:
+    """Slide 3, step 2: moving the boundary changes the acceptance rate by a thin
+    strip under the density, so the derivative of the rate is the density at
+    the boundary. That density sets the weight."""
+    fig = new_figure(*STEP_FIGURE)
+    ax = fig.add_axes([0.05, 0.215, 0.91, 0.765])
+    _, boundary = draw_ray(ax, example)
+    strip = np.linspace(boundary, boundary + RAY_STRIP, 20)
+    ax.fill_between(strip, rayleigh_density(strip), color=TARGETED, lw=0, zorder=3)
+    ax.annotate(
+        "",
+        xy=(boundary + 0.62, 0.75),
+        xytext=(boundary + 0.04, 0.75),
+        arrowprops={
+            "arrowstyle": "-|>",
+            "color": COVERAGE,
+            "lw": 0.9,
+            "mutation_scale": 6,
+        },
+    )
+    ax.text(
+        boundary + 0.7,
+        0.75,
+        "move the\nboundary",
+        ha="left",
+        va="center",
+        linespacing=1.05,
+        fontsize=6.3,
+        color=COVERAGE,
+    )
+    ax.annotate(
+        "the rate changes\nby this strip:\nthe weight",
+        xy=(boundary + RAY_STRIP / 2, 0.6 * rayleigh_density(boundary)),
+        xytext=(boundary + 0.2, 0.29),
+        ha="left",
+        va="bottom",
+        fontsize=6.0,
+        color=TARGETED_TEXT,
+        linespacing=1.1,
+        arrowprops={
+            "arrowstyle": "-",
+            "color": TARGETED_TEXT,
+            "lw": 0.6,
+            "shrinkA": 1,
+            "shrinkB": 1,
+        },
+    )
+    save(fig, "step_weight")
+
+
+def figure_step_guarantee(example: dict) -> None:
+    """Slide 3, step 3: the lead of the targeted step over the uniform step in
+    the example, at small step lengths. The guaranteed lead of Theorem
+    onestep_radius is positive up to the guaranteed step size. The axes carry
+    no numbers; the backup frame on the guaranteed step size has them."""
+    steps, lead, bound = (example[key] for key in ("zoom_steps", "zoom", "zoom_bound"))
+    radius = example["radius"]
+    fig = new_figure(*STEP_FIGURE)
+    ax = fig.add_axes([0.17, 0.215, 0.79, 0.745])
+    top = float(lead.max())
+    ax.set_xlim(0, steps[-1])
+    ax.set_ylim(-0.2 * top, 1.05 * top)
+    ax.axhline(0, color=AXIS, lw=0.6, zorder=1)
+    inside = steps <= radius
+    ax.fill_between(steps[inside], bound[inside], color=TARGETED_TINT, lw=0, zorder=2)
+    ax.plot(steps, lead, color=TARGETED, lw=1.5, solid_capstyle="round", zorder=4)
+    ax.plot(steps, bound, color=INK, lw=1.0, ls=(0, (2.4, 1.6)), zorder=5)
+    ax.plot([radius, radius], [-0.2 * top, 0], color=AXIS, lw=0.6, zorder=1)
+    ax.text(
+        0.62 * steps[-1],
+        0.72 * top,
+        "actual lead",
+        ha="right",
         va="bottom",
         fontsize=6.3,
         color=TARGETED_TEXT,
-        linespacing=1.1,
     )
-    # The starts on the ray, as equally spaced quantiles of the Rayleigh radius.
-    quantile = (np.arange(RAY_STARTS) + 0.5) / RAY_STARTS
-    starts = np.sqrt(-2 * np.log1p(-quantile))
-    starts = starts[starts < 3.7]
-    ax.scatter(
-        starts,
-        np.full(len(starts), -0.085),
-        s=5,
-        c=[COVERAGE if r <= boundary else MUTED for r in starts],
-        linewidths=0,
-        zorder=4,
-        clip_on=False,
+    ax.annotate(
+        "guaranteed lead",
+        xy=(0.5 * radius, 0.55 * float(bound.max())),
+        xytext=(0.72 * radius, 0.22 * top),
+        ha="left",
+        va="bottom",
+        fontsize=6.3,
+        color=INK,
+        arrowprops={"arrowstyle": "-", "color": INK2, "lw": 0.6, "shrinkB": 1},
     )
-    ax.spines["left"].set_visible(False)
-    ax.set_yticks([])
-    ax.spines["bottom"].set_position(("data", -0.17))
-    ax.set_xticks([0, 1, 2, 3], ["0", "σ", "2σ", "3σ"])
-    ax.set_xlabel("start radius on one ray", labelpad=1.5)
-    save(fig, "step_ray")
+    ax.spines["bottom"].set_position(("data", -0.2 * top))
+    ax.set_xticks([0, radius], ["0", "$s_\\star$"])
+    ax.set_yticks([0], ["0"])
+    ax.set_xlabel("step length", labelpad=1.5)
+    ax.set_ylabel("targeted lead", labelpad=1.5)
+    save(fig, "step_guarantee")
 
 
 def figure_step_tug(example: dict) -> None:
@@ -1926,6 +1927,8 @@ def main() -> None:
     figure_ppo_grid(records)
     figure_pair_weight(example)
     figure_step_ray(example)
+    figure_step_weight(example)
+    figure_step_guarantee(example)
     figure_step_tug(example)
     figure_step_curve(example)
     figure_cartpole(records, counts)
