@@ -94,8 +94,9 @@ future work.
 
 \emph{The step guarantee.} Theorem~\ref{thm:comparison} uses the derivative bounds
 $4e^{-2}/c$ and $\kappa/c^2$ of the Rayleigh acceptance function, and a $C^2$ acceptance rate.
-Neither holds as stated for the uniform laws, and the constants differ for the chi laws. We
-claim no step guarantee for any law in this appendix other than the Rayleigh radius.
+Neither holds as stated for the uniform laws, and the constants differ for the chi laws;
+accordingly, the finite-step guarantee of Theorem~\ref{thm:comparison} is established only for the
+Rayleigh radius.
 
 \begin{figure}[ht]
  \centering
@@ -109,17 +110,13 @@ claim no step guarantee for any law in this appendix other than the Rayleigh rad
 \end{figure}
 
 \paragraph{Numerical check.}
-The presentation script (\texttt{make\_figures.py}, function \texttt{run\_law\_check})
-compares \eqref{eq:app-general-weight} with central finite differences of $C$ for five start
-laws: Gaussian in $\R^2$, $\R^4$ and $\R^6$, uniform on the unit disk, and uniform on the
-square $[-1,1]^2$. For each law it draws \lawFamilies{} random families (seed \lawSeed). The
-protocol was fixed before any result was read, and every family is reported. Each family has
-3 plants of equal weight, each $A_\theta$ with standard normal entries rescaled to a spectral % SRC: final_presentation/make_figures.py, LAW_PLANTS = 3, CHECK_RADIUS_RANGE = (0.4, 0.95)
-radius drawn uniformly from $[0.4,0.95]$, and 96 directions: random unit vectors for the % SRC: final_presentation/make_figures.py, LAW_DIRECTIONS = 96
-Gaussian laws, and equally spaced angles for the disk and the square (with $\nu\propto s_z^2$
-for the square). The current gain has independent $N(0,0.1^2)$ entries. The threshold $h$ is % SRC: final_presentation/make_figures.py, LAW_GAIN_SCALE = 0.1
-the value at which the ray with the median scaled unit cost $s_z^2\hat J_z$ is accepted with
-probability $\frac12$, multiplied by a factor that cycles through $0.5$, $1$ and $2$. The % SRC: final_presentation/make_figures.py, CHECK_MULTIPLIERS = (0.5, 1.0, 2.0)
-finite-difference step is $10^{-6}$. The largest relative error, over all laws and families,
-is $\lawGradError$. The uniform families include rays on both sides of the kink at full
-acceptance.
+We verify \eqref{eq:app-general-weight} against central finite differences of $C$ (step $10^{-6}$)
+across five start laws: Gaussian in $\R^2$, $\R^4$, and $\R^6$, uniform on the unit disk, and
+uniform on the square $[-1,1]^2$. For each law we draw \lawFamilies{} random three-plant families
+(seed \lawSeed) of equal plant weight, each $A_\theta$ having standard normal entries rescaled to a
+spectral radius drawn uniformly from $[0.4,0.95]$, with 96 directions (random unit vectors for the
+Gaussian laws; equally spaced angles for the disk and square, with $\nu\propto s_z^2$ on the
+square) and initial gain entries $N(0,0.1^2)$. The threshold $h$ is set so that the ray with median
+scaled unit cost $s_z^2\hat J_z$ has acceptance rate $\frac12$, multiplied by a factor cycling
+through $0.5$, $1$, and $2$. Over all laws and families---including uniform families with rays on
+both sides of the full-acceptance kink---the largest relative Frobenius error is $\lawGradError$.

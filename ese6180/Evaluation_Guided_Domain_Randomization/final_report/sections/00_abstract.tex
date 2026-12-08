@@ -2,17 +2,18 @@
 Domain randomization trains a single controller across a family of plants and random initial
 conditions, typically by sampling the family uniformly. Reinforcement-learning curricula instead
 prioritize conditions of intermediate difficulty, though largely by heuristic. We study which
-training distribution best improves \emph{coverage}: the fraction of conditions whose closed-loop
-cost meets a performance threshold. In a one-step linear model with Gaussian starts, we prove that
-the coverage gradient equals the training-cost gradient with each plant--start-direction pair (a
+training distribution best raises \emph{coverage}: the share of conditions whose closed-loop cost
+meets a performance threshold. In a one-step linear model with Gaussian starts, we prove that the
+coverage gradient equals the training-cost gradient with each plant--start-direction pair (a
 \emph{ray}) reweighted by $\omega(p)=(1-p)\ln^2(1-p)$, where $p$ is the ray's current acceptance
 rate. This weight vanishes on rays that are always or never accepted and peaks at
 $p=1-e^{-2}\approx\exPeakRate\%$. Because cost gradients grow with cost, uniform sampling can be
 steered by high-cost, rejected rays far from the acceptance boundary. Below an explicit step size,
 one update sampled by $\omega$ strictly raises coverage and beats an equal-length uniform update.
-Beyond the model, the gradient identity extends to other radial start laws; in multi-step LQ
-simulations, boundary targeting gained more coverage than uniform sampling about three times as % SRC: \linTarWins/\linUniWins = 303/105
-often as it gained less; and in a three-seed CartPole PPO pilot, frontier targeting kept the
-starting region that uniform training forgot at an equal budget and reached higher peak coverage,
-but neither law kept it under prolonged training.
+Relaxing the model's assumptions, we show that ray reweighting stays exact for other continuous
+radial start laws; that in multi-step LQ simulations, boundary targeting outperformed uniform
+sampling nearly three times as often as it fell behind across non-tied families; and that in a
+three-seed CartPole PPO pilot, frontier targeting preserved far more of the starting region than
+uniform training at an equal budget, before both laws eventually drifted toward shorter poles under
+prolonged training.
 \end{abstract}

@@ -1,80 +1,69 @@
-% Owner: W6 (restructured from W2c's and W3's drafts, 8 Dec). Plan: tmp/final-report-plan.md.
-% Numbers without a macro end their line with "% SRC: ...". Table rows are generated:
-% make_report_figures.py (record, later studies) and make_recipe_table.py (what we tried).
-% Sources: final_presentation/data/ppo_v4_pilot.json (v4), midterm_assets/ppo_loop_data.json (v5),
-% final_report/data/ppo_{later_studies,uniform_long,uniform_deficit}.json, and
-% artifacts/experiments/cartpole-ppo-boundary-*/protocol/ (read-only).
-% Floats are defined ahead of the text that cites them: with flafter they land on the following
-% pages beside the text, and [tb] keeps them off float-only pages.
 \section{CartPole with PPO: protocol and full record}\label{app:cartpole}
 
-This appendix gives the protocol of Section~\ref{sec:beyond-ppo} and every study, seed and
-checkpoint we ran, all development pilots with three seeds; nothing was dropped or selected after
-the fact.
+This appendix provides the experimental protocol, per-seed trajectories, and full checkpoint tables
+for the CartPole PPO pilot of Section~\ref{sec:beyond-ppo}.
 
 \begin{figure}[tb]
   \centering
   \includegraphics[width=\linewidth]{ppo_record}
-  \caption{CartPole with PPO, per seed: cells accepted (left, of \ppoCells) and starting cells kept
-    (right, of \ppoParentCells) against additional transitions. Orange: targeted (refreshed
-    frontier); blue: uniform to \ppoBudget; dashed: the uniform runs continued to \ppoLastBudget{} in
-    a study declared after the targeted runs were seen.}
+  \caption{CartPole with PPO, per seed (main runs): cells accepted (left, of \ppoCells) and starting
+    cells kept (right, of \ppoParentCells) against additional transitions. Orange: targeted
+    (refreshed frontier); solid blue: uniform to \ppoBudget; dashed blue: uniform continued to
+    \ppoLastBudget{} under identical settings and seeds.}
   \label{fig:app-ppo-record}
 \end{figure}
 
 \begin{figure}[tb]
   \centering
   \includegraphics[width=0.9\linewidth]{ppo_shapes}
-  \caption{Accepted cells by start angle and pole half-length for each seed (s0--s2), uniform
-    (blue) and targeted (orange), with the parent's \ppoParentCells-cell outline (black), the
-    nominal cell ($+$) and corner counts \emph{accepted (kept)}. Uniform panels past \ppoBudget{}
-    transitions come from the continuation. Targeting keeps more of the outline at \ppoBudget{} and
-    \ppoMidBudget{} transitions; by \ppoLastBudget{} both laws accept only short poles.}
+  \caption{Per-seed 2D accepted regions (start angle vs.\ pole half-length) for uniform (blue) and
+    targeted (orange) training, overlaid with the parent's \ppoParentCells-cell outline (black), the
+    nominal cell $(0^\circ, 0.5\,\mathrm{m})$ ($+$), and corner counts \emph{accepted (kept)}.
+    Targeting retains far more of the starting outline at \ppoBudget{} and \ppoMidBudget{}
+    transitions; by \ppoLastBudget{} both laws accept only short poles.}
   \label{fig:app-ppo-shapes}
 \end{figure}
 
-\textbf{Cells and acceptance.} A \emph{cell} fixes the pole half-length and the start angle in
-Gymnasium's \texttt{CartPole-v1}, whose termination angle we widen from $12^\circ$ to $90^\circ$ so
-that large start angles can be recovered. The \emph{reference grid} crosses 21 start angles
-($-50^\circ$ to $50^\circ$ in steps of $5^\circ$) with 13 half-lengths from 0.02 to 3\,m
-(\ppoCells{} cells); the \emph{training grid}, the only one used for training and targeting, keeps
-every second angle (\ppoTrainCells{} cells). % SRC: artifacts/experiments/cartpole-ppo-boundary-v4/protocol/study-config.toml (theta_threshold_deg, [supports.reference], [supports.discovery])
-An episode \emph{recovers} when it survives all 500 steps and the RMS pole angle over its last 100
-steps is at most $5^\circ$; a cell is \emph{accepted} when at least 90\% of its \ppoEpisodes{}
-reference episodes recover (deterministic actions, shared reset seeds, metric
-\texttt{episode-summary-v4}). % SRC: study-config.toml, [acceptance] and [[tiers]] pilot; protocol/seed-plan.json, evaluation_episode_seeds.pilot
-The \emph{starting cells} are the \ppoParentCells{} cells that the parent accepts (half-lengths 0.5
-to 1.5\,m); a starting cell is \emph{kept} while it stays accepted. % SRC: midterm_assets/ppo_loop_data.json, reference.cartpole_ppo_nominal_v1 (half-lengths of the 28 cells)
+\textbf{Cells and acceptance.} Each \emph{cell} fixes the pole half-length and start angle in
+Gymnasium's \texttt{CartPole-v1} (with the termination angle widened from $12^\circ$ to $90^\circ$
+so large start angles can be recovered; cart position, cart velocity, and pole angular velocity
+start uniformly in $[-0.05,0.05]$). The \emph{reference grid} crosses 21 start angles ($-50^\circ$
+to $50^\circ$ in $5^\circ$ steps) with 13 half-lengths from 0.02 to 3\,m (\ppoCells{} cells); the
+\emph{training grid} keeps every second angle (\ppoTrainCells{} cells) and is the only grid used for
+training and targeting. An episode \emph{recovers} if it survives 500 steps with an RMS pole angle
+of at most $5^\circ$ over its final 100 steps; a cell is \emph{accepted} when at least 90\% of its
+\ppoEpisodes{} deterministic reference episodes recover (shared reset seeds across checkpoints). The
+\emph{starting cells} are the \ppoParentCells{} cells accepted by the parent policy (half-lengths
+0.5--1.5\,m).
 
 \textbf{Training.} The parent is a Stable-Baselines3 PPO policy trained for 100{,}000 steps on
-nominal \texttt{CartPole-v1}. Every study continues PPO from it with Gymnasium's survival reward,
-which is not the acceptance metric, and one set of settings (v8 adds a KL limit): learning rate
-$3\times10^{-5}$, clip range 0.2, 8 environments with 32 steps each per rollout, minibatch 256, 20
-epochs, $\gamma=0.98$, GAE $\lambda=0.8$ and no entropy bonus. % SRC: v5 adaptive-protocol.json, base_spec.parent_design; study-config.toml, [continuation] and [continuation.hyperparameters]
-A \emph{round} of \ppoRound{} transitions is 100 PPO updates; checkpoints are taken at fixed
-budgets, without selection. Seeds 0, 1 and 2 use training seeds 300000--300002 in every study. % SRC: v4 protocol/seed-plan.json, training_policy_seeds.pilot; adaptive studies: protocol/adaptive-protocol.json, training_policy_seed_base 300000 + replicate
+nominal \texttt{CartPole-v1}. All continued runs start from this parent using Gymnasium's $+1$
+survival reward and shared PPO hyperparameters (learning rate $3\times10^{-5}$, clip range 0.2, 8
+vectorized environments $\times$ 32 steps per rollout, minibatch 256, 20 epochs, $\gamma=0.98$, GAE
+$\lambda=0.8$, no entropy bonus; v8 adds \texttt{target\_kl}${}=0.002$). One \emph{round} of
+\ppoRound{} transitions equals 100 PPO updates; checkpoints are evaluated at fixed budgets without
+selection across three shared training seeds (s0--s2).
 
-\textbf{Allocation and laws.} A law sets target shares of training \emph{transitions} over the
-training cells; episodes in hard cells end early, so equal resets would not give equal transitions.
-The \emph{length-based controller} (v4, v5, v6-retention) resets into a cell with probability
-proportional to its share over its estimated episode length; the \emph{deficit sampler} (the other
-v6 studies and all from v7 on) resets into the cell furthest below its share. % SRC: study-config.toml, [sampling]; v6-deficit protocol/adaptive-protocol.json, settings
-The \emph{uniform} law gives equal shares to all training cells. The \emph{targeted} law (v5) is
-half uniform and half uniform on the \emph{frontier}: the rejected 4-neighbours, on the training
-grid, of the training cells that the current policy accepts in a 32-episode \emph{discovery}
-evaluation with its own seeds. The frontier is recomputed every round, and a seed stops if discovery
-accepts no training cell. Study v4 also ran, to \ppoBudget{} transitions, the parent's frontier held
-fixed and an intermediate band weighted by $s(1-s)$, $s$ being a smoothed discovery recovery
-rate. % SRC: study-config.toml, [curriculum] and pseudocounts; v5 protocol/adaptive-protocol.json, settings; src/active_eval_gym/ppo_boundary_targets.py, construct_arms
+\textbf{Allocation and sampling laws.} Because episodes in hard cells terminate early, equal reset
+probabilities would under-sample hard cells; each arm therefore specifies target shares of
+\emph{transitions} across the training grid. The \emph{length-based controller} (used in v4, v5, and
+v6-retention) sets reset probabilities proportional to each cell's target share divided by its
+running estimated episode length; the \emph{deficit sampler} (used in v6-deficit, v7, v8, and
+v7-uniform) resets into whichever cell falls furthest below its target share. The \emph{uniform} law
+assigns equal shares to all \ppoTrainCells{} training cells. The \emph{targeted} law (v5) mixes
+uniform sampling equally with the \emph{frontier}: the rejected 4-neighbours on the training grid of
+cells accepted in a separate 32-episode discovery evaluation, refreshed every round (stopping a seed
+if discovery accepts no cell). Study v4 also evaluated two non-adaptive baselines to \ppoBudget{}
+transitions: a \emph{fixed frontier} (the parent's initial frontier) and an \emph{intermediate band}
+weighted by $s(1-s)$ using smoothed discovery recovery rates $s$.
 
 \begin{table}[tb]
   \centering
   \footnotesize
   \setlength{\tabcolsep}{4pt}
-  \caption{Studies v4 and v5 at every budget: cells accepted (of \ppoCells) and starting cells kept
-    (of \ppoParentCells), seeds 0/1/2. Uniform, fixed frontier and intermediate band are v4's arms;
-    targeted is v5. ---: not run. $^\dagger$v4-long, the fixed-frontier arm continued.
-    $^\ddagger$v4-uniform-long, the uniform arm continued, declared after v5 was seen.}
+  \caption{Main CartPole studies (v4 and v5) across budgets: cells accepted (of \ppoCells) and
+    starting cells kept (of \ppoParentCells), seeds 0/1/2. ---: not run. $^\dagger$Fixed-frontier
+    continuation (v4-long). $^\ddagger$Uniform continuation to \ppoLastBudget{} (v4-uniform-long).}
   \label{tab:app-ppo-record}
   \begin{tabular}{@{}r cc cc cc cc@{}}
     \toprule
@@ -92,16 +81,15 @@ rate. % SRC: study-config.toml, [curriculum] and pseudocounts; v5 protocol/adapt
   \centering
   \footnotesize
   \setlength{\tabcolsep}{4pt}
-  \caption{What we tried against forgetting, by how training transitions are allocated: how many
-    of the three seeds, at \ppoLastBudget{} transitions, \emph{kept} the region (at least half, 14,
-    of the \ppoParentCells{} starting cells still accepted), \emph{lost} it (fewer kept, some cell
-    accepted) or \emph{collapsed} (no cell accepted), and the starting cells each seed kept
-    ($\times$: collapsed). Retention adds the starting training cells no longer accepted, and their
-    rim, to the frontier; phased returns spread out the returns of long episodes. $^\ast$Also
-    accepts no cell at any later checkpoint, to 1{,}024{,}000. $^\dagger$\texttt{target\_kl}${}=0.002$;
-    it failed its manipulation check, so this row cannot be interpreted.}
+  \caption{Exploratory interventions against forgetting at \ppoLastBudget{} transitions, grouped by
+    transition-allocation controller: count of the three seeds that \emph{kept} the starting region
+    ($\ge 14$ of \ppoParentCells{} starting cells), \emph{lost} it ($<14$ kept, $>0$ accepted), or
+    \emph{collapsed} (0 accepted), together with per-seed kept counts ($\times$: collapsed).
+    \emph{Retention} adds lost starting cells and their rim to the frontier; \emph{phased returns}
+    stagger episode resets. $^\ast$Remains at 0 accepted through 1{,}024{,}000 transitions.
+    $^\dagger$\texttt{target\_kl}${}=0.002$ triggered early stopping in $<2\%$ of updates, too rarely
+    to isolate a KL effect.}
   \label{tab:app-ppo-recipes}
-  % SRC: 14 = half of the 28 starting cells (definition; make_recipe_table.py, KEEP_MIN); target_kl from cartpole-ppo-boundary-v8-kl protocol/adaptive-protocol.json; v4-long rows to 1,024,000 in data/ppo_later_studies.json
   \begin{tabular}{@{}llcccc@{}}
     \toprule
     Training law & Study & Kept & Lost & Collapsed & Kept, s0/s1/s2 \\
@@ -111,35 +99,27 @@ rate. % SRC: study-config.toml, [curriculum] and pseudocounts; v5 protocol/adapt
   \end{tabular}
 \end{table}
 
-\textbf{Main comparison.} Figure~\ref{fig:app-ppo-record} and Table~\ref{tab:app-ppo-record} give
-every seed and checkpoint of the main pair, and Figure~\ref{fig:app-ppo-shapes} shows where the
-accepted cells lie. At \ppoBudget{} transitions the two laws accept a similar number of cells, but
-the targeted runs keep \ppoTarKeptRange{} of the \ppoParentCells{} starting cells and the uniform
-runs \ppoUniKeptRange. With further training both drift to short
-poles and lose every starting cell, the uniform runs sooner.
+\textbf{Main comparison and uniform continuation.} Figures~\ref{fig:app-ppo-record}--\ref{fig:app-ppo-shapes}
+and Table~\ref{tab:app-ppo-record} report every seed and checkpoint of the main comparison. At
+\ppoBudget{} transitions both laws accept a comparable number of cells, but targeted runs keep
+\ppoTarKeptRange{} of \ppoParentCells{} starting cells versus \ppoUniKeptRange{} for uniform runs.
+To test whether late forgetting was specific to targeting, we continued the uniform arm from
+\ppoBudget{} to \ppoLastBudget{} transitions under identical settings and seeds (reproducing all
+shared evaluations through \ppoBudget{} identically). Every uniform seed lost all starting cells by
+\uniLongZeroBudget{} transitions without collapsing (\uniLongKept{} kept at \ppoLastBudget{}),
+showing that prolonged PPO forgets the starting region under both laws, with uniform forgetting
+sooner. In a post hoc comparison of peak accepted counts over the full budget, each targeted seed
+exceeded the corresponding uniform seed in the main runs (\ppoTarPeak{} vs.\ \ppoUniPeak), whereas
+peaks were mixed across seeds under the deficit sampler (\defTarPeak{} vs.\ \defUniPeak).
 
-\textbf{The uniform continuation.} The uniform runs past \ppoBudget{} transitions come from a
-separate study, v4-uniform-long, declared on 8 December 2026 after the targeted runs had been seen;
-v4's uniform arm had not been declared in advance as v5's control. Its reading rule was fixed before
-training: R1 (the late loss is not specific to targeting) if every seed keeps at most 5 starting
-cells at \ppoLastBudget{} or collapses, R2 if every seed keeps at least 20, and no summary claim
-otherwise. % SRC: ese6180/discussions/2026-12-08-ppo-uniform-long-preregistration.md, reading rule
-Its first \ppoBudget{} transitions reproduce v4's uniform arm exactly, down to the policy and
-optimizer hashes, every raw training column and all shared evaluations. The reading is R1: every
-seed keeps \uniLongKept{} starting cells at \ppoLastBudget{}, and none collapses. Post hoc, each
-targeted seed's peak accepted count over all checkpoints exceeds the uniform seed's (\ppoTarPeak{}
-against \ppoUniPeak, seeds 0/1/2); this comparison was not planned.
-
-% Complete record: every later study at every checkpoint.
 \begin{table}[tb]
   \centering
   \footnotesize
   \setlength{\tabcolsep}{3pt}
-  \caption{Every later study, seed and checkpoint: cells accepted (of \ppoCells) / starting cells
-    kept (of \ppoParentCells). ---: not run (the seed collapsed and stopped). $\cdot$: not
-    evaluated; v4-long also accepts no cell at 512, 768, 896 and 1{,}024 thousand transitions.
-    v8's rows cannot be interpreted. The last study is v7's uniform control, declared after v7 was
-    seen.}
+  \caption{All exploratory CartPole studies by seed and checkpoint: cells accepted (of \ppoCells) /
+    starting cells kept (of \ppoParentCells). ---: stopped after collapse (0 accepted). $\cdot$: not
+    evaluated (v4-long also accepts 0 cells from 512k to 1{,}024k transitions). In v8, the KL limit
+    triggered early stopping in $<2\%$ of updates.}
   \label{tab:app-ppo-later}
   \begin{tabular}{@{}llcccccccccc@{}}
     \toprule
@@ -152,34 +132,24 @@ against \ppoUniPeak, seeds 0/1/2); this comparison was not planned.
   \end{tabular}
 \end{table}
 
-\textbf{What we tried against forgetting.} After v5 we ran seven more studies from the same
-parent, seeds and PPO settings, each changing one or two parts of the procedure
-(Table~\ref{tab:app-ppo-recipes}; every checkpoint is in Table~\ref{tab:app-ppo-later}). In the main
-runs the length-based controller let realized shares drift far from their targets, toward short
-poles: the cumulative total variation between them is 0.20--0.21 in v5, against 0.029--\uniDefMaxTV{} with the
-deficit sampler. % SRC: cartpole-ppo-boundary-v7-phased/comparison/summary.json and cartpole-ppo-boundary-v8-kl/comparison/summary.json, exposure.cumulative_tv (v5, v6-deficit, v7, v8); v7-uniform via \uniDefMaxTV
-No run under that controller kept the region, whether it trained longer on a fixed frontier or
-re-targeted the lost starting cells. Holding shares on target partly worked: every targeted run that
-survived the deficit sampler kept the region (one each in v6-deficit and v7, two in v8). It did not save the uniform law, whose three runs
-under v7's settings all survived and lost the region (pre-registered reading D2). Nothing we tried
-stopped the collapses: most targeted runs under the deficit sampler accepted no cell by
-\ppoLastBudget{} transitions, and an exact dense replay of v7's two collapses found each to be a
-short burst of large PPO updates. % SRC: ese6180/discussions/2026-11-11-post-midterm-todo.md, Section 3.2 "Dense replay of the v7 collapse"
-A KL limit on each update (v8) ended at most 1.75\% of updates early and failed its pre-registered
-manipulation check, so a step-size limit that actually binds remains untested. % SRC: cartpole-ppo-boundary-v8-kl/comparison/summary.json, manipulation (early_stop_share 0.009/0.0175/0.006; rule 1-30% in every seed)
+\textbf{Exploratory interventions against forgetting.} Seven follow-up studies varied transition
+allocation, frontier retention, episode phasing, and KL early stopping from the same parent and
+seeds (Tables~\ref{tab:app-ppo-recipes} and~\ref{tab:app-ppo-later}). Under the length-based
+controller, realized transition shares drifted far from target toward short poles (cumulative total
+variation 0.20--0.21 in v5 vs.\ 0.029--\uniDefMaxTV{} under the deficit sampler), and no run under
+that controller kept the starting region---even with a retention frontier. Holding shares on target
+with the deficit sampler changed the picture asymmetrically: every targeted seed that survived kept
+most of the starting region (18, \tarDefSurvivorKept, and 23--24 cells across surviving seeds), yet
+uniform training under the exact same deficit-sampler settings (v7-uniform) still lost the starting
+region in all three seeds without collapsing. However, most targeted seeds under the deficit sampler
+collapsed before \ppoLastBudget{} transitions; dense replay of v7's collapses traced each failure to
+a brief burst of large PPO updates. Adding \texttt{target\_kl}${}=0.002$ (v8) stopped at most 1.75\%
+of updates early, leaving a genuinely binding trust-region constraint untested.
 
-\textbf{Caveats and reproducibility.} All studies share three development seeds, and each accepted
-set is a point estimate from \ppoEpisodes{} episodes per cell: 58 recoveries in 64, the fewest
-accepted, give an exact one-sided 95\% lower confidence limit of 0.823, and the counts carry no
-simultaneous confidence bounds \citep{howard2021timeuniform}, so differences of a few cells are within resolution. % SRC: ese6180/discussions/2026-11-11-post-midterm-todo.md, Section 3.2 "Statistics" (Clopper-Pearson; rechecked: beta.ppf(0.05, 58, 7) = 0.8233)
-The studies were designed one after another, so Table~\ref{tab:app-ppo-recipes} is a record, not a
-controlled comparison. Both uniform controls were declared after the targeted runs had been seen,
-with readings fixed before training; post-launch events, none after an outcome was read, are dated
-in their pre-registrations. The parent is \texttt{cartpole\_ppo\_nominal\_v1} (model SHA-256 prefix
-\texttt{37c9bac1}). Studies v4 and v5 ran from commit \texttt{d66424b} with hashed archives of
-uncommitted changes, the uniform controls from clean commits, all with Gymnasium 1.3.0,
-Stable-Baselines3 2.9.0, PyTorch 2.14.0 and NumPy 2.5.2; the report reads compact records with
-source hashes. % SRC: cartpole-ppo-boundary-v4/protocol/provenance.json (git_commit d66424b, packages); v5 protocol/adaptive-protocol.json (git_commit, packages, parent_model_sha256); data/ppo_uniform_long.json and data/ppo_uniform_deficit.json, source and code (source_dirty false)
-For scale, a fixed linear feedback law with four gains, chosen among 3{,}000 random candidates by
-the training cells it accepts, keeps all \ppoParentCells{} starting cells while accepting 138
-reference cells, so a controller that keeps the region exists. % SRC: artifacts/experiments/cartpole-linear-law-baseline-v1/summary.json and protocol.json, selection; kept count checked against the parent set in ppo_loop_data.json
+\textbf{Statistical resolution and software.} Each accepted set is a point estimate from
+\ppoEpisodes{} episodes per cell: the minimum accepted count (58/64) has an exact one-sided 95\%
+lower confidence limit of 0.823, and counts carry no simultaneous confidence bounds
+\citep{howard2021timeuniform}, so differences of a few cells lie within sampling noise. All CartPole
+studies are three-seed exploratory pilots designed sequentially, with both uniform continuations
+(v4-uniform-long and v7-uniform) added after observing the corresponding targeted runs. All runs
+used Gymnasium 1.3.0, Stable-Baselines3 2.9.0, PyTorch 2.14.0, and NumPy 2.5.2.

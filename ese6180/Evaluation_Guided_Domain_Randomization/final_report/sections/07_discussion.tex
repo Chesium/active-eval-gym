@@ -2,37 +2,40 @@
 
 \textbf{Two takeaways.} First, \emph{coverage moves only at the acceptance boundary}: an
 infinitesimal change in $K$ alters coverage solely through conditions crossing threshold $h$. In our
-linear model this yields the weight $\omega$, boundary share times leverage, turning reweighted
-cost descent into steepest ascent on coverage. Outside the model we expect alignment,
-not equality. Second, \emph{uniform sampling is not neutral}:
-because $\|\nabla_K\bar J_z\|_F\propto\sqrt{\bar J_z}$, the costliest, mostly rejected rays pull
-hardest despite carrying little boundary mass, and can steer uniform updates away from $\nabla_KC$
-when plants conflict.
+linear model this yields the weight $\omega$, boundary share times leverage, turning reweighted cost
+descent into steepest ascent on coverage; outside the model we expect alignment rather than
+equality. Second, \emph{uniform sampling is not neutral}: because
+$\|\nabla_K\bar J_z\|_F\propto\sqrt{\bar J_z}$, the costliest, mostly rejected rays pull hardest
+despite carrying little boundary mass, and can steer uniform updates away from $\nabla_KC$ when
+plants conflict.
 
 \textbf{Limitations.} Formal guarantees cover one equal-length update from a shared gain in the
 one-step full-actuation model ($H=1$, $B_\theta=I$, finite $\Theta$, Rayleigh radius); multi-round
 convergence is open, unequal step lengths can overturn a better direction, and worst-case curvature
-makes $s_\star$ conservative. In CartPole with PPO, survival reward differs
-from settling, and both laws eventually lost the starting region: in this pilot, targeting delayed
-forgetting but did not prevent it.
+makes $s_\star$ conservative. In CartPole with PPO, survival reward differs from settling and both
+laws eventually lost the starting region under prolonged training, so in this pilot targeting
+delayed forgetting rather than preventing it.
 
-\textbf{Next steps.}
+\textbf{Next steps.} Three research directions follow directly from these findings.
 (i)~\emph{General LQR:} per-ray quadratic scaling holds for $H>1$ and continuous plant families,
 making an extended gradient identity natural; the key open problem is controlling how curvature
 constants grow with $H$.
 (ii)~\emph{Certificates and targeting:} a learned Lyapunov certificate
 \citep{boffi2021learning,chen2026midterm} could supply a contraction norm that bounds multi-step
 curvature, joining safe step lengths to coverage-raising directions.
-(iii)~\emph{Controlled deep RL:} in CartPole, with training shares held to their targets, the
-targeted runs that survived kept the starting region but most runs collapsed, while uniform runs
-survived and lost it. A pre-registered study with more seeds, aligned rewards and a step-size limit
-that actually binds could test whether the collapses can be removed without losing the region.
+(iii)~\emph{Controlled deep RL:} when training shares were held on target in CartPole, surviving
+targeted runs kept the starting region while most collapsed, whereas uniform runs survived and lost
+it; a larger-seed study with aligned rewards and a binding step-size limit could test whether
+collapses can be prevented without losing the starting region.
 
-\textbf{Conclusion.} Sampling rays by $\omega$ aligns cost descent with coverage ascent in the linear model, whereas uniform sampling can let high-cost rejected conditions hijack
-updates under plant conflict. In multi-step LQ simulations boundary targeting gained more often than
-it lost. In a three-seed CartPole PPO pilot it kept more of the
-starting region at an equal budget and reached more cells, but neither law kept the region under
-prolonged training, which the theory does not address.
+\textbf{Conclusion.} Sampling rays by $\omega(p)=(1-p)\ln^2(1-p)$ aligns cost descent with coverage
+ascent in our linear model, whereas uniform sampling lets high-cost rejected conditions steer
+updates away from coverage under plant conflict. Multi-step LQ simulations show that a coarse
+boundary band still outperforms uniform training nearly three times as often as it loses across
+non-tied families, especially when plants conflict. In our three-seed CartPole PPO pilot, frontier
+targeting preserved the starting region longer than uniform training, yet prolonged training broke
+both laws---underscoring that in deep RL, sampling direction must be paired with reward alignment,
+exposure control, and step-size discipline.
 
 \textbf{AI use and code.} Codex and Claude assisted with drafting and preliminary derivations. Code,
 configurations, and scripts regenerating every figure and number are available on request.

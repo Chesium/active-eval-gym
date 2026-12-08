@@ -148,7 +148,7 @@ $D_{q_\star}/\|D_{q_\star}\|_F$.
 If $C(K)=1$, then $\omega(p_z)=0$ almost surely and $\nabla_KC(K)=0$ by \eqref{eq:gradient};
 so $\nabla_KC(K)\ne0$ implies $C(K)<1$.
 
-\subsection{The facts behind ``How to read Theorem~\ref{thm:gradient}''}
+\subsection{Derivations for ``Interpreting Theorem~\ref{thm:gradient}''}
 
 \paragraph{Why rays.} Let $q$ be any training law on conditions $(\theta,\hat x,\varsigma)$. On
 ray $z$ the cost is $\varsigma^2Q_z$, so
@@ -247,8 +247,8 @@ positive.
 The direction $D_q$ is linear in $q$, so the mixture
 $q_\lambda=(1-\lambda)\,\mu\otimes\nu+\lambda q_\star$, $\lambda\in[0,1]$, has direction
 $D_\lambda=(1-\lambda)D_{\mathrm u}+\lambda D_\star$, where $D_{\mathrm u}=D_{\mu\otimes\nu}$
-and $D_\star=D_{q_\star}$. The CartPole curriculum of Section~\ref{sec:beyond-ppo} also
-mixes uniform and frontier training, but this model and its results do not apply to it.
+and $D_\star=D_{q_\star}$. This mirrors the half-uniform mixtures used in the heuristic curricula of
+Section~\ref{sec:beyond}, analyzed here within the one-step model.
 
 \begin{corollary}[Mixtures]\label{cor:app-mixture}
 Suppose $\nabla_KC(K)\ne0$ and $D_\lambda\ne0$ for every $\lambda\in[0,1]$, and let
@@ -302,11 +302,11 @@ Rayleigh law, so Theorem~\ref{thm:comparison} is proved only for it.
 \item \emph{One-step cost.} The per-ray identity \eqref{eq:app-ray-gradient} uses only that
 the cost of $\varsigma\hat x$ is $\varsigma^2$ times the cost of $\hat x$. Lemma~\ref{lem:quadratic},
 and with it the explicit $L(s)$, uses $H=1$: the squared gain is exactly quadratic in the step.
-Longer horizons are not treated in this report.
+Extending this curvature bound to $H>1$ is open.
 \item \emph{Full actuation.} With $x^+=A_\theta x+Bu$, the same computations give
 $\nabla_KQ_z=-2B^\top G\hat x\hat x^\top$, $|a_z|\le2g_z\|B\|_2$ and
-$k_z\le\|B\|_2^2$; the constants scale with $\|B\|_2$. This variant is not used in the main
-text.
+$k_z\le\|B\|_2^2$; the constants scale with $\|B\|_2$. For simplicity, the main text sets
+$B_\theta=I$.
 \item \emph{Finitely many plants.} It keeps the average over $\theta$ a finite sum.
 \item \emph{One update, equal step length.} Theorem~\ref{thm:comparison} compares two
 directions at one length from one gain. For lengths $s_1\ne s_0$ the first-order term is

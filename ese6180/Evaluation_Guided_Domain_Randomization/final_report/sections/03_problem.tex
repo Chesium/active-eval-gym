@@ -12,11 +12,11 @@
   \end{minipage}
 \end{figure}
 
-\textbf{Plants and conditions.} Let $\Theta$ be a finite set of plants with positive weights
-$\mu_\theta$ summing to one. Plant $\theta$ evolves as $x_{t+1}=A_\theta x_t+B_\theta u_t$ with
-$x_t\in\R^n$, and a shared linear controller $u_t=-Kx_t$ yields the closed-loop matrix
-$G_\theta(K)=A_\theta-B_\theta K$. A \emph{condition} $(\theta,x_0)$ pairs a plant with an initial
-state. Over horizon $H\ge1$, its cost is
+\textbf{Plants and conditions.} We study a single linear state-feedback controller $u_t=-Kx_t$
+shared across a finite family of plants $\Theta$ with positive evaluation weights $\mu_\theta$
+summing to one. Plant $\theta$ evolves as $x_{t+1}=A_\theta x_t+B_\theta u_t$ with $x_t\in\R^n$,
+yielding the closed-loop matrix $G_\theta(K)=A_\theta-B_\theta K$. A \emph{condition}
+$(\theta,x_0)$ pairs a plant with an initial state. Over horizon $H\ge1$, its cost is
 $J_K(\theta,x_0)=\sum_{t=1}^{H}\|x_t\|_2^2$ with $x_t=G_\theta(K)^t x_0$. Given a threshold $h>0$,
 the condition is \emph{accepted} if $J_K(\theta,x_0)\le h$ and \emph{rejected} otherwise. When
 $H=1$, acceptance means that one closed-loop step lands inside the ball of radius $\rho=\sqrt{h}$.
@@ -52,4 +52,3 @@ not choose its direction.
 domain-randomization sense of ``robust'' in our title---rather than worst-case robust control or a
 count of stabilized plants. In Section~\ref{sec:main}, Proposition~\ref{prop:stability} links each
 plant's ray acceptance rates directly to its one-step contraction factor.
-

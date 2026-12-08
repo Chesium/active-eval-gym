@@ -1,52 +1,46 @@
-% Owner: W2b. Budget: no limit. Content: tmp/final-report-plan.md, Section 2.
-% Sources: final_presentation/make_figures.py (header; constants CHECK_*; random_family, check_family,
-% run_check, win_range, guaranteed_radius); final_presentation/numbers.tex (chk*, ex* macros).
-% Protocol constants below are hyperparameters taken from make_figures.py (plan Sec. 3, rule 5).
 \section{Numerical check of the one-step model}\label{app:check}
 
-The script \texttt{make\_figures.py} in \texttt{final\_presentation/} checks Theorem~\ref{thm:gradient}
-and Theorem~\ref{thm:comparison} on random plant families and computes the numbers of the
-example in Section~\ref{sec:finite}. It trains nothing and collects no rollouts; every
-quantity comes from the closed forms of Section~\ref{sec:main}. The protocol was fixed before
-any result was read, and every family is reported.
+This appendix documents the protocol and full results for the two-plant example and the
+\chkFamilies-family numerical check of Theorems~\ref{thm:gradient} and~\ref{thm:comparison}
+reported in Section~\ref{sec:finite}. Every quantity is evaluated directly from the closed forms of
+Section~\ref{sec:main}.
 
 \paragraph{Protocol.}
 \begin{itemize}
-\item \emph{Families.} \chkFamilies{} random families, seed \chkSeed. Each family has $n=2$ and
- 5 plants of equal weight. Each $A_\theta$ has independent standard normal entries and is % SRC: final_presentation/make_figures.py, CHECK_PLANTS = 5
- rescaled so that its spectral radius is drawn uniformly from $[0.4,0.95]$. The direction law % SRC: final_presentation/make_figures.py, CHECK_RADIUS_RANGE = (0.4, 0.95)
- $\nu$ is uniform on 64 equally spaced directions. The current gain is $K=0$. % SRC: final_presentation/make_figures.py, CHECK_DIRECTIONS = 64
-\item \emph{Threshold.} $c=\ln2\times(\text{median squared gain over rays})\times m$, with the
- multiplier $m$ cycling through $0.5$, $1$ and $2$; at $m=1$ the median ray is accepted half % SRC: final_presentation/make_figures.py, CHECK_MULTIPLIERS = (0.5, 1.0, 2.0)
- of the time.
-\item \emph{Gradient.} \eqref{eq:gradient} against central finite differences of $C$ in each
- entry of $K$, with step $10^{-6}$; relative error in the Frobenius norm.
-\item \emph{Bounds.} The remainder bound of Theorem~\ref{thm:comparison} for both unit
- directions $V_{\mathrm t}$ and $V_{\mathrm u}$, and the comparison \eqref{eq:comparison}, at 80 % SRC: final_presentation/make_figures.py, check_family (80 log-spaced steps, tolerance 1e-12)
- log-spaced step lengths from $10^{-4}$ to $5$, with tolerance $10^{-12}$. % SRC: final_presentation/make_figures.py, CHECK_MAX_STEP = 5.0
-\item \emph{Angle.} The angle between $V_{\mathrm u}$ and $\nabla_KC$.
-\item \emph{Guaranteed step and actual lead.} $s_\star$ by bisection on $sL(s)=\Delta$. The
- step at which the targeted lead ends is the first step on a grid of 2000 equally spaced % SRC: final_presentation/make_figures.py, win_range (points = 2001 including 0)
- lengths in $(0,5]$ at which $C(K+sV_{\mathrm t})\le C(K+sV_{\mathrm u})$, refined by
- bisection. A dip shorter than the grid spacing would be missed.
+\item \emph{Families.} \chkFamilies{} random families (seed \chkSeed), each with $n=2$ and 5
+  equally weighted plants. Each $A_\theta$ has i.i.d.\ standard normal entries rescaled to a
+  spectral radius drawn uniformly from $[0.4,0.95]$. The direction law $\nu$ is uniform on 64
+  equally spaced directions, and the initial gain is $K=0$.
+\item \emph{Threshold.} $c=\ln 2\times(\text{median squared gain over rays})\times m$, with $m$
+  cycling through $0.5$, $1$, and $2$ (at $m=1$ the median ray has acceptance rate $50\%$).
+\item \emph{Gradient and bounds.} Equation~\eqref{eq:gradient} is checked against central finite
+  differences in each entry of $K$ (step $10^{-6}$, relative Frobenius error). The remainder bound
+  of Theorem~\ref{thm:comparison} (for both $V_{\mathrm t}$ and $V_{\mathrm u}$) and the comparison
+  \eqref{eq:comparison} are checked at 80 log-spaced steps in $[10^{-4}, 5]$ to tolerance
+  $10^{-12}$.
+\item \emph{Guaranteed step and actual lead.} $s_\star$ is found by bisection on $sL(s)=\Delta$.
+  The actual end of the targeted lead is the first grid point among 2000 equally spaced steps in
+  $(0,5]$ with $C(K+sV_{\mathrm t})\le C(K+sV_{\mathrm u})$, refined by bisection.
 \end{itemize}
 
 \begin{figure}[htbp]
  \centering
  \includegraphics[width=0.62\linewidth]{step_bound}
- \caption{In the two-plant example of Sections~\ref{sec:main} and~\ref{sec:finite}, the actual
- targeted lead $C(K+sV_{\mathrm t})-C(K+sV_{\mathrm u})$ (solid) and its guaranteed lower bound
- $s\Delta-s^2L(s)$ from \eqref{eq:comparison} (dashed), on log axes, each drawn while positive.
- The bound is positive up to $s_\star=\exRadius$; the actual lead lasts to \exRange. The dot marks
- the step of length \exStep{} shown in Figure~\ref{fig:step}.}
+ \caption{Two-plant example of Sections~\ref{sec:main} and~\ref{sec:finite}: actual targeted lead
+   $C(K+sV_{\mathrm t})-C(K+sV_{\mathrm u})$ (solid) and guaranteed lower bound $s\Delta-s^2L(s)$
+   from \eqref{eq:comparison} (dashed) on log axes, each drawn while positive. The bound guarantees
+   a lead up to $s_\star=\exRadius$, while the actual lead persists to \exRange; the dot marks the
+   step $s=\exStep$ shown in Figure~\ref{fig:step}.}
  \label{fig:app-check}
 \end{figure}
 
 \begin{table}[htbp]
  \centering
  \small
- \caption{Results of the check on \chkFamilies{} random families (seed \chkSeed), and the
- two-plant example of Sections~\ref{sec:main} and~\ref{sec:finite}.}
+ \caption{Numerical verification of Theorems~\ref{thm:gradient} and~\ref{thm:comparison} on
+   \chkFamilies{} random five-plant families (seed \chkSeed; in the remaining
+   \the\numexpr\chkFamilies-\chkEnded\relax{} families the targeted lead lasts past step 5) and
+   exact parameters of the two-plant example in Sections~\ref{sec:main} and~\ref{sec:finite}.}
  \label{tab:app-check}
  \begin{tabular}{@{}lr@{}}
   \toprule
@@ -72,17 +66,3 @@ any result was read, and every family is reported.
   \bottomrule
  \end{tabular}
 \end{table}
-
-\paragraph{Reading.}
-The gradient identity holds to the accuracy of the finite differences, and the bounds hold at
-every tested step (Table~\ref{tab:app-check}; for the example, Figure~\ref{fig:app-check}).
-The guaranteed step is conservative: in the \chkEnded{} families where the targeted lead ends
-before step $5$, $s_\star$ is a median $\chkRatio$ of the step where it ends; in the other
-\the\numexpr\chkFamilies-\chkEnded\relax{} families the lead lasts past step $5$. The cause is
-that $L(s)$ bounds the curvature of every ray by the worst case over all rays and all unit
-directions. The example of Section~\ref{sec:finite} is atypical in one respect: its uniform
-step points $\exAngle^\circ$ from $\nabla_KC$ and lowers coverage. In the random families the
-median angle is $\chkAngleMedian^\circ$ (Figure~\ref{fig:step}, right), and only
-\chkOverNinety{} of \chkFamilies{} uniform steps lower coverage at first order. In most
-families the uniform step also raises coverage, but less per unit step than the targeted one.
-

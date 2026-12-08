@@ -1,11 +1,11 @@
 \section{Finite steps: targeted beats uniform below an explicit step size}\label{sec:finite}
 
-Theorem~\ref{thm:gradient} is a first-order statement about gradient directions. To compare finite
-updates, we evaluate the targeted step $K+sV_{\mathrm t}$ against the uniform step
-$K+sV_{\mathrm u}$ at equal Frobenius length $s>0$, where
-$V_{\mathrm t}=\nabla_KC/\|\nabla_KC\|_F$ and $V_{\mathrm u}=D_{\mu\otimes\nu}/\|D_{\mu\otimes\nu}\|_F$.
-The first-order lead of targeting over uniform sampling is
-$\Delta=\langle\nabla_KC(K),V_{\mathrm t}-V_{\mathrm u}\rangle_F$.
+Because Theorem~\ref{thm:gradient} is a first-order statement about gradient directions, we now
+compare finite equal-length updates $K+sV_{\mathrm t}$ and $K+sV_{\mathrm u}$ and derive an
+explicit step-size radius below which targeting strictly wins. Here
+$V_{\mathrm t}=\nabla_KC/\|\nabla_KC\|_F$, $V_{\mathrm u}=D_{\mu\otimes\nu}/\|D_{\mu\otimes\nu}\|_F$,
+and $\Delta=\langle\nabla_KC(K),V_{\mathrm t}-V_{\mathrm u}\rangle_F$ is the first-order lead of
+targeting over uniform sampling.
 
 \begin{figure}[t]
  \centering
@@ -68,12 +68,12 @@ gain on Plant A---and raises coverage to \exCovTargeted\% (Figure~\ref{fig:step}
 Theorem~\ref{thm:comparison} guarantees a targeted lead up to $s_\star=\exRadius$, while the actual
 lead persists to $s=\exRange$.
 
-To test how typical this behaviour is, Appendix~\ref{app:check} evaluates Theorem~\ref{thm:comparison}
-across \chkFamilies{} random five-plant families. Every theoretical bound holds with zero
-violations. Because $L(s)$ bounds curvature by the worst ray and worst direction simultaneously,
-$s_\star$ is conservative---typically roughly four orders of magnitude smaller than the step where
-the targeted lead actually ends (median ratio $\chkRatio$). The two-plant example is also
-deliberately sharp: across the \chkFamilies{} random families, the uniform direction sits at a
-median angle of $\chkAngleMedian^\circ$ from $\nabla_KC$ (Figure~\ref{fig:step}, right), and only
-\chkOverNinety{} uniform steps actually lower coverage at first order. In most families uniform
-sampling still improves coverage, just more slowly per unit step than targeting.
+Across \chkFamilies{} random five-plant families, Theorem~\ref{thm:comparison} holds with zero
+violations, showing that the guaranteed radius $s_\star$ is conservative and that uniform steps
+usually still raise coverage---just more slowly than targeting (Appendix~\ref{app:check}). Because
+$L(s)$ bounds curvature by the worst ray and worst direction simultaneously, $s_\star$ is typically
+roughly four orders of magnitude smaller than the step where the targeted lead actually ends (median
+ratio $\chkRatio$). The two-plant example is also deliberately sharp: across the \chkFamilies{}
+random families, the uniform direction sits at a median angle of $\chkAngleMedian^\circ$ from
+$\nabla_KC$ (Figure~\ref{fig:step}, right), and only \chkOverNinety{} uniform steps lower coverage
+at first order.

@@ -14,9 +14,10 @@ initial state---whose closed-loop cost stays below a target threshold. Coverage 
 proxy for robustness across a fixed evaluation family, distinct from worst-case robust control. We
 ask: \emph{which training distribution raises coverage the most?}
 
-\textbf{Two feedback loops.} Our setting couples two loops (Figure~\ref{fig:loop}). The inner loop
-is the closed-loop plant under $u=-Kx$. The outer loop evaluates which conditions the current
-controller accepts, builds a training law $q$ from that evaluation, updates $K$, and repeats.
+\textbf{Two feedback loops.} Our setting couples an inner control loop ($u=-Kx$) with an outer
+evaluation-guided loop that updates the training distribution $q$ from current acceptance rates
+(Figure~\ref{fig:loop}). Each outer round evaluates which conditions the current controller accepts,
+builds $q$ from those rates, updates $K$, and repeats.
 
 \textbf{Why this is an L4DC problem.} The controller generates the closed-loop trajectories that
 judge and retrain it. Its rollouts determine each condition's acceptance rate, which in turn sets
@@ -27,7 +28,8 @@ remains targeted. Closed-loop stability also constrains each update: in earlier 
 stable. That certificate governs only \emph{step length}; choosing \emph{step direction} via $q$ is
 what we study here.
 
-\textbf{Contributions.} Our results pair exact linear theory with empirical stress tests:
+\textbf{Contributions.} Our results pair exact linear theory with empirical tests as the model's
+assumptions are relaxed:
 \begin{enumerate}
 \item \emph{Exact coverage gradient and finite-step guarantee} (Sections~\ref{sec:main}--\ref{sec:finite}).
   In a one-step linear model with Gaussian starts, the coverage gradient equals the training-cost
@@ -36,10 +38,14 @@ what we study here.
   (Theorem~\ref{thm:gradient}). Below an explicit step size $s_\star$, one update sampled by
   $\omega$ raises coverage and beats an equal-length uniform step (Theorem~\ref{thm:comparison},
   Corollary~\ref{cor:targeting}).
-\item \emph{Beyond the model} (Sections~\ref{sec:beyond-laws}--\ref{sec:beyond-lq}). The
-  reweighting stays exact for any radial start law with a density, and in multi-step LQ simulations
-  targeting gained more coverage than uniform about three times as often as it gained less. % SRC: \linTarWins/\linUniWins = 303/105
-\item \emph{CartPole with PPO} (Section~\ref{sec:beyond-ppo}). In a three-seed pilot, frontier targeting
-  kept the starting region that uniform training forgot at an equal budget and reached higher peak
-  coverage; neither law kept it under prolonged training.
+\item \emph{General start laws and multi-step LQ control} (Sections~\ref{sec:beyond-laws}--\ref{sec:beyond-lq}).
+  Ray reweighting stays exact for any continuous radial start law, though the peak and shape depend
+  on the distribution. In multi-step LQ simulations with a coarse boundary band and
+  certificate-capped steps, targeting outperformed uniform nearly three times as often as it lost
+  across non-tied families, with roughly two-fifths tied and gains concentrated where plants
+  conflict.
+\item \emph{CartPole with PPO} (Section~\ref{sec:beyond-ppo}). In a three-seed pilot, frontier
+  targeting retained nearly all of the starting region at an equal budget while uniform training
+  eroded a third to half of it; under prolonged training, neither law retained the region without
+  suffering late collapses.
 \end{enumerate}
