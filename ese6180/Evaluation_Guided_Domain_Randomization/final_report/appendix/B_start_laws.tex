@@ -1,0 +1,125 @@
+% Owner: W2b. Budget: no limit. Content: tmp/final-report-plan.md, Section 2.
+% Sources: ese6180/discussions/2026-11-30-why-reweight-pairs.md, Sec. 7; final_presentation/make_figures.py
+% (run_law_check, constants LAW_*); final_presentation/numbers.tex (law* macros).
+\section{Other start distributions}\label{app:laws}
+
+Section~\ref{sec:main} assumes a Rayleigh start radius. Here we keep everything else in
+Definition~\ref{def:setting} ($x\in\R^n$, any direction law $\nu$) and change the radius law.
+The gradient identity keeps its form with another weight; this is proved below
+(Proposition~\ref{prop:app-general-weight}) and checked numerically. The hump of $\omega$,
+and the step guarantee of Section~\ref{sec:finite}, are not kept in general. The cost-band
+route for laws without a density is only drafted.
+
+\paragraph{Setting.}
+On the ray $z$, the start radius is $s_z\tau$, where $\tau$ has a density $f_0$ on
+$[0,\infty)$ with distribution function $F_0$ and second moment $m_0=\E[\tau^2]$. The shape
+$f_0$ is the same on every ray; the scale $s_z>0$ may depend on the direction but not on $K$.
+Write $\hat J_z=g_z^2$ for the cost of the unit start, so the ray's mean cost is
+$\bar J_z=m_0s_z^2\hat J_z$, and let $t_z=\sqrt{h/\hat J_z}/s_z=\sqrt{hm_0/\bar J_z}$ be the
+threshold radius in units of the scale. The Rayleigh law of the main text is
+$f_0(t)=te^{-t^2/2}$, $m_0=2$, $s_z=\sigma$.
+
+\begin{proposition}[General weight]\label{prop:app-general-weight}
+Let $\nu$ be finite, and suppose $\hat J_z>0$ and $f_0$ is continuous at $t_z$ for every ray
+with $\mu_\theta\nu(\hat x)>0$. Then $p_z=F_0(t_z)$, $C(K)=\E_z[p_z]$, and
+\begin{equation}\label{eq:app-general-weight}
+ \nabla_KC(K)=\frac1h\,\E_z\big[W_z\,(-\nabla_K\bar J_z)\big],\qquad
+ W_z=\frac{t_z^3f_0(t_z)}{2m_0}.
+\end{equation}
+Since $p_z=F_0(t_z)$ and $f_0$ is shared by all rays, $W_z$ is a function of $p_z$ alone
+wherever $F_0$ is invertible; we write $W(p)$. For the Rayleigh law, $W(p)=\omega(p)$.
+\end{proposition}
+
+\begin{proof}
+A start on ray $z$ is accepted exactly when $s_z^2\tau^2\hat J_z\le h$, that is, when
+$\tau\le t_z$; so $p_z=F_0(t_z)$, and $C=\E_z[p_z]$ as in Lemma~\ref{lem:closed}. Since
+$t_z=(hm_0)^{1/2}\bar J_z^{-1/2}$,
+$\nabla_Kt_z=-\tfrac12t_z\bar J_z^{-1}\nabla_K\bar J_z=-\frac{t_z^3}{2hm_0}\nabla_K\bar J_z$,
+using $\bar J_z=hm_0/t_z^2$. As $F_0'(t_z)=f_0(t_z)$,
+$\nabla_Kp_z=f_0(t_z)\nabla_Kt_z=\frac1hW_z(-\nabla_K\bar J_z)$. Sum over the finitely many
+rays. For the Rayleigh law, put $u=t^2/2$: then $F_0(t)=1-e^{-u}$ and
+$t^3f_0(t)/4=t^4e^{-t^2/2}/4=u^2e^{-u}=\omega(p)$.
+\end{proof}
+
+The weight factors as in Section~\ref{sec:main}:
+$W_z=\tfrac12t_zf_0(t_z)\times t_z^2/m_0$. The first factor is the share of the ray's
+starts in a thin band of relative cost at the threshold: $J\in[h,(1+\varepsilon)h]$ means
+$\tau\in[t_z,t_z\sqrt{1+\varepsilon}]$, which has probability
+$\tfrac12\varepsilon\,t_zf_0(t_z)+o(\varepsilon)$. The second is the leverage of the
+boundary start: its radius is $s_zt_z$, so its cost gradient is
+$s_z^2t_z^2\nabla_K\hat J_z=(t_z^2/m_0)\nabla_K\bar J_z$. The same argument extends to
+infinite $\nu$ when differentiation under the expectation is justified; we do not need this.
+
+\paragraph{What each property of the weight needs.}
+\begin{itemize}
+\item \emph{Reweighting rays gives the exact gradient}: a radial density continuous at the
+threshold radii. Since $W_z\ge0$, the reweighted law is a valid sampling law.
+\item \emph{$W$ depends on the acceptance rate alone}: the rays share one radius law up to
+scale. This holds for every Gaussian centred at the origin and for a uniform start on a disk or
+a box that contains the origin.
+\item \emph{$W\to0$ as $p\to0$}: automatic when $f_0$ is bounded near $0$, since
+$t^3f_0(t)\to0$.
+\item \emph{$W\to0$ as $p\to1$}: $t^3f_0(t)\to0$ at the outer end of the support. A uniform
+start violates this: its weight jumps to zero at full acceptance.
+\item \emph{Location of the peak}: $W$ is largest where $t^3f_0(t)$ is, since $F_0$ is
+increasing; at an interior peak, $d\ln f_0/d\ln t=-3$.
+\end{itemize}
+
+\paragraph{Examples.}
+\emph{Gaussian start in $\R^n$.} The radius has the chi law with $n$ degrees of freedom,
+$f_0(t)\propto t^{n-1}e^{-t^2/2}$, $m_0=n$, $s_z=\sigma$. Then $W\propto t^{n+2}e^{-t^2/2}$,
+which is largest at $t^2=n+2$. The peak acceptance rate is
+$\Pr[\chi^2_n\le n+2]$: $1-e^{-2}\approx\exPeakRate\%$ for $n=2$,
+$1-4e^{-3}\approx\lawPeakFour\%$ for $n=4$, and $1-13e^{-4}\approx\lawPeakSix\%$ for $n=6$. As
+$n$ grows it tends to $50\%$, because $(\chi^2_n-n)/\sqrt{2n}$ is asymptotically standard
+normal and $2/\sqrt{2n}\to0$. So the $\exPeakRate\%$ peak belongs to the Rayleigh radius, not
+to Gaussian starts in general. Sections~\ref{sec:main} and~\ref{sec:finite} assume the
+Rayleigh radius in any dimension for this reason.
+
+\emph{Uniform start on a disk or a box in the plane.} On each ray the radius has $f_0(t)=2t$
+on $[0,1]$, $m_0=\frac12$, $F_0(t)=t^2$; the scale $s_z$ is the distance from the origin to
+the boundary in direction $\hat x$ (constant for a disk), and for the box $\nu$ is
+proportional to $s_z^2$. For $p_z<1$, $t_z=\sqrt{p_z}$ and $W=2p_z^2$. When $t_z>1$ the
+ray is fully accepted and $W=0$. Reweighting is still exact, and it still targets the
+boundary: only rays whose boundary point lies inside the support get weight. But the rule is
+``favour the rays closest to full acceptance, and drop them when they reach it'', not
+intermediate difficulty. Coverage has a kink at $K$ where some ray has $t_z=1$; there it is
+not differentiable.
+
+\emph{Fixed radius or a finite grid of starts.} Every $p_z$ is $0$ or $1$, and coverage is
+piecewise constant in $K$, so it has no useful gradient. An alternative is to train on a cost
+band around the threshold, which ascends a smoothed coverage; this route is drafted in our
+notes and not claimed here.
+
+\emph{The step guarantee.} Theorem~\ref{thm:comparison} uses the derivative bounds
+$4e^{-2}/c$ and $\kappa/c^2$ of the Rayleigh acceptance function, and a $C^2$ acceptance rate.
+Neither holds as stated for the uniform laws, and the constants differ for the chi laws. We
+claim no step guarantee for any law in this appendix other than the Rayleigh radius.
+
+\begin{figure}[ht]
+ \centering
+ \includegraphics[width=0.6\linewidth]{start_laws}
+ \caption{The weight of a ray against its acceptance rate for other start laws, each scaled
+ so that its largest value is $1$ (scaling does not change the sampling law it defines).
+ Gaussian starts in $\R^2$, $\R^4$ and $\R^6$ give humps that peak at \exPeakRate\%,
+ \lawPeakFour\% and \lawPeakSix\%. A uniform start in a box gives $W=2p^2$, which rises until
+ the ray is fully accepted and then drops to zero (open and filled dots at $100\%$). The
+ legend's ``pair'' is a ray.}
+ \label{fig:app-start-laws}
+\end{figure}
+
+\paragraph{Numerical check.}
+The presentation script (\texttt{make\_figures.py}, function \texttt{run\_law\_check})
+compares \eqref{eq:app-general-weight} with central finite differences of $C$ for five start
+laws: Gaussian in $\R^2$, $\R^4$ and $\R^6$, uniform on the unit disk, and uniform on the
+square $[-1,1]^2$. For each law it draws \lawFamilies{} random families (seed \lawSeed). The
+protocol was fixed before any result was read, and every family is reported. Each family has
+3 plants of equal weight, each $A_\theta$ with standard normal entries rescaled to a spectral % SRC: final_presentation/make_figures.py, LAW_PLANTS = 3, CHECK_RADIUS_RANGE = (0.4, 0.95)
+radius drawn uniformly from $[0.4,0.95]$, and 96 directions: random unit vectors for the % SRC: final_presentation/make_figures.py, LAW_DIRECTIONS = 96
+Gaussian laws, and equally spaced angles for the disk and the square (with $\nu\propto s_z^2$
+for the square). The current gain has independent $N(0,0.1^2)$ entries. The threshold $h$ is % SRC: final_presentation/make_figures.py, LAW_GAIN_SCALE = 0.1
+the value at which the ray with the median scaled unit cost $s_z^2\hat J_z$ is accepted with
+probability $\frac12$, multiplied by a factor that cycles through $0.5$, $1$ and $2$. The % SRC: final_presentation/make_figures.py, CHECK_MULTIPLIERS = (0.5, 1.0, 2.0)
+finite-difference step is $10^{-6}$. The largest relative error, over all laws and families,
+is $\lawGradError$. The uniform families include rays on both sides of the kink at full
+acceptance.

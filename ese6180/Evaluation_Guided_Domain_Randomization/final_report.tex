@@ -1,0 +1,66 @@
+% ESE 6180 final report. L4DC (PMLR) format: at most 10 pages of main text;
+% references and the appendix (supplementary material) do not count.
+% Build from the repository root:  python3 ese6180/build_report.py --target final
+% Plan, page budget, notation and label registry: tmp/final-report-plan.md
+\documentclass{l4dc2026}
+\usepackage{times}
+\usepackage{flafter}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shadows}
+\hypersetup{pdftitle={How Should We Domain Randomize for Robust Control?},
+  pdfauthor={Shimin Chen}}
+\title[How Should We Domain Randomize for Robust Control?]{How Should We Domain Randomize\newline
+  for Robust Control?}
+\author{\Name{Shimin Chen} \Email{cshimin@engineering.upenn.edu}}
+% Blank the proceedings banner on page 1 (as in the midterm report).
+\makeatletter
+\g@addto@macro\ps@jmlrtps{\def\@oddhead{}\let\@evenhead\@oddhead}
+\makeatother
+
+% Shared notation (see the plan, Section 3, rule 9). Keep additions here, not in sections.
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+% Generated table rows (final_report/tables/): the TeX primitive \input stays expandable, so a
+% \bottomrule may follow the rows; LaTeX's \input would end the alignment row first.
+\makeatletter\newcommand{\inputrows}[1]{\@@input #1 }\makeatother
+
+% Colours of the presentation figures, for any TikZ figure that must match them.
+\definecolor{colUni}{HTML}{2A78D6}
+\definecolor{colTar}{HTML}{EB6834}
+\definecolor{colCov}{HTML}{C2188B}
+\definecolor{colCost}{HTML}{168A16}
+\definecolor{colWt}{HTML}{C8501E}
+
+% Numbers: generated (do not edit), quoted with sources, and report-only (generated).
+\input{final_presentation/numbers}
+\input{final_presentation/quoted}
+\input{final_report/quoted_report}
+\input{final_report/numbers_report}
+\graphicspath{{final_report/figs/}{final_presentation/figs/}{midterm_assets/}}
+
+\begin{document}
+\maketitle
+\input{final_report/sections/00_abstract}
+\input{final_report/sections/01_introduction}
+\input{final_report/sections/02_related_work}
+\input{final_report/sections/03_problem}
+\input{final_report/sections/04_main_result}
+\input{final_report/sections/05_finite_steps}
+\input{final_report/sections/06_beyond}
+\input{final_report/sections/07_discussion}
+\label{final_body_end}
+
+\clearpage
+\label{final_references_start}
+\bibliography{references.bib}
+
+\clearpage
+\appendix
+\input{final_report/appendix/A_proofs}
+\input{final_report/appendix/B_start_laws}
+\input{final_report/appendix/C_numerical_check}
+\input{final_report/appendix/D_multistep}
+\input{final_report/appendix/E_cartpole}
+\input{final_report/appendix/F_dictionary}
+\end{document}

@@ -1,0 +1,34 @@
+% Owner: W2a. Fig 1, left panel: the two feedback loops.
+% Ported from slide 1 of final_presentation/main.tex (first numbered frame).
+% Beamer's deckblue/deckorange are replaced by grey and the report's colTar.
+% Input from final_report/sections/03_problem.tex inside the figure labelled fig:loop.
+\begin{tikzpicture}[>={Stealth[length=1.8mm]},
+    box/.style={rounded corners=2pt,draw=black!60,fill=black!4,line width=0.6pt,
+                align=center,font=\footnotesize,inner sep=2.5pt,minimum height=0.85cm},
+    many/.style={box,fill=white,double copy shadow={shadow xshift=0.75mm,
+                shadow yshift=0.75mm,draw=black!60,fill=black!4}},
+    hot/.style={box,draw=colTar,fill=colTar!14,line width=1pt},
+    lab/.style={font=\scriptsize,text=black!75}]
+  % Inner loop: many plants and starts, one controller.
+  \node[many,text width=2.55cm] (plant) at (0.3,1.95)
+    {\textbf{many} plants $\theta$,\\random starts $x_0$\\$x^+=A_\theta x+B_\theta u$};
+  \node[box,text width=1.9cm] (ctrl) at (4.75,1.95) {\textbf{one} controller\\$u=-Kx$};
+  \draw[->,black!70] ([yshift=1.6mm]plant.east) --
+    node[lab,above] {state $x$} ([yshift=1.6mm]ctrl.west);
+  \draw[->,black!70] ([yshift=-1.6mm]ctrl.west) --
+    node[lab,below] {input $u$} ([yshift=-1.6mm]plant.east);
+  \node[lab,anchor=south,text=black!55] at ($(plant.north east)!0.5!(ctrl.north west)+(0,0.05)$)
+    {inner loop};
+  % Outer loop: evaluate, choose, train.
+  \node[box,text width=1.9cm] (eval) at (-0.05,0) {\textbf{Evaluate}\\acceptance};
+  \node[hot,text width=1.75cm] (pick) at (2.4,0) {\textbf{Choose}\\conditions $q$};
+  \node[box,text width=1.75cm] (train) at (4.8,0) {\textbf{Train}\\update $K$};
+  \draw[->,black!70] (eval.north |- plant.south) -- node[lab,left] {rollouts} (eval.north);
+  \draw[->,black!70] (eval) -- (pick);
+  \draw[->,black!70] (pick) -- (train);
+  \draw[->,black!70] (train.north) -- node[lab,right] {new $K$} (train.north |- ctrl.south);
+  \node[lab,text=colWt,anchor=north,align=center] at ([yshift=-0.5mm]pick.south)
+    {outer loop:\\[-1pt]this report};
+  \node[lab,text=black!55,anchor=north,align=center] at ([yshift=-0.5mm]train.south)
+    {step length: learned\\[-1pt]Lyapunov certificate};
+\end{tikzpicture}

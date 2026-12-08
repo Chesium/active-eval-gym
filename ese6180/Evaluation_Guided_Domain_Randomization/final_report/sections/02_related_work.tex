@@ -1,0 +1,30 @@
+% Owner: W2a. Budget: 0.4 page, about 250 words. Content: tmp/final-report-plan.md, Section 2.
+\section{Related work}\label{sec:related}
+
+\textbf{Domain randomization for control.} Domain randomization synthesizes one controller by
+minimizing its average cost over a distribution of plants. For linear quadratic control, with a
+suitably chosen sampling distribution, it attains the optimal asymptotic rate of excess cost,
+matching certainty equivalence \citep{fujinami2025sample}. Policy gradient on the sampled
+domain-randomized LQR cost converges when the sampled systems are similar enough, and an
+entropic-risk variant that up-weights high-cost systems was tested numerically, without
+guarantees \citep{fujinami2025domain}.
+% Checked against arXiv:2503.24371 and the PMLR v283 abstract on 8 Dec (W3).
+Automatic domain randomization widens the randomization ranges when
+performance at their edges passes a threshold \citep{akkaya2019solving}. We instead keep the
+evaluation distribution fixed and ask how to weight training within it.
+
+\textbf{Curricula and environment design.} RL curricula train on conditions of intermediate
+difficulty. Reverse curriculum generation keeps the start states whose success rate lies in a
+fixed band, from 0.1 to 0.9 \citep{florensa2017reverse}. % SRC: final_presentation/script.md, Frame 2, "If asked how this relates to RL curricula"
+Prioritized level replay revisits levels with a high estimated learning potential
+\citep{jiang2021prioritized}, and \citet{rutherford2024noregrets} sample the levels an agent
+solves sometimes but has not mastered. These rules are empirical. We derive a weight on the
+acceptance rate, with its peak at \exPeakRate\%, in a linear model only; this does not explain
+why those methods work.
+
+\textbf{Certificates and safe learning.} \citet{boffi2021learning} learn stability certificates
+from trajectory data, with generalization bounds. \citet{berkenkamp2017safe} keep model-based
+RL inside a region that a Lyapunov function certifies as stable, and expand it as the model
+improves. Our midterm report adapted the first approach to discrete time and used the
+certificate to limit each controller update \citep{chen2026midterm}. Here the certificate only
+bounds the step length; we study the step direction.

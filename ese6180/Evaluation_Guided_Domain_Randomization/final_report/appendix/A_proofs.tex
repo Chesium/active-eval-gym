@@ -1,0 +1,315 @@
+% Owner: W2b. Budget: no limit. Content: tmp/final-report-plan.md, Section 2.
+% Source: Report_Sections/08_one_step_contraction.tex, re-checked step by step.
+% Changes against 08 (see tmp/handoffs/W2b.md): the case g_z = 0 in Theorem thm:gradient;
+% Z > 0 holds exactly when C(K) < 1; steepest ascent needs grad C != 0; the corollary also
+% states that the targeted step raises coverage; the w = 0 case of the mixture corollary.
+\section{Proofs for Sections~\ref{sec:main} and~\ref{sec:finite}}\label{app:proofs}
+
+Throughout, the setting is Definition~\ref{def:setting} with two generalizations that
+the proofs allow: $x\in\R^n$, and any direction law $\nu$ on the unit sphere
+$S^{n-1}$. The radius $\varsigma$ is Rayleigh with scale $\sigma$ and independent of
+$\hat x$ and $\theta$. (For $n=2$ and $\nu$ uniform this is the Gaussian start of the main
+text.) For a ray $z=(\theta,\hat x)$ we write $G=G_\theta(K)$, $Q_z=g_z^2=\|G\hat x\|_2^2$,
+and $\E_z$ for the expectation over $z\sim\mu\otimes\nu$. The inner product
+$\langle\cdot,\cdot\rangle_F$ and the norm $\|\cdot\|_F$ are the Frobenius ones;
+$\|\cdot\|_2$ is the Euclidean norm of a vector and the spectral norm of a matrix. Recall
+$c=\rho^2/(2\sigma^2)=h/(2\sigma^2)$.
+
+\subsection{Two facts about the acceptance function}
+
+\begin{lemma}\label{lem:app-pi}
+Let $\phi(t)=e^{-c/t}$ for $t>0$ and $\phi(t)=0$ for $t\le0$. Then $\phi$ is infinitely
+differentiable on $\R$, every derivative of $\phi$ vanishes on $(-\infty,0]$, and
+$\pi=1-\phi$ on $[0,\infty)$. For $t>0$, with $u=c/t$,
+\[
+ \pi'(t)=-\frac{u^2e^{-u}}{c},\qquad \pi''(t)=\frac{(2u^3-u^4)\,e^{-u}}{c^2},
+\]
+and
+\[
+ \sup_{t>0}|\pi'(t)|=\frac{4e^{-2}}{c},\qquad \sup_{t>0}|\pi''(t)|=\frac{\kappa}{c^2},
+ \qquad \kappa=(3+\sqrt3)^3(1+\sqrt3)\,e^{-(3+\sqrt3)}\approx\exKappa.
+\]
+\end{lemma}
+
+\begin{proof}
+For $t>0$, each derivative of $\phi$ has the form $P_k(1/t)\,e^{-c/t}$ with a polynomial
+$P_k$, and tends to $0$ as $t\downarrow0$. So $\phi$ is $C^\infty$ on $\R$ and all its
+derivatives vanish at $0$. Differentiating $\pi(t)=1-e^{-c/t}$ gives
+$\pi'(t)=-(c/t^2)e^{-c/t}=-u^2e^{-u}/c$, and
+\[
+ \pi''(t)=-c\,e^{-c/t}\Big(-\frac{2}{t^3}+\frac{c}{t^4}\Big)
+ =\frac{e^{-u}}{c^2}\,(2u^3-u^4).
+\]
+As $t$ ranges over $(0,\infty)$, $u$ ranges over $(0,\infty)$. The function $u^2e^{-u}$ has
+derivative $(2u-u^2)e^{-u}$, so its maximum is $4e^{-2}$, at $u=2$. The function
+$f(u)=(2u^3-u^4)e^{-u}$ has derivative $f'(u)=u^2(u^2-6u+6)e^{-u}$, with zeros at
+$u=3\mp\sqrt3$. Since $f\to0$ as $u\downarrow0$ and as $u\to\infty$, $\sup|f|$ is
+attained at one of them. Now $f(3-\sqrt3)\approx0.42$, while
+$f(3+\sqrt3)=-(3+\sqrt3)^3\big((3+\sqrt3)-2\big)e^{-(3+\sqrt3)}=-\kappa$, with
+$\kappa\approx2.550$. Hence $\sup|f|=\kappa$.
+\end{proof}
+
+\subsection{Proof of Lemma~\ref{lem:closed} (closed form)}
+
+\begin{proof}
+Fix a ray $z$. The start $\varsigma\hat x$ is accepted exactly when
+$\varsigma^2Q_z\le\rho^2$. If $Q_z=0$ this always holds, and $p_z=1=\pi(0)$. Otherwise it
+holds exactly when $\varsigma^2\le\rho^2/Q_z$, which has probability
+$1-e^{-\rho^2/(2\sigma^2Q_z)}=\pi(Q_z)$. Since $\E[\varsigma^2]=2\sigma^2$, the mean cost is
+$\bar J_z=2\sigma^2Q_z$, and $h/\bar J_z=\rho^2/(2\sigma^2Q_z)=c/Q_z$; so
+$p_z=1-e^{-h/\bar J_z}$. The radius is independent of $(\theta,\hat x)$, so conditioning
+on the ray gives $C(K)=\E_z[p_z]$.
+
+For smoothness, $p_z=1-\phi(Q_z(K))$ with $\phi$ from Lemma~\ref{lem:app-pi}, and
+$Q_z(K)=\|(A_\theta-K)\hat x\|_2^2$ is a polynomial in $(K,\hat x)$. So $p_z$ is $C^\infty$
+in $K$, and each of its $K$-derivatives is continuous in $(K,\hat x)$, hence bounded on
+$\{\|K\|_F\le R\}\times S^{n-1}$ for every $R$. Differentiation under the expectation over
+$\hat x$ (dominated convergence) and the finite sum over $\theta$ show that $C$ is $C^\infty$,
+with $\nabla_K^kC=\E_z[\nabla_K^kp_z]$ for every $k$.
+\end{proof}
+
+\subsection{Proof of Proposition~\ref{prop:stability} (stability meaning)}
+
+\begin{proof}
+(i) For $0<t_1<t_2$, $c/t_1>c/t_2$, so $\pi(t_1)>\pi(t_2)$; and $\pi(0)=1>\pi(t)$ for
+$t>0$. So $\pi$ is strictly decreasing on $[0,\infty)$. Since $g\mapsto g^2$ is strictly
+increasing on $[0,\infty)$, $p_z=\pi(g_z^2)$ is strictly decreasing in $g_z$.
+
+(ii) By (i), $p_z\ge\pi(\gamma^2)$ holds exactly when $g_z\le\gamma$. So (a) says
+$\|G_\theta\hat x\|_2\le\gamma$ for every unit $\hat x$, which is
+$\|G_\theta\|_2=\max_{\|\hat x\|_2=1}\|G_\theta\hat x\|_2\le\gamma$, that is, (b). Next,
+(c) says $\|G_\theta x\|_2\le\gamma\|x\|_2$ for all $x$, which is again (b). If (c) holds,
+induction gives $\|x_t\|_2\le\gamma^t\|x_0\|_2$ along $x_{t+1}=G_\theta x_t$, which is
+global exponential stability at rate $\gamma$ when $\gamma<1$. The function $V$ does not
+depend on $\theta$, so it serves every plant that satisfies (c).
+\end{proof}
+
+If $\nu$ is supported on a finite grid of directions, then condition (a) on the grid alone
+is necessary but not sufficient for (b): the grid can miss the top singular direction.
+
+\begin{remark}[Coverage between the worst and best gains]\label{rem:app-bounds}
+With $\sigma_{\max}$ and $\sigma_{\min}$ the largest and smallest singular values,
+\[
+ \textstyle\sum_\theta\mu_\theta\,\pi\big(\sigma_{\max}(G_\theta)^2\big)\ \le\ C(K)\ \le\
+ \sum_\theta\mu_\theta\,\pi\big(\sigma_{\min}(G_\theta)^2\big).
+\]
+Indeed, for every unit vector $\hat x$,
+$\sigma_{\min}(G_\theta)\le\|G_\theta\hat x\|_2\le\sigma_{\max}(G_\theta)$, so by (i)
+$\pi(\sigma_{\max}(G_\theta)^2)\le p_z\le\pi(\sigma_{\min}(G_\theta)^2)$; average over
+$\hat x\sim\nu$ and $\theta\sim\mu$ and use Lemma~\ref{lem:closed}.
+\end{remark}
+
+\subsection{Proof of Theorem~\ref{thm:gradient} (coverage gradient)}
+
+\begin{proof}
+\emph{Step 1: one ray.} For $E\in\R^{n\times n}$,
+$Q_z(K+E)=\|G\hat x-E\hat x\|_2^2=Q_z-2\langle G\hat x,E\hat x\rangle+\|E\hat x\|_2^2$, and
+$\langle G\hat x,E\hat x\rangle=\langle E,G\hat x\hat x^\top\rangle_F$. Hence
+$\nabla_KQ_z=-2G\hat x\hat x^\top$. If $Q_z>0$, the chain rule and
+Lemma~\ref{lem:app-pi} give, with $u=c/Q_z$,
+\[
+ \nabla_Kp_z=\pi'(Q_z)\,\nabla_KQ_z=\frac2c\,u^2e^{-u}\,G\hat x\hat x^\top .
+\]
+Here $p_z=1-e^{-u}<1$, so $u=-\ln(1-p_z)$, $e^{-u}=1-p_z$, and
+$u^2e^{-u}=(1-p_z)\ln^2(1-p_z)=\omega(p_z)$. If $Q_z=0$, then $\nabla_Kp_z=-\phi'(0)\nabla_KQ_z=0$,
+and the right-hand side also vanishes, because $G\hat x=0$ and $\omega(1)=0$. In both cases
+\begin{equation}\label{eq:app-ray-gradient}
+ \nabla_Kp_z=\frac2c\,\omega(p_z)\,G\hat x\hat x^\top .
+\end{equation}
+
+\emph{Step 2: average.} By Lemma~\ref{lem:closed}, $\nabla_KC=\E_z[\nabla_Kp_z]$, which is
+the second form of \eqref{eq:gradient}. For the first form, $\bar J_z=2\sigma^2Q_z$ gives
+$-\nabla_K\bar J_z=4\sigma^2G\hat x\hat x^\top$, and $4\sigma^2/h=2/c$.
+
+\emph{Step 3: shape of $\omega$.} Put $v=1-p\in(0,1]$, so $\omega=v\ln^2v$. Then
+$\omega(0)=0$, and $v\ln^2v\to0$ as $v\downarrow0$, which matches $\omega(1)=0$; so $\omega$
+is continuous on $[0,1]$. Moreover
+$\frac{d\omega}{dp}=-\frac{d}{dv}(v\ln^2v)=-\ln v\,(\ln v+2)$. For $p\in(0,1-e^{-2})$ we
+have $v\in(e^{-2},1)$, so $\ln v<0<\ln v+2$ and $\omega$ increases. For
+$p\in(1-e^{-2},1)$ we have $\ln v<-2$, so $\omega$ decreases. The maximum is at
+$v=e^{-2}$, where $\omega=4e^{-2}$.
+
+\emph{Step 4: the targeted law.} Since $0\le\omega\le4e^{-2}$, $Z=\E_z[\omega(p_z)]$ is
+finite, and $q_\star$ is a probability law whenever $Z>0$. We show that $Z>0$ exactly when
+$C(K)<1$. For every ray, $p_z=\pi(Q_z)>0$, so $\omega(p_z)=0$ exactly when $p_z=1$. Hence
+$Z=0$ exactly when $p_z=1$ for $(\mu\otimes\nu)$-almost every ray, and, since $p_z\le1$,
+exactly when $C(K)=\E_z[p_z]=1$. If $Z>0$, then
+\[
+ D_{q_\star}=2\,\E_{q_\star}[G\hat x\hat x^\top]
+ =\frac2Z\,\E_z\big[\omega(p_z)\,G\hat x\hat x^\top\big]=\frac cZ\,\nabla_KC(K).
+\]
+
+\emph{Step 5: steepest ascent.} For $\|V\|_F=1$, the Cauchy--Schwarz inequality gives
+$\langle\nabla_KC,V\rangle_F\le\|\nabla_KC\|_F$, with equality exactly when
+$V=\nabla_KC/\|\nabla_KC\|_F$ (if $\nabla_KC\ne0$). Since $c/Z>0$, this $V$ equals
+$D_{q_\star}/\|D_{q_\star}\|_F$.
+\end{proof}
+
+If $C(K)=1$, then $\omega(p_z)=0$ almost surely and $\nabla_KC(K)=0$ by \eqref{eq:gradient};
+so $\nabla_KC(K)\ne0$ implies $C(K)<1$.
+
+\subsection{The facts behind ``How to read Theorem~\ref{thm:gradient}''}
+
+\paragraph{Why rays.} Let $q$ be any training law on conditions $(\theta,\hat x,\varsigma)$. On
+ray $z$ the cost is $\varsigma^2Q_z$, so
+$-\nabla_K\E_qJ=\E_{z\sim q}\big[m_z\,(-\nabla_KQ_z)\big]$ with
+$m_z=\E_q[\varsigma^2\mid z]$. The radial part of $q$ enters only through the scalar
+$m_z$: it changes how hard ray $z$ pulls, not where. With the reference radius,
+$m_z=2\sigma^2$ for every ray, and $\E_qJ=2\sigma^2F_q(K)$.
+
+\paragraph{Boundary share and leverage.} Write $u_z=h/\bar J_z=c/Q_z$. On ray $z$,
+$\varsigma^2$ is exponential with mean $2\sigma^2$, so $J=\varsigma^2Q_z$ is exponential
+with mean $\bar J_z$, and its density at $h$ is $e^{-h/\bar J_z}/\bar J_z=u_ze^{-u_z}/h$.
+The share of the ray's starts with $J\in[h,(1+\varepsilon)h]$ is therefore
+$\varepsilon\,u_ze^{-u_z}+o(\varepsilon)$. The function $ue^{-u}$ is largest at $u=1$,
+that is, at $p=1-e^{-1}$. The boundary start has radius $\bar r_z$ with
+$\bar r_z^2Q_z=h$, so $\bar r_z^2=2\sigma^2u_z$, and its cost gradient is
+$\bar r_z^2\nabla_KQ_z=u_z\nabla_K\bar J_z$. Multiplying, $-(u_ze^{-u_z}/h)\cdot u_z\nabla_K\bar
+J_z=\frac1h\,\omega(p_z)(-\nabla_K\bar J_z)$, which is $\nabla_Kp_z$ by
+\eqref{eq:app-ray-gradient}.
+
+\paragraph{Uniform sampling is not neutral.} The matrix $\nabla_K\bar J_z=-4\sigma^2G\hat x\hat
+x^\top$ has rank one, so
+\[
+ \|\nabla_K\bar J_z\|_F=4\sigma^2\|G\hat x\|_2\|\hat x\|_2=4\sigma^2g_z
+ =2\sqrt2\,\sigma\sqrt{\bar J_z}.
+\]
+The uniform direction
+$D_{\mu\otimes\nu}=\E_z[-\nabla_K\bar J_z]/(2\sigma^2)$ weighs each ray by this norm.
+
+
+\subsection{Proof of Lemma~\ref{lem:quadratic} (exact quadratic step)}
+
+\begin{proof}
+$G_\theta(K+tV)=A_\theta-K-tV=G-tV$, so
+$g_z(K+tV)^2=\|G\hat x-tV\hat x\|_2^2=g_z^2-2t\langle G\hat x,V\hat x\rangle+t^2\|V\hat
+x\|_2^2$. By Cauchy--Schwarz, $|a_z|\le2\|G\hat x\|_2\|V\hat x\|_2$, and
+$\|V\hat x\|_2\le\|V\|_2\le\|V\|_F=1$. So $|a_z|\le2g_z$ and $0\le k_z\le1$.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:comparison} (explicit-radius comparison)}
+
+\begin{proof}
+\emph{Remainder bound.} Fix $V$ with $\|V\|_F=1$ and a ray $z$. Let
+$Q(t)=g_z(K+tV)^2$ and $P(t)=p_z(K+tV)=1-\phi(Q(t))$. Since $Q(t)\ge0$ and $\phi$ is
+$C^\infty$ (Lemma~\ref{lem:app-pi}), $P$ is $C^\infty$, and
+$P''(t)=-\phi''(Q)\,Q'(t)^2-\phi'(Q)\,Q''(t)$. On $(0,\infty)$, $\phi'=-\pi'$ and
+$\phi''=-\pi''$, and both vanish at $0$. So Lemma~\ref{lem:app-pi} gives
+\[
+ |P''(t)|\le\frac{\kappa}{c^2}\,Q'(t)^2+\frac{4e^{-2}}{c}\,|Q''(t)| .
+\]
+By Lemma~\ref{lem:quadratic}, $Q'(t)=-a_z+2tk_z$ and $Q''(t)=2k_z\in[0,2]$. For $t\ge0$,
+$|Q'(t)|\le2g_z+2t\le2(g_{\max}+t)$, because $g_z\le\|G_\theta\|_2\le g_{\max}$. Hence, for
+$0\le t\le s$,
+\[
+ |P''(t)|\le\frac{4\kappa}{c^2}(g_{\max}+t)^2+\frac{8e^{-2}}{c}=L(t)\le L(s).
+\]
+Taylor's theorem with the Lagrange remainder gives
+$|P(s)-P(0)-sP'(0)|\le\frac12s^2L(s)$, where $P'(0)=\langle\nabla_Kp_z,V\rangle_F$. Take
+the expectation over rays. By Lemma~\ref{lem:closed}, $\E_z[P(s)]=C(K+sV)$,
+$\E_z[P(0)]=C(K)$ and $\E_z[P'(0)]=\langle\nabla_KC(K),V\rangle_F$; and
+$|\E_zX|\le\E_z|X|$. This proves the remainder bound.
+
+\emph{Comparison.} Let $R_i=C(K+sV_i)-C(K)-s\langle\nabla_KC(K),V_i\rangle_F$ for $i=0,1$.
+Then $|R_i|\le\frac12s^2L(s)$, and
+$C(K+sV_1)-C(K+sV_0)=s\Delta+R_1-R_0\ge s\Delta-s^2L(s)$, which is \eqref{eq:comparison}.
+
+\emph{The radius.} The map $m(s)=sL(s)$ is continuous on $[0,\infty)$, $m(0)=0$, it is
+strictly increasing (since $s$ is, and $L$ is positive and nondecreasing), and
+$m(s)\to\infty$. So for $\Delta>0$ there is a unique $s_\star>0$ with $m(s_\star)=\Delta$,
+and $m(s)<\Delta$ for $0\le s<s_\star$. For $0<s<s_\star$,
+$s\Delta-s^2L(s)=s\,(\Delta-m(s))>0$.
+
+\emph{Closed form.} If $\Delta>0$ then $\nabla_KC\ne0$, so $C(K)<1$ and some $G_\theta\ne0$;
+thus $g_{\max}>0$. Let $s_1=\min\{g_{\max},\Delta/L(g_{\max})\}$. Since $s_1\le g_{\max}$,
+$L(s_1)\le L(g_{\max})$, so $m(s_1)\le s_1L(g_{\max})\le\Delta=m(s_\star)$, and
+$s_1\le s_\star$ because $m$ is increasing. Explicitly,
+$L(g_{\max})=16\kappa g_{\max}^2/c^2+8e^{-2}/c$.
+\end{proof}
+
+\subsection{Proof of Corollary~\ref{cor:targeting} (targeting beats uniform)}
+
+\begin{proof}
+Write $e=\nabla_KC/\|\nabla_KC\|_F=V_{\mathrm t}$ (Theorem~\ref{thm:gradient}). For unit
+vectors, $\langle e,e-V_{\mathrm u}\rangle_F=1-\langle e,V_{\mathrm u}\rangle_F
+=\frac12\|e-V_{\mathrm u}\|_F^2$, so
+$\Delta=\langle\nabla_KC,e-V_{\mathrm u}\rangle_F=\frac12\|\nabla_KC\|_F\|V_{\mathrm
+t}-V_{\mathrm u}\|_F^2$, which is positive when $V_{\mathrm u}\ne V_{\mathrm t}$. The
+comparison is Theorem~\ref{thm:comparison} with $V_1=V_{\mathrm t}$ and $V_0=V_{\mathrm u}$.
+For the improvement, the remainder bound with $V=V_{\mathrm t}$ gives
+$C(K+sV_{\mathrm t})-C(K)\ge s\|\nabla_KC\|_F-\frac12s^2L(s)$. Since
+$\|e-V_{\mathrm u}\|_F\le2$, we have $\Delta\le2\|\nabla_KC\|_F$. For $0<s<s_\star$,
+$sL(s)<\Delta\le2\|\nabla_KC\|_F$, so $\frac12s^2L(s)<s\|\nabla_KC\|_F$, and the gain is
+positive.
+\end{proof}
+
+\paragraph{Mixtures of the two laws.}
+The direction $D_q$ is linear in $q$, so the mixture
+$q_\lambda=(1-\lambda)\,\mu\otimes\nu+\lambda q_\star$, $\lambda\in[0,1]$, has direction
+$D_\lambda=(1-\lambda)D_{\mathrm u}+\lambda D_\star$, where $D_{\mathrm u}=D_{\mu\otimes\nu}$
+and $D_\star=D_{q_\star}$. The CartPole curriculum of Section~\ref{sec:beyond-ppo} also
+mixes uniform and frontier training, but this model and its results do not apply to it.
+
+\begin{corollary}[Mixtures]\label{cor:app-mixture}
+Suppose $\nabla_KC(K)\ne0$ and $D_\lambda\ne0$ for every $\lambda\in[0,1]$, and let
+$V_\lambda=D_\lambda/\|D_\lambda\|_F$, so $V_0=V_{\mathrm u}$ and $V_1=V_{\mathrm t}$.
+\begin{enumerate}
+\item[(i)] The first-order rate $r(\lambda)=\langle\nabla_KC,V_\lambda\rangle_F$ is
+nondecreasing in $\lambda$, and $r(1)=\|\nabla_KC\|_F$.
+\item[(ii)] $\Delta_\lambda=\langle\nabla_KC,V_\lambda-V_{\mathrm u}\rangle_F\ge0$.
+\item[(iii)] If $\Delta_\lambda>0$, then $C(K+sV_\lambda)>C(K+sV_{\mathrm u})$ for every
+$0<s<s_\star(\Delta_\lambda)$, the radius of Theorem~\ref{thm:comparison} with
+$\Delta=\Delta_\lambda$.
+\item[(iv)] If moreover $r(\lambda)+r(0)\ge0$ (for example, if the uniform step does not
+lower coverage at first order), then also $C(K+sV_\lambda)>C(K)$ for
+$0<s<s_\star(\Delta_\lambda)$.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+By Theorem~\ref{thm:gradient}, $D_\star=\beta\nabla_KC$ with $\beta=c/Z>0$. Decompose
+$D_{\mathrm u}=\alpha e+w$ with $w\perp e$. Then
+$D_\lambda=\beta_\lambda e+(1-\lambda)w$, where
+$\beta_\lambda=(1-\lambda)\alpha+\lambda\beta\|\nabla_KC\|_F$, and
+$r(\lambda)=\|\nabla_KC\|_F\cos\varphi_\lambda$, with $\varphi_\lambda$ the angle between
+$D_\lambda$ and $e$.
+
+If $w\ne0$, then for $\lambda\in[0,1)$ the vector $D_\lambda$ is not parallel to $e$, so
+$\varphi_\lambda\in(0,\pi)$, and
+\[
+ \cot\varphi_\lambda=\frac{\beta_\lambda}{(1-\lambda)\|w\|_F}
+ =\frac{\alpha}{\|w\|_F}+\frac{\lambda}{1-\lambda}\,\frac{\beta\|\nabla_KC\|_F}{\|w\|_F},
+\]
+which is strictly increasing in $\lambda$. As $\cot$ is strictly decreasing on $(0,\pi)$,
+$\varphi_\lambda$ decreases and $\cos\varphi_\lambda$ increases on $[0,1)$; at $\lambda=1$,
+$D_1=\beta\nabla_KC$ and $\cos\varphi_1=1$. If $w=0$, then $D_\lambda=\beta_\lambda e$, and
+$\beta_\lambda$ is affine in $\lambda$, nonzero on $[0,1]$ by assumption, and positive at
+$\lambda=1$; so it is positive throughout, $V_\lambda=e$ for every $\lambda$, and $r$ is
+constant. This proves (i), and (ii) follows since $\Delta_\lambda=r(\lambda)-r(0)$.
+(iii) is Theorem~\ref{thm:comparison} with $V_1=V_\lambda$ and $V_0=V_{\mathrm u}$. For
+(iv), the remainder bound gives $C(K+sV_\lambda)-C(K)\ge s\,r(\lambda)-\frac12s^2L(s)$. For
+$0<s<s_\star(\Delta_\lambda)$, $sL(s)<\Delta_\lambda=r(\lambda)-r(0)\le2r(\lambda)$, so the
+gain is positive.
+\end{proof}
+
+\subsection{Where each assumption is used}
+
+\begin{itemize}
+\item \emph{Rayleigh radius.} Lemma~\ref{lem:closed} and the form of $\omega$. With another
+radial density the identity \eqref{eq:gradient} keeps its form with another weight
+(Appendix~\ref{app:laws}). The constants $4e^{-2}$ and $\kappa$ in $L(s)$ are specific to the
+Rayleigh law, so Theorem~\ref{thm:comparison} is proved only for it.
+\item \emph{One-step cost.} The per-ray identity \eqref{eq:app-ray-gradient} uses only that
+the cost of $\varsigma\hat x$ is $\varsigma^2$ times the cost of $\hat x$. Lemma~\ref{lem:quadratic},
+and with it the explicit $L(s)$, uses $H=1$: the squared gain is exactly quadratic in the step.
+Longer horizons are not treated in this report.
+\item \emph{Full actuation.} With $x^+=A_\theta x+Bu$, the same computations give
+$\nabla_KQ_z=-2B^\top G\hat x\hat x^\top$, $|a_z|\le2g_z\|B\|_2$ and
+$k_z\le\|B\|_2^2$; the constants scale with $\|B\|_2$. This variant is not used in the main
+text.
+\item \emph{Finitely many plants.} It keeps the average over $\theta$ a finite sum.
+\item \emph{One update, equal step length.} Theorem~\ref{thm:comparison} compares two
+directions at one length from one gain. For lengths $s_1\ne s_0$ the first-order term is
+$s_1\langle\nabla_KC,V_1\rangle_F-s_0\langle\nabla_KC,V_0\rangle_F$, and a longer uniform
+step can win.
+\end{itemize}

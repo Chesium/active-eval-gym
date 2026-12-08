@@ -4,6 +4,7 @@
 Usage from the repository root:
     python3 ese6180/build_report.py
     python3 ese6180/build_report.py --target midterm
+    python3 ese6180/build_report.py --target final
     python3 ese6180/build_report.py --output-dir /tmp/ese6180-report
 
 The script can run from any working directory. By default, the PDF and build
@@ -22,7 +23,13 @@ import sys
 from pathlib import Path
 
 REPORT_DIR = Path(__file__).resolve().parent / "Evaluation_Guided_Domain_Randomization"
-REPORT_TARGETS = {"research": "main_report", "midterm": "midterm_report"}
+REPORT_TARGETS = {
+    "research": "main_report",
+    "midterm": "midterm_report",
+    "final": "final_report",
+}
+# Targets with a main-text page limit: (label prefix in the .tex, page limit).
+PAGE_LIMITS = {"midterm": ("midterm", 4), "final": ("final", 10)}
 
 
 def run_step(
@@ -54,7 +61,7 @@ def main() -> int:
         "--target",
         choices=REPORT_TARGETS,
         default="research",
-        help="Build the detailed research note or four-page midterm hand-in.",
+        help="Build the research note, the four-page midterm or the ten-page final report.",
     )
     parser.add_argument(
         "--output-dir",
@@ -102,25 +109,30 @@ def main() -> int:
         pdf_path = output_dir / f"{report_name}.pdf"
         if not pdf_path.is_file():
             raise RuntimeError(f"Build completed without the expected PDF: {pdf_path}")
-        if args.target == "midterm":
+        if args.target in PAGE_LIMITS:
+            prefix, limit = PAGE_LIMITS[args.target]
             auxiliary = (output_dir / f"{report_name}.aux").read_text()
             match = re.search(
-                r"\\newlabel\{midterm_body_end\}\{\{[^}]*\}\{(\d+)\}", auxiliary
+                rf"\\newlabel\{{{prefix}_body_end\}}\{{\{{[^}}]*\}}\{{(\d+)\}}", auxiliary
             )
             if match is None:
-                raise RuntimeError("Missing midterm main-text page-count label.")
+                raise RuntimeError(f"Missing {prefix} main-text page-count label.")
             pages = int(match.group(1))
             reference_start = re.search(
-                r"\\newlabel\{midterm_references_start\}\{\{[^}]*\}\{(\d+)\}",
+                rf"\\newlabel\{{{prefix}_references_start\}}\{{\{{[^}}]*\}}\{{(\d+)\}}",
                 auxiliary,
             )
             if reference_start is None:
-                raise RuntimeError("Missing midterm references page-count label.")
+                raise RuntimeError(f"Missing {prefix} references page-count label.")
             # Include any figures flushed by the page break before references.
             pages = max(pages, int(reference_start.group(1)) - 1)
-            if pages > 4:
-                raise RuntimeError(f"Midterm main text is {pages} pages; limit is 4.")
-            print(f"Midterm main text: {pages} pages (references separate)")
+            if pages > limit:
+                raise RuntimeError(
+                    f"{args.target.capitalize()} main text is {pages} pages; limit is {limit}."
+                )
+            print(
+                f"{args.target.capitalize()} main text: {pages} pages (references separate)"
+            )
     except (OSError, RuntimeError) as error:
         print(error, file=sys.stderr)
         return 1

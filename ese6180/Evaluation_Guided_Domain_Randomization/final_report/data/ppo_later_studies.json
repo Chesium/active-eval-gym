@@ -1,0 +1,1062 @@
+{
+ "schema_version": 1,
+ "status": "development pilots, three seeds each; descriptive, not confirmatory",
+ "note": "rows copied from each study's summary; kept = starting (parent) cells still accepted",
+ "studies": [
+  {
+   "study_id": "cartpole-ppo-boundary-v4-long",
+   "label": "v4-long, fixed frontier",
+   "kind": "fixed",
+   "source": "artifacts/experiments/cartpole-ppo-boundary-v4-long/long-run/summary.json",
+   "source_sha256": "e2e2e6aff27600ceb5ab048a7f63e652e640ea3af34f1c13ecdeb290e8edb9b8",
+   "rows": [
+    {
+     "replicate": 0,
+     "transitions": 102400,
+     "accepted": 43,
+     "kept": 25
+    },
+    {
+     "replicate": 0,
+     "transitions": 256000,
+     "accepted": 0,
+     "kept": 0
+    },
+    {
+     "replicate": 0,
+     "transitions": 512000,
+     "accepted": 0,
+     "kept": 0
+    },
+    {
+     "replicate": 0,
+     "transitions": 768000,
+     "accepted": 0,
+     "kept": 0
+    },
+    {
+     "replicate": 0,
+     "transitions": 896000,
+     "accepted": 0,
+     "kept": 0
+    },
+    {
+     "replicate": 0,
+     "transitions": 1024000,
+     "accepted": 0,
+     "kept": 0
+    },
+    {
+     "replicate": 1,
+     "transitions": 102400,
+     "accepted": 44,
+     "kept": 24
+    },
+    {
+     "replicate": 1,
+     "transitions": 256000,
+     "accepted": 0,
+     "kept": 0
+    },
+    {
+     "replicate": 1,
+     "transitions": 512000,
+     "accepted": 0,
+     "kept": 0
+    },
+    {
+     "replicate": 1,
+     "transitions": 768000,
+     "accepted": 0,
+     "kept": 0
+    },
+    {
+     "replicate": 1,
+     "transitions": 896000,
+     "accepted": 0,
+     "kept": 0
+    },
+    {
+     "replicate": 1,
+     "transitions": 1024000,
+     "accepted": 0,
+     "kept": 0
+    },
+    {
+     "replicate": 2,
+     "transitions": 102400,
+     "accepted": 35,
+     "kept": 27
+    },
+    {
+     "replicate": 2,
+     "transitions": 256000,
+     "accepted": 0,
+     "kept": 0
+    },
+    {
+     "replicate": 2,
+     "transitions": 512000,
+     "accepted": 0,
+     "kept": 0
+    },
+    {
+     "replicate": 2,
+     "transitions": 768000,
+     "accepted": 0,
+     "kept": 0
+    },
+    {
+     "replicate": 2,
+     "transitions": 896000,
+     "accepted": 0,
+     "kept": 0
+    },
+    {
+     "replicate": 2,
+     "transitions": 1024000,
+     "accepted": 0,
+     "kept": 0
+    }
+   ],
+   "seed_accounting": null
+  },
+  {
+   "study_id": "cartpole-ppo-boundary-v6-deficit",
+   "label": "v6, deficit",
+   "kind": "adaptive",
+   "source": "artifacts/experiments/cartpole-ppo-boundary-v6-deficit/analysis/summary.json",
+   "source_sha256": "44267946d4b7641ff06e97b91ac63bc488c645e7db3f608b97241240f346d553",
+   "rows": [
+    {
+     "replicate": 0,
+     "transitions": 25600,
+     "accepted": 29,
+     "kept": 28
+    },
+    {
+     "replicate": 0,
+     "transitions": 51200,
+     "accepted": 30,
+     "kept": 28
+    },
+    {
+     "replicate": 0,
+     "transitions": 76800,
+     "accepted": 34,
+     "kept": 28
+    },
+    {
+     "replicate": 0,
+     "transitions": 102400,
+     "accepted": 39,
+     "kept": 27
+    },
+    {
+     "replicate": 0,
+     "transitions": 128000,
+     "accepted": 57,
+     "kept": 27
+    },
+    {
+     "replicate": 0,
+     "transitions": 153600,
+     "accepted": 56,
+     "kept": 25
+    },
+    {
+     "replicate": 0,
+     "transitions": 179200,
+     "accepted": 60,
+     "kept": 27
+    },
+    {
+     "replicate": 0,
+     "transitions": 204800,
+     "accepted": 68,
+     "kept": 27
+    },
+    {
+     "replicate": 0,
+     "transitions": 230400,
+     "accepted": 70,
+     "kept": 24
+    },
+    {
+     "replicate": 0,
+     "transitions": 256000,
+     "accepted": 85,
+     "kept": 18
+    },
+    {
+     "replicate": 1,
+     "transitions": 25600,
+     "accepted": 30,
+     "kept": 28
+    },
+    {
+     "replicate": 1,
+     "transitions": 51200,
+     "accepted": 29,
+     "kept": 28
+    },
+    {
+     "replicate": 1,
+     "transitions": 76800,
+     "accepted": 33,
+     "kept": 28
+    },
+    {
+     "replicate": 1,
+     "transitions": 102400,
+     "accepted": 42,
+     "kept": 28
+    },
+    {
+     "replicate": 1,
+     "transitions": 128000,
+     "accepted": 46,
+     "kept": 28
+    },
+    {
+     "replicate": 1,
+     "transitions": 153600,
+     "accepted": 62,
+     "kept": 28
+    },
+    {
+     "replicate": 1,
+     "transitions": 179200,
+     "accepted": 0,
+     "kept": 0
+    },
+    {
+     "replicate": 2,
+     "transitions": 25600,
+     "accepted": 32,
+     "kept": 27
+    },
+    {
+     "replicate": 2,
+     "transitions": 51200,
+     "accepted": 31,
+     "kept": 27
+    },
+    {
+     "replicate": 2,
+     "transitions": 76800,
+     "accepted": 33,
+     "kept": 27
+    },
+    {
+     "replicate": 2,
+     "transitions": 102400,
+     "accepted": 42,
+     "kept": 27
+    },
+    {
+     "replicate": 2,
+     "transitions": 128000,
+     "accepted": 54,
+     "kept": 27
+    },
+    {
+     "replicate": 2,
+     "transitions": 153600,
+     "accepted": 63,
+     "kept": 28
+    },
+    {
+     "replicate": 2,
+     "transitions": 179200,
+     "accepted": 0,
+     "kept": 0
+    }
+   ],
+   "seed_accounting": [
+    {
+     "completed_transitions": 256000,
+     "replicate_id": 0,
+     "stop_reason": null,
+     "unrun_transitions": 0
+    },
+    {
+     "completed_transitions": 179200,
+     "replicate_id": 1,
+     "stop_reason": "no-accepted-conditions",
+     "unrun_transitions": 76800
+    },
+    {
+     "completed_transitions": 179200,
+     "replicate_id": 2,
+     "stop_reason": "no-accepted-conditions",
+     "unrun_transitions": 76800
+    }
+   ]
+  },
+  {
+   "study_id": "cartpole-ppo-boundary-v6-retention",
+   "label": "v6, retention",
+   "kind": "adaptive",
+   "source": "artifacts/experiments/cartpole-ppo-boundary-v6-retention/analysis/summary.json",
+   "source_sha256": "b136c472261fd9b5c96e344b2b343b1e5b503492f7b93dd6fbd48e6a5d1f619b",
+   "rows": [
+    {
+     "replicate": 0,
+     "transitions": 25600,
+     "accepted": 30,
+     "kept": 28
+    },
+    {
+     "replicate": 0,
+     "transitions": 51200,
+     "accepted": 29,
+     "kept": 28
+    },
+    {
+     "replicate": 0,
+     "transitions": 76800,
+     "accepted": 39,
+     "kept": 27
+    },
+    {
+     "replicate": 0,
+     "transitions": 102400,
+     "accepted": 45,
+     "kept": 27
+    },
+    {
+     "replicate": 0,
+     "transitions": 128000,
+     "accepted": 60,
+     "kept": 27
+    },
+    {
+     "replicate": 0,
+     "transitions": 153600,
+     "accepted": 60,
+     "kept": 27
+    },
+    {
+     "replicate": 0,
+     "transitions": 179200,
+     "accepted": 71,
+     "kept": 22
+    },
+    {
+     "replicate": 0,
+     "transitions": 204800,
+     "accepted": 76,
+     "kept": 13
+    },
+    {
+     "replicate": 0,
+     "transitions": 230400,
+     "accepted": 71,
+     "kept": 0
+    },
+    {
+     "replicate": 0,
+     "transitions": 256000,
+     "accepted": 62,
+     "kept": 0
+    },
+    {
+     "replicate": 1,
+     "transitions": 25600,
+     "accepted": 27,
+     "kept": 27
+    },
+    {
+     "replicate": 1,
+     "transitions": 51200,
+     "accepted": 31,
+     "kept": 26
+    },
+    {
+     "replicate": 1,
+     "transitions": 76800,
+     "accepted": 39,
+     "kept": 24
+    },
+    {
+     "replicate": 1,
+     "transitions": 102400,
+     "accepted": 54,
+     "kept": 23
+    },
+    {
+     "replicate": 1,
+     "transitions": 128000,
+     "accepted": 43,
+     "kept": 14
+    },
+    {
+     "replicate": 1,
+     "transitions": 153600,
+     "accepted": 60,
+     "kept": 14
+    },
+    {
+     "replicate": 1,
+     "transitions": 179200,
+     "accepted": 70,
+     "kept": 9
+    },
+    {
+     "replicate": 1,
+     "transitions": 204800,
+     "accepted": 71,
+     "kept": 0
+    },
+    {
+     "replicate": 1,
+     "transitions": 230400,
+     "accepted": 76,
+     "kept": 0
+    },
+    {
+     "replicate": 1,
+     "transitions": 256000,
+     "accepted": 49,
+     "kept": 0
+    },
+    {
+     "replicate": 2,
+     "transitions": 25600,
+     "accepted": 29,
+     "kept": 28
+    },
+    {
+     "replicate": 2,
+     "transitions": 51200,
+     "accepted": 29,
+     "kept": 27
+    },
+    {
+     "replicate": 2,
+     "transitions": 76800,
+     "accepted": 31,
+     "kept": 28
+    },
+    {
+     "replicate": 2,
+     "transitions": 102400,
+     "accepted": 38,
+     "kept": 28
+    },
+    {
+     "replicate": 2,
+     "transitions": 128000,
+     "accepted": 51,
+     "kept": 21
+    },
+    {
+     "replicate": 2,
+     "transitions": 153600,
+     "accepted": 44,
+     "kept": 13
+    },
+    {
+     "replicate": 2,
+     "transitions": 179200,
+     "accepted": 58,
+     "kept": 5
+    },
+    {
+     "replicate": 2,
+     "transitions": 204800,
+     "accepted": 60,
+     "kept": 0
+    },
+    {
+     "replicate": 2,
+     "transitions": 230400,
+     "accepted": 50,
+     "kept": 0
+    },
+    {
+     "replicate": 2,
+     "transitions": 256000,
+     "accepted": 44,
+     "kept": 0
+    }
+   ],
+   "seed_accounting": [
+    {
+     "completed_transitions": 256000,
+     "replicate_id": 0,
+     "stop_reason": null,
+     "unrun_transitions": 0
+    },
+    {
+     "completed_transitions": 256000,
+     "replicate_id": 1,
+     "stop_reason": null,
+     "unrun_transitions": 0
+    },
+    {
+     "completed_transitions": 256000,
+     "replicate_id": 2,
+     "stop_reason": null,
+     "unrun_transitions": 0
+    }
+   ]
+  },
+  {
+   "study_id": "cartpole-ppo-boundary-v6-deficit-retention",
+   "label": "v6, deficit + retention",
+   "kind": "adaptive",
+   "source": "artifacts/experiments/cartpole-ppo-boundary-v6-deficit-retention/analysis/summary.json",
+   "source_sha256": "c07a464b71aefa42402c800e296ad554f4a0da6d4f89fa8bfa2f62578aee5f24",
+   "rows": [
+    {
+     "replicate": 0,
+     "transitions": 25600,
+     "accepted": 29,
+     "kept": 28
+    },
+    {
+     "replicate": 0,
+     "transitions": 51200,
+     "accepted": 30,
+     "kept": 28
+    },
+    {
+     "replicate": 0,
+     "transitions": 76800,
+     "accepted": 34,
+     "kept": 28
+    },
+    {
+     "replicate": 0,
+     "transitions": 102400,
+     "accepted": 39,
+     "kept": 27
+    },
+    {
+     "replicate": 0,
+     "transitions": 128000,
+     "accepted": 54,
+     "kept": 23
+    },
+    {
+     "replicate": 0,
+     "transitions": 153600,
+     "accepted": 54,
+     "kept": 23
+    },
+    {
+     "replicate": 0,
+     "transitions": 179200,
+     "accepted": 0,
+     "kept": 0
+    },
+    {
+     "replicate": 1,
+     "transitions": 25600,
+     "accepted": 30,
+     "kept": 28
+    },
+    {
+     "replicate": 1,
+     "transitions": 51200,
+     "accepted": 29,
+     "kept": 28
+    },
+    {
+     "replicate": 1,
+     "transitions": 76800,
+     "accepted": 33,
+     "kept": 28
+    },
+    {
+     "replicate": 1,
+     "transitions": 102400,
+     "accepted": 42,
+     "kept": 28
+    },
+    {
+     "replicate": 1,
+     "transitions": 128000,
+     "accepted": 46,
+     "kept": 28
+    },
+    {
+     "replicate": 1,
+     "transitions": 153600,
+     "accepted": 62,
+     "kept": 28
+    },
+    {
+     "replicate": 1,
+     "transitions": 179200,
+     "accepted": 0,
+     "kept": 0
+    },
+    {
+     "replicate": 2,
+     "transitions": 25600,
+     "accepted": 32,
+     "kept": 27
+    },
+    {
+     "replicate": 2,
+     "transitions": 51200,
+     "accepted": 30,
+     "kept": 28
+    },
+    {
+     "replicate": 2,
+     "transitions": 76800,
+     "accepted": 34,
+     "kept": 28
+    },
+    {
+     "replicate": 2,
+     "transitions": 102400,
+     "accepted": 44,
+     "kept": 27
+    },
+    {
+     "replicate": 2,
+     "transitions": 128000,
+     "accepted": 52,
+     "kept": 27
+    },
+    {
+     "replicate": 2,
+     "transitions": 153600,
+     "accepted": 56,
+     "kept": 27
+    },
+    {
+     "replicate": 2,
+     "transitions": 179200,
+     "accepted": 0,
+     "kept": 0
+    }
+   ],
+   "seed_accounting": [
+    {
+     "completed_transitions": 179200,
+     "replicate_id": 0,
+     "stop_reason": "no-accepted-conditions",
+     "unrun_transitions": 76800
+    },
+    {
+     "completed_transitions": 179200,
+     "replicate_id": 1,
+     "stop_reason": "no-accepted-conditions",
+     "unrun_transitions": 76800
+    },
+    {
+     "completed_transitions": 179200,
+     "replicate_id": 2,
+     "stop_reason": "no-accepted-conditions",
+     "unrun_transitions": 76800
+    }
+   ]
+  },
+  {
+   "study_id": "cartpole-ppo-boundary-v7-phased",
+   "label": "v7, phased deficit",
+   "kind": "adaptive",
+   "source": "artifacts/experiments/cartpole-ppo-boundary-v7-phased/analysis/summary.json",
+   "source_sha256": "ccd214760796571ed4a95f96d8acda51d9044ebe46b725c53c12c469aef67141",
+   "rows": [
+    {
+     "replicate": 0,
+     "transitions": 25600,
+     "accepted": 27,
+     "kept": 26
+    },
+    {
+     "replicate": 0,
+     "transitions": 51200,
+     "accepted": 30,
+     "kept": 28
+    },
+    {
+     "replicate": 0,
+     "transitions": 76800,
+     "accepted": 40,
+     "kept": 25
+    },
+    {
+     "replicate": 0,
+     "transitions": 102400,
+     "accepted": 44,
+     "kept": 25
+    },
+    {
+     "replicate": 0,
+     "transitions": 128000,
+     "accepted": 56,
+     "kept": 25
+    },
+    {
+     "replicate": 0,
+     "transitions": 153600,
+     "accepted": 54,
+     "kept": 22
+    },
+    {
+     "replicate": 0,
+     "transitions": 179200,
+     "accepted": 66,
+     "kept": 19
+    },
+    {
+     "replicate": 0,
+     "transitions": 204800,
+     "accepted": 67,
+     "kept": 19
+    },
+    {
+     "replicate": 0,
+     "transitions": 230400,
+     "accepted": 0,
+     "kept": 0
+    },
+    {
+     "replicate": 1,
+     "transitions": 25600,
+     "accepted": 27,
+     "kept": 27
+    },
+    {
+     "replicate": 1,
+     "transitions": 51200,
+     "accepted": 29,
+     "kept": 28
+    },
+    {
+     "replicate": 1,
+     "transitions": 76800,
+     "accepted": 35,
+     "kept": 28
+    },
+    {
+     "replicate": 1,
+     "transitions": 102400,
+     "accepted": 41,
+     "kept": 27
+    },
+    {
+     "replicate": 1,
+     "transitions": 128000,
+     "accepted": 57,
+     "kept": 27
+    },
+    {
+     "replicate": 1,
+     "transitions": 153600,
+     "accepted": 58,
+     "kept": 25
+    },
+    {
+     "replicate": 1,
+     "transitions": 179200,
+     "accepted": 58,
+     "kept": 25
+    },
+    {
+     "replicate": 1,
+     "transitions": 204800,
+     "accepted": 69,
+     "kept": 21
+    },
+    {
+     "replicate": 1,
+     "transitions": 230400,
+     "accepted": 73,
+     "kept": 23
+    },
+    {
+     "replicate": 1,
+     "transitions": 256000,
+     "accepted": 93,
+     "kept": 26
+    },
+    {
+     "replicate": 2,
+     "transitions": 25600,
+     "accepted": 27,
+     "kept": 26
+    },
+    {
+     "replicate": 2,
+     "transitions": 51200,
+     "accepted": 28,
+     "kept": 27
+    },
+    {
+     "replicate": 2,
+     "transitions": 76800,
+     "accepted": 33,
+     "kept": 28
+    },
+    {
+     "replicate": 2,
+     "transitions": 102400,
+     "accepted": 43,
+     "kept": 27
+    },
+    {
+     "replicate": 2,
+     "transitions": 128000,
+     "accepted": 53,
+     "kept": 27
+    },
+    {
+     "replicate": 2,
+     "transitions": 153600,
+     "accepted": 60,
+     "kept": 27
+    },
+    {
+     "replicate": 2,
+     "transitions": 179200,
+     "accepted": 62,
+     "kept": 27
+    },
+    {
+     "replicate": 2,
+     "transitions": 204800,
+     "accepted": 66,
+     "kept": 28
+    },
+    {
+     "replicate": 2,
+     "transitions": 230400,
+     "accepted": 71,
+     "kept": 28
+    },
+    {
+     "replicate": 2,
+     "transitions": 256000,
+     "accepted": 0,
+     "kept": 0
+    }
+   ],
+   "seed_accounting": [
+    {
+     "completed_transitions": 230400,
+     "replicate_id": 0,
+     "stop_reason": "no-accepted-conditions",
+     "unrun_transitions": 25600
+    },
+    {
+     "completed_transitions": 256000,
+     "replicate_id": 1,
+     "stop_reason": null,
+     "unrun_transitions": 0
+    },
+    {
+     "completed_transitions": 256000,
+     "replicate_id": 2,
+     "stop_reason": null,
+     "unrun_transitions": 0
+    }
+   ]
+  },
+  {
+   "study_id": "cartpole-ppo-boundary-v8-kl",
+   "label": "v8, \\texttt{target\\_kl}",
+   "kind": "adaptive",
+   "source": "artifacts/experiments/cartpole-ppo-boundary-v8-kl/analysis/summary.json",
+   "source_sha256": "eade9164a1f13a1f0fb517d9215b9e6e8cb2922876c7f12646c1ed2663589a6d",
+   "rows": [
+    {
+     "replicate": 0,
+     "transitions": 25600,
+     "accepted": 27,
+     "kept": 26
+    },
+    {
+     "replicate": 0,
+     "transitions": 51200,
+     "accepted": 30,
+     "kept": 28
+    },
+    {
+     "replicate": 0,
+     "transitions": 76800,
+     "accepted": 40,
+     "kept": 25
+    },
+    {
+     "replicate": 0,
+     "transitions": 102400,
+     "accepted": 44,
+     "kept": 25
+    },
+    {
+     "replicate": 0,
+     "transitions": 128000,
+     "accepted": 56,
+     "kept": 25
+    },
+    {
+     "replicate": 0,
+     "transitions": 153600,
+     "accepted": 56,
+     "kept": 23
+    },
+    {
+     "replicate": 0,
+     "transitions": 179200,
+     "accepted": 71,
+     "kept": 22
+    },
+    {
+     "replicate": 0,
+     "transitions": 204800,
+     "accepted": 71,
+     "kept": 22
+    },
+    {
+     "replicate": 0,
+     "transitions": 230400,
+     "accepted": 82,
+     "kept": 17
+    },
+    {
+     "replicate": 0,
+     "transitions": 256000,
+     "accepted": 90,
+     "kept": 23
+    },
+    {
+     "replicate": 1,
+     "transitions": 25600,
+     "accepted": 27,
+     "kept": 27
+    },
+    {
+     "replicate": 1,
+     "transitions": 51200,
+     "accepted": 29,
+     "kept": 28
+    },
+    {
+     "replicate": 1,
+     "transitions": 76800,
+     "accepted": 32,
+     "kept": 28
+    },
+    {
+     "replicate": 1,
+     "transitions": 102400,
+     "accepted": 34,
+     "kept": 28
+    },
+    {
+     "replicate": 1,
+     "transitions": 128000,
+     "accepted": 45,
+     "kept": 28
+    },
+    {
+     "replicate": 1,
+     "transitions": 153600,
+     "accepted": 59,
+     "kept": 28
+    },
+    {
+     "replicate": 1,
+     "transitions": 179200,
+     "accepted": 65,
+     "kept": 28
+    },
+    {
+     "replicate": 1,
+     "transitions": 204800,
+     "accepted": 0,
+     "kept": 0
+    },
+    {
+     "replicate": 2,
+     "transitions": 25600,
+     "accepted": 27,
+     "kept": 26
+    },
+    {
+     "replicate": 2,
+     "transitions": 51200,
+     "accepted": 28,
+     "kept": 27
+    },
+    {
+     "replicate": 2,
+     "transitions": 76800,
+     "accepted": 32,
+     "kept": 27
+    },
+    {
+     "replicate": 2,
+     "transitions": 102400,
+     "accepted": 44,
+     "kept": 27
+    },
+    {
+     "replicate": 2,
+     "transitions": 128000,
+     "accepted": 49,
+     "kept": 27
+    },
+    {
+     "replicate": 2,
+     "transitions": 153600,
+     "accepted": 60,
+     "kept": 27
+    },
+    {
+     "replicate": 2,
+     "transitions": 179200,
+     "accepted": 59,
+     "kept": 26
+    },
+    {
+     "replicate": 2,
+     "transitions": 204800,
+     "accepted": 70,
+     "kept": 21
+    },
+    {
+     "replicate": 2,
+     "transitions": 230400,
+     "accepted": 67,
+     "kept": 18
+    },
+    {
+     "replicate": 2,
+     "transitions": 256000,
+     "accepted": 81,
+     "kept": 24
+    }
+   ],
+   "seed_accounting": [
+    {
+     "completed_transitions": 256000,
+     "replicate_id": 0,
+     "stop_reason": null,
+     "unrun_transitions": 0
+    },
+    {
+     "completed_transitions": 204800,
+     "replicate_id": 1,
+     "stop_reason": "no-accepted-conditions",
+     "unrun_transitions": 51200
+    },
+    {
+     "completed_transitions": 256000,
+     "replicate_id": 2,
+     "stop_reason": null,
+     "unrun_transitions": 0
+    }
+   ]
+  }
+ ]
+}

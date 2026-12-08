@@ -1,0 +1,216 @@
+% Owner: W2c. Budget: no limit. Content: tmp/final-report-plan.md, Section 2.
+% Status: first draft (W2c, 8 Dec). Numbers without a macro end their line with "% SRC: ...".
+% Sources: final_presentation/data/ppo_v4_pilot.json (v4), midterm_assets/ppo_loop_data.json (v5),
+% artifacts/experiments/cartpole-ppo-boundary-{v4,v5-adaptive}/protocol/ (read-only), and the
+% later studies' analysis/summary.json files named in the table comments.
+\section{CartPole with PPO: protocol and full record}\label{app:cartpole}
+
+This appendix gives the protocol of Section~\ref{sec:beyond-ppo} and every arm, seed and checkpoint
+we ran. All studies are development pilots with three seeds. We describe them and draw no
+inference; no seed, arm or checkpoint was dropped or selected after the fact.
+
+\textbf{Environment and cells.} The environment is Gymnasium's \texttt{CartPole-v1} (Gymnasium
+1.3.0) with two changes per cell: the pole half-length (Gymnasium's \texttt{length}) and the start
+angle of the pole. The cart position, cart velocity and pole angular velocity start uniform on
+$[-0.05,0.05]$, as in Gymnasium. The termination angle is widened from $12^\circ$ to $90^\circ$ so
+that large start angles can be recovered; the cart limit of 2.4\,m and the truncation at 500 steps
+are unchanged. % SRC: artifacts/experiments/cartpole-ppo-boundary-v4/protocol/study-config.toml (theta_threshold_deg); v5 adaptive-protocol.json, parent_design.environment
+The \emph{reference grid} has 21 start angles, $-50^\circ$ to $50^\circ$ in steps of $5^\circ$, and
+13 half-lengths (0.02, 0.04, 0.05, 0.075, 0.1, 0.2, 0.3, 0.5, 0.75, 1, 1.5, 2 and 3\,m):
+\ppoCells{} cells.
+The \emph{training grid} keeps every second angle ($-50^\circ$ to $50^\circ$ in steps of $10^\circ$)
+and all 13 half-lengths: \ppoTrainCells{} cells. % SRC: study-config.toml, [supports.reference] and [supports.discovery]
+Training and targeting use only the training grid; the reference grid is used only for evaluation.
+
+\textbf{Recovery and acceptance.} An episode \emph{recovers} when it reaches the 500-step
+truncation without termination and the RMS pole angle over its last 100 steps is at most $5^\circ$
+(metric version \texttt{episode-summary-v4}). A cell's \emph{recovery rate} is the share of its
+evaluation episodes that recover, and the cell is \emph{accepted} when the rate is at least 0.9.
+Reference evaluations use \ppoEpisodes{} episodes per cell with deterministic actions; the 64 reset
+seeds are shared by every cell and every checkpoint. % SRC: study-config.toml, [acceptance] and [[tiers]] pilot; protocol/seed-plan.json, evaluation_episode_seeds.pilot
+The \emph{starting cells} are the \ppoParentCells{} cells the parent accepts, all with half-lengths
+between 0.5 and 1.5\,m; a starting cell is \emph{kept} while it stays accepted. Cells
+\emph{gained} are accepted cells that are not starting cells (accepted minus kept), and cells
+\emph{lost} are starting cells no longer accepted (\ppoParentCells{} minus kept). % SRC: midterm_assets/ppo_loop_data.json, reference.cartpole_ppo_nominal_v1 (half-lengths of the 28 cells)
+
+\textbf{Parent policy.} The parent \texttt{cartpole\_ppo\_nominal\_v1} is a Stable-Baselines3 PPO
+policy (\texttt{MlpPolicy}, Stable-Baselines3 2.9.0) trained for 100{,}000 steps on nominal
+\texttt{CartPole-v1} (half-length 0.5\,m, termination at $12^\circ$) with training seed 0 and a
+learning rate decaying linearly from $10^{-3}$; its other hyperparameters are those below. Its model
+file has SHA-256 prefix \texttt{37c9bac1}. % SRC: v5 adaptive-protocol.json, base_spec.parent_design and parent_model_sha256
+
+\textbf{Continued training.} Every arm continues PPO from the parent's weights with Gymnasium's
+reward of $+1$ per step survived; this training reward is not the acceptance metric. The settings
+are shared by all arms and studies: learning rate $3\times10^{-5}$, clip range 0.2, 8 vectorized
+environments with 32 steps each per rollout (256 transitions), minibatch 256, 20 epochs per
+rollout, $\gamma=0.98$, GAE $\lambda=0.8$, no entropy bonus, CPU with one PyTorch thread (PyTorch
+2.14.0, NumPy 2.5.2). % SRC: study-config.toml, [continuation] and [continuation.hyperparameters]; protocol/provenance.json, runtime.packages
+So 25{,}600 transitions are 100 PPO updates. The learning rate was lowered to $3\times10^{-5}$ after
+an earlier study collapsed at $3\times10^{-4}$. % SRC: study-config.toml, comment in [continuation] ("v2 collapsed at LR 0.0003")
+Each checkpoint is the policy at a fixed budget; there is no checkpoint selection.
+
+\textbf{Seeds.} Seeds 0, 1 and 2 use training seeds 300000, 300001 and 300002 under master seed
+6180. A seed's training seed is shared by all arms, and its condition streams do not depend on the
+arm. % SRC: protocol/seed-plan.json, training_policy_seeds.pilot; plan Section 5.3 (training_policy_seed, condition_seed_sequence in src/active_eval_gym/ppo_boundary.py)
+All three seeds are reported at every checkpoint.
+
+\textbf{Sampling by transition shares.} An arm is a law of desired shares of training
+\emph{transitions} over the training cells. Because episodes in hard cells end early, equal reset
+probabilities would not give equal transitions. The sampler therefore resets into a cell with
+probability proportional to its desired share divided by its estimated episode length. The
+estimates start from a calibration of 8 parent episodes per cell (stochastic actions, no updates,
+not counted in the budget) and are then updated by an exponential moving average with weight 0.1;
+the reset probabilities are refreshed every 10 rollouts (2{,}560 transitions). % SRC: study-config.toml, [sampling]
+
+\textbf{Arms.} Each targeted arm is half uniform and half a target law ($\lambda=0.5$). The target
+laws are built from a \emph{discovery} evaluation of a policy on the training grid (32 episodes per
+cell, deterministic actions, seeds disjoint from the reference seeds), never from the reference
+grid. % SRC: study-config.toml, [curriculum]; v5 protocol/study-notes-at-launch.md, "Protocol"
+\begin{itemize}
+  \item \emph{Uniform} (study v4, \texttt{background}): equal shares on the \ppoTrainCells{}
+    training cells.
+  \item \emph{Fixed frontier} (v4, \texttt{acceptance\_boundary}): the target law is uniform on the
+    parent's frontier, the rejected 4-neighbours on the training grid of the training cells that the
+    parent accepts in discovery (\ppoFrontierCells{} cells), fixed for the whole run.
+  \item \emph{Intermediate band} (v4, \texttt{intermediate}): the target law is proportional to
+    $s(1-s)$, with $s=(k+0.5)/(n+1)$ the smoothed discovery recovery rate of a cell with $k$
+    recoveries in $n$ episodes, restricted to cells with both recoveries and failures. % SRC: src/active_eval_gym/ppo_boundary_targets.py, smoothed_scores and construct_arms; study-config.toml, pseudocounts
+  \item \emph{Targeted} (study v5, refreshed frontier; ``targeted'' in Section~\ref{sec:beyond-ppo}):
+    as the fixed frontier, but after every 25{,}600 transitions the current policy is evaluated in
+    discovery with fresh seeds and its frontier is recomputed. A seed stops if no training cell is
+    accepted; none did. % SRC: v5 protocol/adaptive-protocol.json, settings; v5 protocol/study-notes-at-launch.md
+\end{itemize}
+The three v4 arms ran with the fixed-arm runner to 102{,}400 transitions, with snapshots every
+25{,}600. Study v5 ran with an adaptive runner that keeps one live model, optimizer, environment,
+random state and length estimates per seed across its ten rounds, to \ppoLastBudget{} transitions.
+Before the first refresh, v5 is the same procedure as v4's fixed frontier, and the v5 record checks
+that the evaluations the two studies share reproduce exactly. % SRC: midterm_assets/ppo_loop_data.json, integrity.shared_reference_cells_reproduce_v4_exactly (1092)
+The uniform arm was not declared in advance as the control for v5. Its continuation past
+102{,}400 transitions is a separate study, described below.
+
+\textbf{Provenance.} Both studies ran from commit \texttt{d66424b} with uncommitted changes, kept
+as source archives with SHA-256 hashes; package versions matched those recorded for the parent.
+The report reads two compact records: \nolinkurl{final_presentation/data/ppo_v4_pilot.json}, a
+copy of v4's derived summaries with the SHA-256 of each source file, and
+\nolinkurl{midterm_assets/ppo_loop_data.json}, v5's per-cell recovery counts at every checkpoint.
+Both records start from the same parent evaluation, which \texttt{make\_figures.py} checks.
+The uniform continuation ran from a clean commit on a local branch (\texttt{ppo-uniform-long}) and
+is read through \nolinkurl{final_report/data/ppo_uniform_long.json}, which records both of its
+checks. The script \nolinkurl{make_report_figures.py} also checks that the rows of this record up
+to 102{,}400 equal v4's.
+
+\textbf{The full record.} The first table below lists every arm of v4 and v5 at every budget.
+
+\begin{table}[h]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \caption{CartPole with PPO, every arm of studies v4 and v5 at every budget: cells accepted (of
+    \ppoCells) and starting cells kept (of \ppoParentCells), seeds 0/1/2. Uniform, fixed frontier
+    and intermediate band are the three arms of v4; targeted is v5. Gained cells are accepted minus
+    kept. ---: not run. $^\dagger$From v4-long, the same fixed-frontier arm continued.
+    $^\ddagger$From v4-uniform-long, the same uniform arm continued, declared after v5 was seen.}
+  \begin{tabular}{@{}r cc cc cc cc@{}}
+    \toprule
+    & \multicolumn{2}{c}{Uniform} & \multicolumn{2}{c}{Fixed frontier}
+    & \multicolumn{2}{c}{Intermediate band} & \multicolumn{2}{c}{Targeted} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-9}
+    Transitions ($10^3$) & accepted & kept & accepted & kept & accepted & kept & accepted & kept \\
+    \midrule
+    \inputrows{final_report/tables/ppo_record_rows.tex}
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Where the targeted runs go.} At \ppoBudget{} transitions the targeted runs accept cells with
+half-lengths from 0.2 to 1\,m. At \ppoTarZeroBudget{} every accepted cell has a half-length of at most
+\ppoTarZeroMaxLength\,m, and at \ppoLastBudget{} at most \ppoTarLastMaxLength\,m; the nominal cell ($0^\circ$, 0.5\,m) is accepted
+at \ppoMidBudget{} and rejected from \ppoTarZeroBudget{} on, in every seed. % SRC: midterm_assets/ppo_loop_data.json, reference r00x-t102400/t153600/t230400/t256000
+The midterm report showed this run only to 153{,}600 transitions \citep{chen2026midterm}.
+
+\textbf{The uniform continuation.} Study v4-uniform-long continues v4's uniform arm to
+\ppoLastBudget{} transitions with the same parent, seeds, settings, runner and evaluation. It was
+declared on 8 December 2026, after v5 had been seen, and its pre-registration fixed the reading
+before training: R1 (the late loss is not specific to targeting) if every seed keeps at most 5 of
+the \ppoParentCells{} starting cells at \ppoLastBudget{} or collapses; R2 (it is specific to
+targeting) if every seed keeps at least 20; R3 (no summary claim) otherwise. Two checks came
+first, and both passed. At \ppoBudget{} transitions the policy and optimizer hashes, the sampler
+state and every raw training column equal those of v4's uniform arm in every seed, and all
+3{,}549 evaluations the two studies share (the parent and twelve checkpoints, 273 cells each) are
+identical. The outcome is R1: every seed keeps \uniLongKept{} starting cells at \ppoLastBudget{}
+(seeds 0/1/2), and none collapses; the fewest cells any seed accepts at any checkpoint is
+\uniLongMinAccepted. As in the targeted runs, the accepted set moves to shorter poles, and sooner:
+from \ppoMidBudget{} transitions on, every accepted cell has a half-length of at most
+\uniLongMidMaxLength\,m and the nominal cell is rejected, in every seed. A runner bug stopped the
+first check with an argument error before any data were read; its fix changed only the runner. % SRC: ese6180/discussions/2026-12-08-ppo-uniform-long-{preregistration,results}.md; final_report/data/ppo_uniform_long.json, checks and reading
+
+\textbf{Training exposure.} Each arm sets target shares of training transitions, and after
+102{,}400 transitions the realized shares drift from them in both arms (means over seeds, per
+25{,}600-transition interval). Short poles (half-length at most 0.3\,m) take 69--77\% of the
+transitions in the uniform arm, against a target of 54\%, and 64--90\% in the targeted arm,
+against targets of 52--72\%. The training cells that the parent accepts take 0.6--1.2\% in the
+uniform arm, against 10.5\%, and 1--6\% in the targeted arm, against 10--16\%. % SRC: uniform: v4-uniform-long sampling-diagnosis/summary.json via the results note, "Exposure drifts from uniform"; targeted: cartpole-ppo-boundary-v5-adaptive/analysis/exposure-and-retention.json, rows (stops 128,000-256,000)
+
+\textbf{Later studies.} After v5 we ran six more studies that continue a targeted procedure past
+\ppoBudget{} transitions, all from the same parent with the same seeds and PPO settings and none
+with a matched uniform arm. The second table lists every seed at every checkpoint. A seed
+\emph{collapses} when it accepts no cell; the adaptive studies then stop that seed and record the
+rest of its budget as unrun. % SRC: later studies' analysis/summary.json, seed_accounting (stop_reason "no-accepted-conditions")
+\begin{itemize}
+  \item \emph{v4-long}: v4's fixed-frontier arm continued with the fixed-arm runner to 1{,}024{,}000
+    transitions, evaluated at 102{,}400, 256{,}000, 512{,}000, 768{,}000, 896{,}000 and
+    1{,}024{,}000. All three seeds accept no cell from 256{,}000 on. % SRC: artifacts/experiments/cartpole-ppo-boundary-v4-long/long-run/summary.json, rows
+  \item \emph{Three v6 studies} change one or both of two parts of v5. A \emph{deficit} sampler
+    sends each reset to the cell whose transitions fall furthest short of its target share, instead
+    of using estimated episode lengths. A \emph{retention} frontier adds to the target the starting
+    training cells that are no longer accepted, and the rim around them. With the deficit sampler,
+    seed 0 keeps 18 starting cells at \ppoLastBudget{} while accepting 85, and seeds 1 and 2 collapse
+    at 179{,}200 just after keeping all 28. With the retention frontier, all three seeds lose the
+    starting region (none kept from 204{,}800 or 230{,}400 on) while still accepting 44 to 62 cells at
+    \ppoLastBudget. With both, all three seeds collapse at 179{,}200. % SRC: cartpole-ppo-boundary-v6-{deficit,retention,deficit-retention}/analysis/summary.json, rows; protocol/adaptive-protocol.json, settings
+  \item \emph{v7} uses the deficit sampler with a random phase that spreads out the returns of long
+    episodes. Seeds 0 and 2 collapse, at 230{,}400 and \ppoLastBudget; seed 1 keeps 26 starting cells at
+    \ppoLastBudget{} while accepting 93. % SRC: cartpole-ppo-boundary-v7-phased/analysis/summary.json, rows
+    An exact dense replay of the two collapses found each to be a short burst of large PPO updates. % SRC: ese6180/discussions/2026-11-11-post-midterm-todo.md, Section 3.2 "Dense replay of the v7 collapse"
+  \item \emph{v8} is v7 with Stable-Baselines3's \texttt{target\_kl} $=0.002$, which ends an
+    update's epochs early once the approximate KL divergence exceeds $1.5\times0.002$. Seed 1
+    collapses at 204{,}800; seeds 0 and 2 keep 23 and 24 starting cells at \ppoLastBudget. Its
+    pre-registered manipulation check required early stopping in 1--30\% of updates in every seed,
+    and only 0.9\%, 1.75\% and 0.6\% stopped early. The check failed, so v8 cannot be
+    interpreted. % SRC: cartpole-ppo-boundary-v8-kl/analysis/summary.json, rows; cartpole-ppo-boundary-v8-kl/comparison/summary.json, manipulation and reading; post-midterm-todo Section 3.2 (1-30% rule)
+\end{itemize}
+So every continued study had at least one seed that collapsed or lost the starting region. A few
+seeds kept most of it to \ppoLastBudget: v6-deficit seed 0 (18 kept), v7 seed 1 (26), and v8 seeds
+0 and 2 (23 and 24). Without a matched uniform arm, none of these studies separates the effect of
+targeting from that of continued PPO.
+
+\begin{table}[h]
+  \centering
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \caption{Later CartPole studies, every seed at every checkpoint: cells accepted (of \ppoCells) /
+    starting cells kept (of \ppoParentCells). ---: not run, because the seed collapsed (0 accepted)
+    and stopped. $\cdot$: not evaluated. v4-long also accepts no cell at 512, 768, 896 and 1{,}024
+    thousand transitions. v8's manipulation check failed, so its rows cannot be interpreted.}
+  \begin{tabular}{@{}llcccccccccc@{}}
+    \toprule
+    & & \multicolumn{10}{c}{Transitions ($10^3$)} \\
+    \cmidrule(l){3-12}
+    Study & Seed & 25.6 & 51.2 & 76.8 & 102.4 & 128.0 & 153.6 & 179.2 & 204.8 & 230.4 & 256.0 \\
+    \midrule
+    \inputrows{final_report/tables/ppo_later_rows.tex}
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Statistics.} Each accepted set is a point estimate. A cell with 58 recoveries in 64
+episodes, the fewest that count as accepted, has an exact one-sided 95\% lower confidence limit of
+0.823 for its recovery rate, below the threshold of 0.9. % SRC: ese6180/discussions/2026-11-11-post-midterm-todo.md, Section 3.2 "Statistics" (Clopper-Pearson; rechecked: beta.ppf(0.05, 58, 7) = 0.8233)
+So cells near the threshold can be misclassified, and the counts carry no simultaneous confidence
+bounds \citep{howard2021timeuniform}. Differences of a few cells between arms or seeds are within
+this resolution.
+
+\textbf{For scale.} A fixed linear feedback law with four gains, chosen among 3{,}000 random
+candidates by the number of training cells it accepts, accepts 138 reference cells and keeps all
+\ppoParentCells{} starting cells. It is not learned and is not one of the compared arms; it only
+shows that many more cells than the PPO runs reach can be accepted by one simple controller. % SRC: artifacts/experiments/cartpole-linear-law-baseline-v1/summary.json and protocol.json, selection; kept count checked against the parent set in ppo_loop_data.json

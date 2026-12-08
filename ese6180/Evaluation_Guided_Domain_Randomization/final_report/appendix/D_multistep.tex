@@ -1,0 +1,128 @@
+% Owner: W2c. Budget: no limit. Content: tmp/final-report-plan.md, Section 2.
+% Status: first draft (W2c, 8 Dec). Numbers without a macro end their line with "% SRC: ...".
+% Sources: docs/linear-family-study.md, docs/linear-crossed-study.md, docs/linear-update-study.md,
+% ese6180/discussions/2026-11-18-t3-certificate-strength.md, midterm_report.tex Section 3.
+\section{Multi-step LQ simulation: protocol}\label{app:multistep}
+
+This appendix describes the simulation of Section~\ref{sec:beyond-lq}. It was designed and run
+before the one-step model, as part of the certified update of the midterm report
+\citep{chen2026midterm}, and was analysed again for this report. It is a simulation: nothing in it
+is proved, and the counts carry no significance test.
+
+\textbf{Families.} Each family has two plants with state and input in $\R^2$,
+$x_{t+1}=A_\theta x_t+B_\theta u_t$ and $u_t=-Kx_t$. The plants are written through their initial
+closed loops $G_\theta=A_\theta-B_\theta K_0$ with $K_0=I$. There are four family types, which
+differ in how much the two plants disagree (see the following table). Indices 0--199 of each type
+give 800 families. % SRC: docs/linear-crossed-study.md, "Factors"
+Each family has its own seed stream, \texttt{SeedSequence([master\_seed, type, index])}. No family
+is excluded or resampled for its outcome. % SRC: docs/linear-family-study.md, "Status of this design" and "Plant families"
+
+\begin{table}[h]
+  \centering
+  \footnotesize
+  \caption{The four family types of the multi-step simulation. $U[a,b]$ is uniform on $[a,b]$,
+    draws are independent, and $\mathrm{sr}(g)$ is the spectral radius of $g$.}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Type & Initial closed loops $G_1,G_2$ & Inputs $B_1,B_2$ \\
+    \midrule
+    Same-shape & each $\begin{pmatrix}U[0.5,0.9]&U[0.3,0.7]\\0&U[0.4,0.7]\end{pmatrix}$ & $I,I$ \\[8pt]
+    General & each $\rho_g\,g/\mathrm{sr}(g)$; $g$ standard normal, $\rho_g\sim U[0.6,0.9]$ & $I,I$ \\
+    Rotated actuator & as general & $I$, rotation by $\phi\sim U[\pi/4,3\pi/4]$ \\
+    Mirrored & $G_1$ as same-shape, $G_2=-G_1+E$, $E_{ij}\sim N(0,0.08^2)$ & $I,I$ \\
+    \bottomrule
+  \end{tabular}
+  % SRC: docs/linear-family-study.md, "Plant families"; src/active_eval_gym/linear_family_study.py, _triangular and _stable
+\end{table}
+
+\textbf{Cost, acceptance and coverage.} A condition is a plant and a start $x_0$ on the unit circle.
+Its cost is the finite-horizon LQ cost
+\[
+  J_K(\theta,x_0)=\sum_{t=0}^{H-1}\bigl(x_t^\top Qx_t+u_t^\top Ru_t\bigr),\qquad H=10,\ Q=I,\
+  R=0.1I,
+\]
+and it is accepted when $J_K\le h$. The reference law puts equal mass on the two plants and on 256
+equally spaced directions per plant, 512 conditions in all. The training grid is a subset of it, 64
+directions per plant. Coverage is the mass of accepted conditions under the reference law. The
+threshold $h$ is the 53.9\% quantile of the reference costs at $K_0$. % SRC: docs/linear-update-study.md, "Fixed choices"; docs/linear-crossed-study.md, "Factors"
+Because the start radius is fixed, every acceptance rate along a direction is 0 or 1 and coverage
+is a step function of $K$ (Section~\ref{sec:beyond-laws}).
+
+\textbf{Training laws.} Both laws are fixed from the costs at the current gain and frozen during the
+line search. The uniform law (``background'') puts equal mass on the training grid. The targeted
+law is $q=\tfrac12q_{\mathrm{base}}+\tfrac12q_{\mathrm{band}}$, where $q_{\mathrm{band}}$ is the
+uniform law restricted to the band $|J_K-h|\le0.1h$ and normalized; it falls back to the uniform law
+if the band is empty. % SRC: docs/linear-crossed-study.md, "Factors"; docs/linear-family-study.md, "Changes after the design was written"
+The training objective is $F_q(K)=\sum_zq(z)J_K(z)$ and the proposed direction is the exact
+$D=-\nabla F_q(K)$, which accounts for both the changed actions and the changed future states.
+
+\textbf{Certificate and step.} A Lyapunov certificate $P$ is chosen once, at $K_0$, from 874 grid
+candidates by the first empirical minimizer of the certificate loss on 32 fitting trajectories
+(the \texttt{erm\_first} rule), and held fixed. % SRC: docs/linear-crossed-study.md, "Factors"; midterm_report.tex, Section 3
+A family has a shared certificate when some grid candidate is verified on both plants at $K_0$;
+\linFamilies{} of the 800 families do, and only these enter the counts. % SRC: ese6180/discussions/2026-11-18-t3-certificate-strength.md, first table (667 / 800)
+The update is the safe Armijo step of the midterm report: the step capacity is the largest $s$ for
+which $K+sD$ passes the certificate's safety test (retained margin fraction 0.5, $\|sD\|_2\le0.25$);
+the first trial is $s=\min\{1,(1-10^{-9})\cdot\text{capacity}\}$, and $s$ shrinks by 0.9 until the
+Armijo condition holds with coefficient 0.1 \citep{armijo1966minimization}, for at most 200
+trials. % SRC: docs/linear-family-study.md, "Update rules" (capacity rule; rho = 0.5, kappa = 0.25, Armijo 0.1)
+The step $sD$ has length $s\|D\|_F$, and both factors depend on the training law. So, unlike in
+Theorem~\ref{thm:comparison}, the two arms' steps need not have equal length.
+
+\textbf{Outcome.} The outcome is the first-round coverage gain of each arm from the common gain
+$K_0$, on the reference law. A tie is exact equality of the two coverages on the 512 conditions. A
+\emph{joint win} is a family in which the targeted step does strictly better than both the uniform
+step and $K_0$.
+
+\textbf{Results.} The table below collects the counts. The mean advantage of targeting
+over uniform training was 1.277 percentage points of coverage over the \linFamilies{} families. % SRC: ese6180/discussions/2026-11-18-t3-certificate-strength.md, "A way to state the final result"
+It is not uniform across family types: on same-shape families the mean advantage was 0.057
+points. % SRC: ese6180/discussions/2026-11-18-t3-certificate-strength.md, "What changed on the archived families"
+To separate the direction from the length, each family in which both arms move keeps the two
+directions and gives both steps the smaller of the two Frobenius lengths. Shortening along a
+direction keeps the certificate's tests satisfied, and the Armijo condition was rechecked for each
+frozen objective at the shared length; all 657 such families passed. In the other 10 families at
+least one arm does not move; they stay in the main counts. At equal length, 252 of the 265 original
+joint wins remain joint wins. % SRC: ese6180/discussions/2026-11-18-t3-certificate-strength.md, "Did the direction matter"
+A second archive, indices 200--399 of the same generators, uses a different certificate rule
+(\texttt{model\_grid}); its counts are in the last row of the table. % SRC: ese6180/discussions/2026-11-18-t3-certificate-strength.md, "What changed on the archived families"
+
+\begin{table}[h]
+  \centering
+  \small
+  \caption{First round of the multi-step simulation: which training gained more coverage. Equal
+    length: both steps shortened to the smaller of the two lengths. Second archive: disjoint plant
+    indices with another certificate rule.}
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    & Families & Targeted more & Tie & Uniform more & Joint wins \\
+    \midrule
+    Main archive (indices 0--199) & \linFamilies & \linTarWins & \linTies & \linUniWins & 265 \\ % SRC: ese6180/discussions/2026-11-18-t3-certificate-strength.md, first table, column "Figure 1(c)"
+    \quad equal length & 657 & 312 & 259 & 86 & 271 \\ % SRC: ese6180/discussions/2026-11-18-t3-certificate-strength.md, "Did the direction matter" (271 target wins also beat the parent)
+    Second archive (indices 200--399) & 664 & 284 & 238 & 142 & 238 \\ % SRC: ese6180/discussions/2026-11-18-t3-certificate-strength.md, first table, column "Disjoint plant indices"
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Later rounds.} The midterm report ran three rounds \citep{chen2026midterm}. Targeting had
+no effect on same-shape families. On general and rotated-actuator families it led after one round,
+but by round 3 the lead was no longer distinguishable from zero. On mirrored families the lead grew
+to about 4 points. % SRC: midterm_report.tex, Section 3, "Targets and families" (Figure 1(c), 95% bootstrap intervals over families)
+Nothing in this report is proved about repeated rounds.
+
+\textbf{A retrospective certificate.} Given the two proposed steps of a family, a signed quadratic
+model of each cost along the step, with a bounded remainder, gives intervals for the new costs
+before they are observed. A mass bound on these intervals certifies 182 of the 265 joint wins; the
+original plant-wide first-order bound certified 33. % SRC: ese6180/discussions/2026-11-18-t3-certificate-strength.md, first table
+This check is retrospective and per family. It is not the step guarantee of
+Section~\ref{sec:finite}, and it is not part of the claim of Section~\ref{sec:beyond-lq}.
+
+\textbf{What is not claimed.} The families are designed test families, and ``typical'' means
+typical of these sampling rules; the mirrored type is deliberately extreme. There is no significance
+test and no correction for multiplicity. Uniform training does better in \linUniWins{} of the
+\linFamilies{} families. No result here extends to nonlinear plants or to PPO.
+
+\textbf{Reproduction.} The runs come from \texttt{scripts/linear\_crossed\_study.py}; the counts above
+come from \texttt{scripts/t3\_targeting\_certificate\_audit.py} (add \texttt{--disjoint} for the second
+archive), which reads the retained run archives and checks every cost enclosure against the saved
+trajectories.

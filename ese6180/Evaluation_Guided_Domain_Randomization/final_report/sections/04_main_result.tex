@@ -1,0 +1,129 @@
+% Owner: W2b. Budget: 2.0 pages including Fig 2, about 750 words. Content: tmp/final-report-plan.md, Section 2.
+% Source: Report_Sections/08_one_step_contraction.tex (ported; "success probability" -> "acceptance rate").
+% Full proofs: appendix/A_proofs.tex. Proof sketches are run-in paragraphs, not the jmlr proof
+% environment (that one takes no optional argument and adds a \bigskip).
+% Fig 2 sits early in the source so that it floats to the top of the page after the section start.
+\section{Main result: the coverage gradient is a reweighted cost gradient}\label{sec:main}
+
+We now specialize the problem of Section~\ref{sec:problem} to a model in which
+coverage has a closed form.
+
+\begin{figure}[t]
+ \centering
+ \begin{minipage}[c]{0.56\linewidth}
+  \includegraphics[width=\linewidth]{pair_weight}
+ \end{minipage}\hfill
+ \begin{minipage}[c]{0.41\linewidth}
+  \caption{The weight of Theorem~\ref{thm:gradient} in the two-plant example of
+  Section~\ref{sec:finite}. Dots are Gaussian starts coloured by cost; the pink
+  ellipse holds the accepted starts. Each line is a ray, and its black part has
+  length $\omega(p_z)$; the curve below maps a ray's acceptance rate to that length.
+  Plant A's rays are accepted at \exRateLowOne--\exRateHighOne\% (circle, square),
+  and its heaviest ray sits at the peak, \exPeakRate\% (triangle). Plant B's rays are
+  accepted at \exRateLowTwo--\exRateHighTwo\%, so targeted sampling draws
+  \exShareOne\% of its rays from plant A.}
+  \label{fig:pair-weight}
+ \end{minipage}
+\end{figure}
+
+\begin{definition}[One-step linear model]\label{def:setting}
+(i) \emph{Plants}: a finite set $\Theta$ with weights $\mu_\theta>0$,
+$\sum_\theta\mu_\theta=1$; plant $\theta$ is $x^+=A_\theta x+u$ with $x\in\R^2$ and full
+actuation ($B_\theta=I$). The controller is $u=-Kx$, so the closed loop is
+$G_\theta(K)=A_\theta-K$. (ii) \emph{Starts}: $x_0\sim N(0,\sigma^2I)$, independent of
+$\theta$; equivalently, $x_0=\varsigma\hat x$ with a direction $\hat x$ uniform on the unit
+circle (law $\nu$) and an independent Rayleigh radius,
+$\Pr(\varsigma^2\le t)=1-e^{-t/(2\sigma^2)}$. (iii) \emph{Cost and acceptance}: the cost
+looks one step ahead, $J=\|G_\theta(K)x_0\|_2^2$, and a condition is accepted when
+$J\le h=\rho^2$, that is, when one step lands in the ball of radius $\rho$. Coverage
+$C(K)$ is the probability of acceptance, as in \eqref{eq:coverage}, with $\theta\sim\mu$.
+\end{definition}
+
+The proofs use only a Rayleigh radius independent of the direction, so they hold for
+$x\in\R^n$ and any direction law $\nu$; a Gaussian start has a Rayleigh radius only for
+$n=2$ (Section~\ref{sec:beyond-laws}).
+
+\paragraph{Rays.}
+A ray $z=(\theta,\hat x)$ (Section~\ref{sec:problem}) has a one-step gain
+$g_z=\|G_\theta(K)\hat x\|_2$ and a mean cost $\bar J_z=\E[J\mid z]=2\sigma^2g_z^2$.
+Write $c=\rho^2/(2\sigma^2)$, and let $\pi(t)=1-e^{-c/t}$ for $t>0$ and $\pi(0)=1$.
+
+\begin{lemma}[Closed form]\label{lem:closed}
+$p_z=\pi(g_z^2)=1-e^{-h/\bar J_z}$, and $C(K)=\E_{z\sim\mu\otimes\nu}[p_z]$. The
+coverage $C$ is infinitely differentiable in $K$.
+\end{lemma}
+
+\noindent\emph{Proof sketch.} A start on ray $z$ is accepted exactly when
+$\varsigma\le\rho/g_z$; $p_z$ is the Rayleigh distribution function there
+(Appendix~\ref{app:proofs}).
+
+\begin{proposition}[Stability meaning]\label{prop:stability}
+(i) $p_z$ is a strictly decreasing function of $g_z$.
+(ii) For a plant $\theta$ and $\gamma>0$, the following are equivalent: (a)
+$p_z\ge\pi(\gamma^2)$ for every ray $z=(\theta,\hat x)$; (b) $\|G_\theta(K)\|_2\le\gamma$;
+(c) $V(x)=\|x\|_2^2$ satisfies $V(G_\theta x)\le\gamma^2V(x)$ for all $x$. If
+$\gamma<1$, they imply that $x^+=G_\theta(K)x$ is globally exponentially stable at rate
+$\gamma$, and $V$ is a common Lyapunov function for every plant that satisfies them.
+\end{proposition}
+
+\noindent\emph{Proof sketch.} $\pi$ is strictly decreasing, and
+$\sup_{\hat x}g_z=\|G_\theta\|_2$ (Appendix~\ref{app:proofs}). So a ray's acceptance
+rate scores how strongly the closed loop contracts in that direction. Coverage averages
+these scores; it does not count stabilized plants.
+
+\paragraph{Training laws.}
+In this model the training objective of Section~\ref{sec:problem} is
+$F_q(K)=\E_{z\sim q}\|G_\theta(K)\hat x\|_2^2$, with direction
+$D_q=-\nabla_KF_q(K)=2\,\E_q[G_\theta\hat x\hat x^\top]$.
+
+\begin{theorem}[Coverage gradient]\label{thm:gradient}
+Let
+\begin{equation}\label{eq:weight}
+ \omega(p)=(1-p)\ln^2(1-p)\quad(0\le p<1),\qquad \omega(1)=0.
+\end{equation}
+Then
+\begin{equation}\label{eq:gradient}
+ \nabla_KC(K)=\frac1h\,\E_{z\sim\mu\otimes\nu}\big[\omega(p_z)\,(-\nabla_K\bar J_z)\big]
+ =\frac2c\,\E_{z\sim\mu\otimes\nu}\big[\omega(p_z)\,G_\theta\hat x\hat x^\top\big].
+\end{equation}
+The weight $\omega$ is continuous on $[0,1]$, vanishes at $0$ and $1$, increases up to
+$p=1-e^{-2}\approx\exPeakRate\%$, decreases afterwards, and has maximum $4e^{-2}$.
+If $C(K)<1$, then $Z=\E[\omega(p_z)]>0$, the targeted law
+$q_\star(\mathrm dz)=\omega(p_z)\,(\mu\otimes\nu)(\mathrm dz)/Z$ is well defined, and
+$D_{q_\star}=(c/Z)\,\nabla_KC(K)$. Hence, if $\nabla_KC(K)\ne0$, the targeted direction
+$V_{\mathrm t}=D_{q_\star}/\|D_{q_\star}\|_F$ maximizes the first-order rate
+$\langle\nabla_KC(K),V\rangle_F$ over all $V$ with $\|V\|_F=1$.
+\end{theorem}
+
+\noindent\emph{Proof sketch.} Put $Q=g_z^2$ and $u=c/Q$. For $Q>0$,
+$\pi'(Q)=-u^2e^{-u}/c$ and $\nabla_KQ=-2G_\theta\hat x\hat x^\top$, so
+$\nabla_Kp_z=(2/c)\,u^2e^{-u}\,G_\theta\hat x\hat x^\top$. Since $e^{-u}=1-p_z$,
+$u^2e^{-u}=\omega(p_z)$; at $Q=0$ both sides vanish. Average over rays
+(Lemma~\ref{lem:closed}), and note $-\nabla_K\bar J_z=4\sigma^2G_\theta\hat x\hat x^\top$.
+Substituting $q_\star$ into $D_q$ gives $D_{q_\star}$; Cauchy--Schwarz gives maximality
+(Appendix~\ref{app:proofs}).
+
+\paragraph{How to read Theorem~\ref{thm:gradient}.}
+\emph{Why rays.} The cost of the start $\varsigma\hat x$ is $\varsigma^2g_z^2$ for every
+gain, so moving training samples along a ray changes only how hard the ray pulls, not
+where. A training law can only weight rays, and \eqref{eq:gradient} gives the weights that
+yield the coverage gradient exactly. This needs linear dynamics and feedback and a quadratic
+cost; it fails for CartPole with PPO.
+
+\emph{Boundary share times leverage.} Write $u_z=h/\bar J_z=-\ln(1-p_z)$. Then
+$\omega(p_z)=u_ze^{-u_z}\cdot u_z$. On a ray the cost is exponential with mean $\bar
+J_z$, so the first factor is the share of the ray's starts in a thin band of relative
+cost at the threshold; alone, it peaks at $p=1-e^{-1}\approx\exBoundaryPeak\%$.
+The boundary start has $\varsigma^2=2\sigma^2u_z$, so its cost gradient is
+$u_z\nabla_K\bar J_z$: the second factor is its leverage. The product peaks at
+\exPeakRate\%. Coverage moves only through starts at the acceptance boundary, and
+$\omega$ is that fact with the radius integrated out. It derives, in this model, the
+``sometimes, but not always'' heuristic of \citet{florensa2017reverse}.
+
+\emph{Uniform sampling is not neutral.} The uniform direction is the plain mean of the
+rays' cost gradients, and $\|\nabla_K\bar J_z\|_F=4\sigma^2g_z=2\sqrt2\,\sigma\sqrt{\bar
+J_z}$ grows with the ray's cost. The costliest rays pull hardest, although most of
+them are rejected and carry little weight. In the example, measured along $\nabla_KC$,
+plant B (\exAcceptedTwo\% accepted) gives \exPullUniTwo\% of the uniform pull, against
+coverage, and the uniform direction is \exAngle$^\circ$ from $\nabla_KC$
+(Figure~\ref{fig:step}).

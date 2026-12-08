@@ -74,6 +74,13 @@ INK, INK2, MUTED = "#0B0B0B", "#52514E", "#898781"
 GRID, AXIS, CELL = "#E1E0D9", "#C3C2B7", "#EFEEE9"
 COST_MAP = LinearSegmentedColormap.from_list("cost", COST_RAMP)
 
+# Figure labels that the final report changes; final_report/make_report_figures.py
+# overrides them and writes its own copies. The defaults keep the slides unchanged.
+LENGTH_LABEL = "pole length (m)"
+LENGTH_ARROW = "pole length →"
+PAIR_RATE_LABEL = "acceptance rate of a pair"
+EXAMPLE_STEP_LABEL = "step on slide 3"
+
 CM = 1 / 2.54
 PT = 1 / 72
 
@@ -920,7 +927,7 @@ def figure_ppo_grid(records: dict) -> None:
     shown = [0.02, 0.1, 0.5, 3.0]
     ax.set_yticks([lengths.index(v) for v in shown], [f"{v:g}" for v in shown])
     ax.set_xlabel("start angle", labelpad=1)
-    ax.set_ylabel("pole length (m)", labelpad=2)
+    ax.set_ylabel(LENGTH_LABEL, labelpad=2)
     save(fig, "ppo_grid")
 
 
@@ -1564,7 +1571,7 @@ def figure_cartpole(records: dict, counts: dict) -> None:
             ax.text(
                 x_edges[0] + 1.5,
                 (y_edges[0] + y_edges[-1]) / 2,
-                "pole length →",
+                LENGTH_ARROW,
                 ha="left",
                 va="center",
                 rotation=90,
@@ -1822,7 +1829,7 @@ def figure_step_bound(example: dict) -> None:
         zorder=6,
     )
     ax.annotate(
-        "step on slide 3",
+        EXAMPLE_STEP_LABEL,
         (
             EXAMPLE_STEP,
             example["targeted"]["coverage"] - example["uniform"]["coverage"],
@@ -1918,7 +1925,7 @@ def figure_start_laws(laws: dict) -> None:
     )
     ax.set_xticks(np.arange(0, 101, 25), [f"{v}%" for v in range(0, 101, 25)])
     ax.set_yticks([0, 0.5, 1], ["0", "0.5", "1"])
-    ax.set_xlabel("acceptance rate of a pair", labelpad=2)
+    ax.set_xlabel(PAIR_RATE_LABEL, labelpad=2)
     ax.set_ylabel("weight (largest = 1)", labelpad=2)
     save(fig, "start_laws")
 

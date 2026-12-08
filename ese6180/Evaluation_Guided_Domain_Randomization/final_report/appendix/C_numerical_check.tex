@@ -1,0 +1,94 @@
+% Owner: W2b. Budget: no limit. Content: tmp/final-report-plan.md, Section 2.
+% Sources: final_presentation/make_figures.py (header; constants CHECK_*; random_family, check_family,
+% run_check, win_range, guaranteed_radius); final_presentation/numbers.tex (chk*, ex* macros).
+% Protocol constants below are hyperparameters taken from make_figures.py (plan Sec. 3, rule 5).
+\section{Numerical check of the one-step model}\label{app:check}
+
+The script \texttt{make\_figures.py} in \texttt{final\_presentation/} checks Theorem~\ref{thm:gradient}
+and Theorem~\ref{thm:comparison} on random plant families and computes the numbers of the
+example in Section~\ref{sec:finite}. It trains nothing and collects no rollouts; every
+quantity comes from the closed forms of Section~\ref{sec:main}. The protocol was fixed before
+any result was read, and every family is reported.
+
+\paragraph{Protocol.}
+\begin{itemize}
+\item \emph{Families.} \chkFamilies{} random families, seed \chkSeed. Each family has $n=2$ and
+ 5 plants of equal weight. Each $A_\theta$ has independent standard normal entries and is % SRC: final_presentation/make_figures.py, CHECK_PLANTS = 5
+ rescaled so that its spectral radius is drawn uniformly from $[0.4,0.95]$. The direction law % SRC: final_presentation/make_figures.py, CHECK_RADIUS_RANGE = (0.4, 0.95)
+ $\nu$ is uniform on 64 equally spaced directions. The current gain is $K=0$. % SRC: final_presentation/make_figures.py, CHECK_DIRECTIONS = 64
+\item \emph{Threshold.} $c=\ln2\times(\text{median squared gain over rays})\times m$, with the
+ multiplier $m$ cycling through $0.5$, $1$ and $2$; at $m=1$ the median ray is accepted half % SRC: final_presentation/make_figures.py, CHECK_MULTIPLIERS = (0.5, 1.0, 2.0)
+ of the time.
+\item \emph{Gradient.} \eqref{eq:gradient} against central finite differences of $C$ in each
+ entry of $K$, with step $10^{-6}$; relative error in the Frobenius norm.
+\item \emph{Bounds.} The remainder bound of Theorem~\ref{thm:comparison} for both unit
+ directions $V_{\mathrm t}$ and $V_{\mathrm u}$, and the comparison \eqref{eq:comparison}, at 80 % SRC: final_presentation/make_figures.py, check_family (80 log-spaced steps, tolerance 1e-12)
+ log-spaced step lengths from $10^{-4}$ to $5$, with tolerance $10^{-12}$. % SRC: final_presentation/make_figures.py, CHECK_MAX_STEP = 5.0
+\item \emph{Angle.} The angle between $V_{\mathrm u}$ and $\nabla_KC$.
+\item \emph{Guaranteed step and actual lead.} $s_\star$ by bisection on $sL(s)=\Delta$. The
+ step at which the targeted lead ends is the first step on a grid of 2000 equally spaced % SRC: final_presentation/make_figures.py, win_range (points = 2001 including 0)
+ lengths in $(0,5]$ at which $C(K+sV_{\mathrm t})\le C(K+sV_{\mathrm u})$, refined by
+ bisection. A dip shorter than the grid spacing would be missed.
+\end{itemize}
+
+\begin{figure}[ht]
+ \centering
+ \begin{minipage}[b]{0.5\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{angles}
+ \end{minipage}\hfill
+ \begin{minipage}[b]{0.44\linewidth}
+  \centering
+  \includegraphics[width=\linewidth]{step_bound}
+ \end{minipage}
+ \caption{Left: angle between the uniform direction $V_{\mathrm u}$ and the coverage gradient
+ in \chkFamilies{} random families (seed \chkSeed); the vertical line is the median,
+ $\chkAngleMedian^\circ$. Right: in the example of Section~\ref{sec:finite}, the actual lead
+ $C(K+sV_{\mathrm t})-C(K+sV_{\mathrm u})$ (solid) and its guaranteed lower bound
+ $s\Delta-s^2L(s)$ from \eqref{eq:comparison} (dashed), on log axes, each drawn while
+ positive. The bound is positive up to $s_\star=\exRadius$; the actual lead lasts to
+ \exRange. The dot is the step of length \exStep{} in Figure~\ref{fig:step} (labelled ``step
+ on slide 3'' in the plot).}
+ \label{fig:app-check}
+\end{figure}
+
+\begin{table}[ht]
+ \centering
+ \caption{Results of the check on \chkFamilies{} random families (seed \chkSeed), and the
+ example of Section~\ref{sec:finite}.}
+ \label{tab:app-check}
+ \begin{tabular}{@{}lr@{}}
+  \toprule
+  \multicolumn{2}{@{}l}{\emph{Random families}}\\
+  Largest relative error of \eqref{eq:gradient} against finite differences & $\chkGradError$\\
+  Violations of the remainder and comparison bounds & \chkViolations\\
+  Angle between $V_{\mathrm u}$ and $\nabla_KC$: quartiles
+   & $\chkAngleLow^\circ$, $\chkAngleMedian^\circ$, $\chkAngleHigh^\circ$\\
+  Families where the uniform step lowers coverage at first order (angle $>90^\circ$)
+   & \chkOverNinety\\
+  Families where the targeted lead ends before step $5$ & \chkEnded\\
+  \quad median step at which it ends & \chkRangeMedian\\
+  \quad median of $s_\star$ divided by that step & $\chkRatio$\\
+  \midrule
+  \multicolumn{2}{@{}l}{\emph{Example} ($K=0$, $\rho=\exRho\,\sigma$, $c=\exThreshold$)}\\
+  First-order lead $\Delta$ and largest gain $g_{\max}$ & \exDelta, \exGainNow\\
+  Guaranteed step $s_\star$ (rounded down); closed-form lower bound & \exRadius; \exRadiusClosed\\
+  Step at which the targeted lead ends & \exRange\\
+  Angle between $V_{\mathrm u}$ and $\nabla_KC$ & $\exAngle^\circ$\\
+  \bottomrule
+ \end{tabular}
+\end{table}
+
+\paragraph{Reading.}
+The gradient identity holds to the accuracy of the finite differences, and the bounds hold at
+every tested step.
+The guaranteed step is conservative: in the \chkEnded{} families where the targeted lead ends
+before step $5$, $s_\star$ is a median $\chkRatio$ of the step where it ends; in the other
+\the\numexpr\chkFamilies-\chkEnded\relax{} families the lead lasts past step $5$. The cause is
+that $L(s)$ bounds the curvature of every ray by the worst case over all rays and all unit
+directions. The example of Section~\ref{sec:finite} is atypical in one respect: its uniform
+step points $\exAngle^\circ$ from $\nabla_KC$ and lowers coverage. In the random families the
+median angle is $\chkAngleMedian^\circ$ (Figure~\ref{fig:app-check}, left), and only
+\chkOverNinety{} of \chkFamilies{} uniform steps lower coverage at first order. In most
+families the uniform step also raises coverage, but less per unit step than the targeted one.
+

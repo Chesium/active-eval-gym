@@ -1,0 +1,48 @@
+% Owner: W2a. Budget: 1.0 page with the abstract, about 450 words. Content: tmp/final-report-plan.md, Section 2.
+\section{Introduction}\label{sec:intro}
+
+Domain randomization trains one controller on a distribution of plants, so that it works across a
+family rather than on one nominal model \citep{fujinami2025sample,fujinami2025domain}. The default
+training distribution samples the family uniformly. Curricula in reinforcement learning (RL) instead favour conditions
+of intermediate difficulty, solved sometimes but not always, and choose them by heuristic
+\citep{florensa2017reverse,jiang2021prioritized,rutherford2024noregrets}.
+
+We measure a controller by its \emph{coverage}: the share of conditions, each a plant and a start
+state, whose closed-loop cost stays below a threshold. Coverage is an average-case proxy for
+stabilizing the family, not worst-case robust control. We ask which training data raises
+coverage the most.
+
+\textbf{Two feedback loops.} The inner loop is the plant under the feedback $u=-Kx$
+(Figure~\ref{fig:loop}). The outer loop evaluates which conditions the current controller
+accepts, chooses the training conditions from that evaluation, trains, and returns a new~$K$.
+
+\textbf{Why this is an L4DC problem.} The controller generates the data that judge and retrain
+it. Its closed-loop rollouts decide which conditions are accepted, and the acceptance rates set
+the training weights. Each change of $K$ moves the acceptance boundary, so the weights depend on
+the current controller and must be re-evaluated every round; no fixed sampling law stays
+targeted. Closed-loop stability limits the step: a learned Lyapunov certificate bounds how far
+one update may move $K$ while the certified plants provably stay stable
+\citep{boffi2021learning,chen2026midterm}. The sampling law then chooses only the direction of
+the step, and that choice is what we study.
+
+\textbf{Contributions}, each marked with its status:
+\begin{enumerate}
+\item \emph{Proved} (Sections~\ref{sec:main} and~\ref{sec:finite}). In a one-step linear model
+  with a Gaussian start, the coverage gradient is the training-cost gradient with each
+  plant--start-direction pair (a \emph{ray}) reweighted by $\omega(p)=(1-p)\ln^2(1-p)$, where
+  $p$ is the ray's acceptance rate (Theorem~\ref{thm:gradient}). The weight peaks at
+  $p=1-e^{-2}\approx\exPeakRate\%$. Below an explicit step size $s_\star$, one step under this
+  targeted law raises coverage and beats the uniform step of the same length
+  (Theorem~\ref{thm:comparison} and Corollary~\ref{cor:targeting}).
+\item \emph{Simulated} (Section~\ref{sec:beyond-lq}). With a multi-step LQ cost, a hard cost
+  band in place of $\omega$ and line-search steps, targeted training gained more coverage than
+  uniform training in \linTarWins{} of \linFamilies{} two-plant families, tied in \linTies{} % SRC: final_presentation/script.md, Frame 4, "The simulation on rung 2" (two-plant)
+  and gained less in \linUniWins.
+\item \emph{Observed} (Section~\ref{sec:beyond-ppo}). In CartPole with PPO, three development % SRC: final_presentation/README.md, "The two PPO records" (three seeds)
+  seeds, at a matched budget of \ppoBudget{} transitions both laws accept a similar number of
+  cells (\ppoTarRange{} targeted, \ppoUniRange{} uniform, of \ppoCells), and the targeted runs
+  keep more of the \ppoParentCells{} starting cells (\ppoTarKeptRange{} against
+  \ppoUniKeptRange). With further training both laws lose the starting region: the uniform
+  runs keep none from \uniLongZeroBudget{} transitions on, the targeted runs none from
+  \ppoTarZeroBudget.
+\end{enumerate}

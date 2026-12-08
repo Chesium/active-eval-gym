@@ -1,0 +1,51 @@
+% Owner: W2c. Budget: no limit. Content: tmp/final-report-plan.md, Section 2.
+% Status: first draft (W2c, 8 Dec). Ported from the slides' backup frame "the model and the
+% practice, side by side" (final_presentation/main.tex), in the report's notation, with "ray" for
+% "pair". Rows added: input, stability meaning, equal length.
+\section{The model and the practice, side by side}\label{app:dictionary}
+
+The table below lines up the objects of the one-step model (Sections~\ref{sec:main}
+and~\ref{sec:finite}) with those of the CartPole experiment (Section~\ref{sec:beyond-ppo}). The
+correspondence is informal: no result of the model transfers to CartPole.
+
+\begin{table}[h]
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.15}
+  \caption{The one-step linear model, which we prove things about, and CartPole with PPO, which we
+    observe.}
+  \begin{tabular}{@{}p{2.9cm}p{5.6cm}p{5.6cm}@{}}
+    \toprule
+    & One-step linear model & CartPole with PPO \\
+    \midrule
+    Controller & One shared gain $K$, $u=-Kx$ & One neural policy (Stable-Baselines3 PPO) \\
+    Input & Continuous, $u\in\R^n$ ($B_\theta=I$) & Push left or right \\
+    Condition & Plant $\theta$ and start $x_0=\varsigma\hat x$ & Pole half-length and full start
+      state \\
+    Ray or cell & Ray $z=(\theta,\hat x)$: a plant and a start direction & Cell: a pole half-length
+      and a start angle \\
+    What varies inside it & Start radius $\varsigma$, Rayleigh with scale $\sigma$ & Cart position,
+      cart velocity and pole angular velocity, each uniform on $[-0.05,0.05]$ \\
+    Outcome of one condition & Accepted when $J=\|G_\theta(K)x_0\|^2\le h=\rho^2$: one closed-loop
+      step lands in the ball of radius $\rho$ & Recovers when the pole survives 500 steps with an
+      RMS angle of at most $5^\circ$ over its last 100 steps \\
+    Rate inside a ray or cell & Acceptance rate $p_z=1-e^{-c/g_z^2}=1-e^{-h/\bar J_z}$, in closed
+      form & Recovery rate, estimated from \ppoEpisodes{} episodes \\
+    Stability meaning & A plant contracts exactly when each of its rays is above a threshold
+      (Proposition~\ref{prop:stability}) & None; recovery is a finite-horizon outcome \\
+    Coverage & $C(K)$, the mean of $p_z$ over rays; exact & Share of the \ppoCells{} cells accepted
+      (recovery rate at least 0.9); a point estimate \\
+    Training signal & $F_q(K)=\E_q\|G_\theta(K)\hat x\|^2$, the cost that also defines acceptance
+      & $+1$ per step survived; not the acceptance metric \\
+    Uniform sampling & $\mu\otimes\nu$: every ray equally & The \ppoTrainCells{} training cells
+      equally, in shares of transitions \\
+    Targeting & $q_\star\propto\mu\,\nu\,\omega(p_z)$: rays sampled by their weight & Half uniform,
+      half the frontier (rejected neighbours of accepted training cells), refreshed every
+      25{,}600 transitions \\ % SRC: v5 adaptive-protocol.json, settings.transitions_per_round
+    One update & One step $K+sV$ with $\|V\|_F=1$ & 25{,}600 PPO transitions (100 PPO updates) \\
+    Equal length & Equal Frobenius length $s$ & Equal transition budget; the size of the parameter
+      change is not matched \\
+    Status & Proved (Appendix~\ref{app:proofs}) & Observed: three development seeds, no theorem \\
+    \bottomrule
+  \end{tabular}
+\end{table}
