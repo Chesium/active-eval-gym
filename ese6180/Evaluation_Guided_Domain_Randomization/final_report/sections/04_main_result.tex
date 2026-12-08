@@ -82,27 +82,26 @@ gives maximality (Appendix~\ref{app:proofs}).
  \end{minipage}\hfill
  \begin{minipage}[c]{0.36\linewidth}
   \caption{Ray weight $\omega(p)$ of Theorem~\ref{thm:gradient} on a two-plant example at $K=0$:
-    Plant A is mostly accepted (\exAcceptedOne\%), whereas Plant B is mostly rejected
-    (\exAcceptedTwo\%) with larger gains and opposite sign (Appendix~\ref{app:check}). Dots are
+    \exAcceptedOne\% of Plant A's starts are accepted and \exAcceptedTwo\% of Plant B's, which has
+    larger gains and opposite sign (Appendix~\ref{app:check}). Dots are
     Gaussian starts coloured by cost; pink ellipses mark accepted starts; each spoke's black segment
-    has length $\omega(p_z)$. Because Plant A's rays cluster near the \exPeakRate\% peak (triangle),
+    has length $\omega(p_z)$. Plant A's rays are accepted at \exRateLowOne--\exRateHighOne\%, its
+    heaviest at the \exPeakRate\% peak (triangle); Plant B's at \exRateLowTwo--\exRateHighTwo\%. So
     targeted sampling draws \exShareOne\% of its rays from Plant A.}
   \label{fig:pair-weight}
  \end{minipage}
 \end{figure}
 
 \paragraph{Interpreting Theorem~\ref{thm:gradient}.}
-Three qualitative insights follow directly from \eqref{eq:gradient}, illustrated on the two-plant
-example of Figure~\ref{fig:pair-weight} (two equally weighted contracting 2D plants at $K=0$:
-Plant A is mostly accepted, whereas Plant B has larger gains and opposite sign, so it pulls $K$ in
-the opposite direction):
+Three insights follow from \eqref{eq:gradient}. We illustrate them on the example of
+Figure~\ref{fig:pair-weight}: two equally weighted plants that both contract, where Plant B, with
+larger gains and opposite sign, pulls $K$ against Plant A.
 
 \emph{Why reweighting rays suffices.} Along a fixed ray $z$, every start $\varsigma\hat x$ has cost
 $\varsigma^2g_z^2$, so changing radii changes only how hard the ray pulls, never its direction.
 Reweighting rays therefore spans all achievable gradient combinations, and \eqref{eq:gradient}
 recovers $\nabla_KC$ exactly. (This exactness relies on linear dynamics, linear feedback, and a
-quadratic cost aligned with acceptance; outside that class, reweighting provides alignment rather
-than equality.)
+quadratic cost aligned with acceptance; outside that class it need not hold.)
 
 \emph{Boundary share times leverage.} Writing $u_z=h/\bar J_z=-\ln(1-p_z)$ factors the weight as
 $\omega(p_z)=(u_ze^{-u_z})\cdot u_z$. On ray $z$, the cost $J$ is exponential with mean $\bar J_z$,

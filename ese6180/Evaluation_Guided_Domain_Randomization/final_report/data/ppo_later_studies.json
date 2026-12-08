@@ -1057,6 +1057,215 @@
      "unrun_transitions": 0
     }
    ]
+  },
+  {
+   "study_id": "cartpole-ppo-boundary-v7-uniform",
+   "label": "v7 settings, uniform",
+   "kind": "adaptive",
+   "source": "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/analysis/summary.json",
+   "source_sha256": "9737d547fdb0fbdb546fa0558076872a828dfd0cf6ae703c36af778e19c5546c",
+   "rows": [
+    {
+     "replicate": 0,
+     "transitions": 25600,
+     "accepted": 30,
+     "kept": 28
+    },
+    {
+     "replicate": 0,
+     "transitions": 51200,
+     "accepted": 31,
+     "kept": 27
+    },
+    {
+     "replicate": 0,
+     "transitions": 76800,
+     "accepted": 38,
+     "kept": 24
+    },
+    {
+     "replicate": 0,
+     "transitions": 102400,
+     "accepted": 49,
+     "kept": 19
+    },
+    {
+     "replicate": 0,
+     "transitions": 128000,
+     "accepted": 45,
+     "kept": 15
+    },
+    {
+     "replicate": 0,
+     "transitions": 153600,
+     "accepted": 55,
+     "kept": 11
+    },
+    {
+     "replicate": 0,
+     "transitions": 179200,
+     "accepted": 68,
+     "kept": 7
+    },
+    {
+     "replicate": 0,
+     "transitions": 204800,
+     "accepted": 51,
+     "kept": 4
+    },
+    {
+     "replicate": 0,
+     "transitions": 230400,
+     "accepted": 55,
+     "kept": 0
+    },
+    {
+     "replicate": 0,
+     "transitions": 256000,
+     "accepted": 50,
+     "kept": 0
+    },
+    {
+     "replicate": 1,
+     "transitions": 25600,
+     "accepted": 29,
+     "kept": 28
+    },
+    {
+     "replicate": 1,
+     "transitions": 51200,
+     "accepted": 30,
+     "kept": 28
+    },
+    {
+     "replicate": 1,
+     "transitions": 76800,
+     "accepted": 43,
+     "kept": 24
+    },
+    {
+     "replicate": 1,
+     "transitions": 102400,
+     "accepted": 44,
+     "kept": 15
+    },
+    {
+     "replicate": 1,
+     "transitions": 128000,
+     "accepted": 47,
+     "kept": 6
+    },
+    {
+     "replicate": 1,
+     "transitions": 153600,
+     "accepted": 57,
+     "kept": 2
+    },
+    {
+     "replicate": 1,
+     "transitions": 179200,
+     "accepted": 51,
+     "kept": 0
+    },
+    {
+     "replicate": 1,
+     "transitions": 204800,
+     "accepted": 69,
+     "kept": 0
+    },
+    {
+     "replicate": 1,
+     "transitions": 230400,
+     "accepted": 78,
+     "kept": 3
+    },
+    {
+     "replicate": 1,
+     "transitions": 256000,
+     "accepted": 79,
+     "kept": 0
+    },
+    {
+     "replicate": 2,
+     "transitions": 25600,
+     "accepted": 30,
+     "kept": 28
+    },
+    {
+     "replicate": 2,
+     "transitions": 51200,
+     "accepted": 31,
+     "kept": 26
+    },
+    {
+     "replicate": 2,
+     "transitions": 76800,
+     "accepted": 42,
+     "kept": 19
+    },
+    {
+     "replicate": 2,
+     "transitions": 102400,
+     "accepted": 39,
+     "kept": 11
+    },
+    {
+     "replicate": 2,
+     "transitions": 128000,
+     "accepted": 50,
+     "kept": 7
+    },
+    {
+     "replicate": 2,
+     "transitions": 153600,
+     "accepted": 60,
+     "kept": 4
+    },
+    {
+     "replicate": 2,
+     "transitions": 179200,
+     "accepted": 48,
+     "kept": 4
+    },
+    {
+     "replicate": 2,
+     "transitions": 204800,
+     "accepted": 33,
+     "kept": 0
+    },
+    {
+     "replicate": 2,
+     "transitions": 230400,
+     "accepted": 72,
+     "kept": 0
+    },
+    {
+     "replicate": 2,
+     "transitions": 256000,
+     "accepted": 39,
+     "kept": 0
+    }
+   ],
+   "seed_accounting": [
+    {
+     "completed_transitions": 256000,
+     "replicate_id": 0,
+     "stop_reason": null,
+     "unrun_transitions": 0
+    },
+    {
+     "completed_transitions": 256000,
+     "replicate_id": 1,
+     "stop_reason": null,
+     "unrun_transitions": 0
+    },
+    {
+     "completed_transitions": 256000,
+     "replicate_id": 2,
+     "stop_reason": null,
+     "unrun_transitions": 0
+    }
+   ]
   }
  ]
 }

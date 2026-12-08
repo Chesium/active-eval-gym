@@ -7,12 +7,12 @@ cost meets a performance threshold. In a one-step linear model with Gaussian sta
 the coverage gradient equals the training-cost gradient with each plant--start-direction pair (a
 \emph{ray}) reweighted by $\omega(p)=(1-p)\ln^2(1-p)$, where $p$ is the ray's current acceptance
 rate. This weight vanishes on rays that are always or never accepted and peaks at
-$p=1-e^{-2}\approx\exPeakRate\%$. Because cost gradients grow with cost, uniform sampling is steered
-by high-cost, rejected rays rather than those near the acceptance boundary. Below an explicit step
-size, one update sampled by $\omega$ strictly raises coverage and beats an equal-length uniform
-update. Relaxing the model's assumptions, we show that the gradient identity extends to general
-radial start laws, that boundary targeting outperforms uniform sampling in multi-step LQ
-simulations---especially when plants conflict---and that in a CartPole PPO pilot, frontier targeting
-preserves the starting operating region substantially longer than uniform training before both
-eventually drift toward shorter poles.
+$p=1-e^{-2}\approx\exPeakRate\%$. Because cost gradients grow with cost, uniform sampling can be
+steered by high-cost, rejected rays far from the acceptance boundary. Below an explicit step size,
+one update sampled by $\omega$ strictly raises coverage and beats an equal-length uniform update.
+Beyond the model, the gradient identity extends to other radial start laws; in multi-step LQ
+simulations, boundary targeting gained more coverage than uniform sampling about three times as % SRC: \linTarWins/\linUniWins = 303/105
+often as it gained less; and in a three-seed CartPole PPO pilot, frontier targeting kept the
+starting region that uniform training forgot at an equal budget and reached higher peak coverage,
+but neither law kept it under prolonged training.
 \end{abstract}

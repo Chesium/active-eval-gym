@@ -80,6 +80,7 @@ LENGTH_LABEL = "pole length (m)"
 LENGTH_ARROW = "pole length →"
 PAIR_RATE_LABEL = "acceptance rate of a pair"
 EXAMPLE_STEP_LABEL = "step on slide 3"
+ANGLES_LABEL = "uniform step: angle from the coverage gradient"
 
 CM = 1 / 2.54
 PT = 1 / 72
@@ -1762,12 +1763,19 @@ def figure_ppo_run(records: dict) -> None:
     save(fig, "ppo_run")
 
 
-def figure_angles(check: dict) -> None:
-    """Backup: how far the uniform step points from the coverage gradient."""
+def figure_angles(
+    check: dict,
+    size: tuple[float, float] = (7.4, 4.3),
+    rect: tuple[float, float, float, float] = (0.115, 0.20, 0.84, 0.72),
+) -> None:
+    """Backup: how far the uniform step points from the coverage gradient.
+
+    ``size`` (cm) and ``rect`` (axes, figure fractions) default to the slide; the final
+    report draws a smaller copy so that its fonts print at the slide's size."""
     edges = np.arange(0, 181, 15)
     counts, _ = np.histogram(check["angles"], bins=edges)
-    fig = new_figure(7.4, 4.3)
-    ax = fig.add_axes([0.115, 0.20, 0.84, 0.72])
+    fig = new_figure(*size)
+    ax = fig.add_axes(list(rect))
     ax.set_xlim(0, 180)
     ax.set_ylim(0, max(counts) * 1.18)
     ax.grid(axis="y")
@@ -1778,7 +1786,7 @@ def figure_angles(check: dict) -> None:
                 ax, 0, count, left + 1.2, left + 13.8, UNIFORM, horizontal=False
             )
     ax.set_xticks(np.arange(0, 181, 30), [f"{v}°" for v in range(0, 181, 30)])
-    ax.set_xlabel("uniform step: angle from the coverage gradient", labelpad=2)
+    ax.set_xlabel(ANGLES_LABEL, labelpad=2)
     ax.set_ylabel("random families", labelpad=2)
     median = check["angle_quartiles"][1]
     ax.axvline(median, color=INK, lw=0.7)

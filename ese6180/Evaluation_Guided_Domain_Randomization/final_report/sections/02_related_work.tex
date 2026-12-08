@@ -6,13 +6,15 @@ chosen sampling distribution achieves the optimal asymptotic excess-cost rate, m
 equivalence \citep{fujinami2025sample}. Policy gradient on the sampled domain-randomized LQR cost
 converges when the plants are sufficiently close, and an entropic-risk variant that up-weights
 high-cost systems has been explored numerically without theoretical guarantees
-\citep{fujinami2025domain}. Automatic domain randomization instead expands the randomization bounds
+\citep{fujinami2025domain}. % Checked against arXiv:2503.24371 and the PMLR v283 abstract on 8 Dec (W3).
+Automatic domain randomization instead expands the randomization bounds
 once performance at their edges crosses a threshold \citep{akkaya2019solving}. We keep the
 evaluation distribution fixed and ask how to reweight training within it to raise coverage.
 
 \textbf{Curricula and environment design.} RL curricula prioritize tasks of intermediate
 difficulty. Reverse curriculum generation retains start states whose success rate lies in a fixed
-band such as $[0.1,0.9]$ \citep{florensa2017reverse}; prioritized level replay revisits levels with
+band such as $[0.1,0.9]$ \citep{florensa2017reverse}; % SRC: final_presentation/script.md, Frame 2, "If asked how this relates to RL curricula"
+prioritized level replay revisits levels with
 high estimated learning potential \citep{jiang2021prioritized}; and
 \citet{rutherford2024noregrets} sample levels an agent solves occasionally but has not mastered.
 These methods are designed empirically. In our tractable linear model, an analogous
@@ -20,9 +22,7 @@ intermediate-difficulty weight (peaking at \exPeakRate\%) emerges directly from 
 gradient, offering a theoretical counterpart to these heuristics in a simplified control setting.
 
 \textbf{Certificates and safe learning.} \citet{boffi2021learning} learn stability certificates
-from trajectory data with finite-sample generalization bounds, and \citet{berkenkamp2017safe}
-constrain model-based RL inside a Lyapunov-certified safe region that expands as the model
-improves. Our midterm report adapted the trajectory-margin framework to discrete time and used a
-verified quadratic certificate to cap each controller update \citep{chen2026midterm}. Here the
-certificate fixes only the allowable step length; we study how the sampling law selects the update
+from trajectory data with generalization bounds, and \citet{berkenkamp2017safe} keep model-based RL
+inside a Lyapunov-certified region. Our midterm report used such a certificate to cap each
+controller update \citep{chen2026midterm}; here it fixes only the step length, and we study the
 direction.

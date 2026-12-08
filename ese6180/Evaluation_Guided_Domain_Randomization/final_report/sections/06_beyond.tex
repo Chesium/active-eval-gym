@@ -1,10 +1,9 @@
 \section{Beyond the model}\label{sec:beyond}
 
-Sections~\ref{sec:main} and~\ref{sec:finite} rely on four idealizations: a Rayleigh start radius, a
-one-step quadratic cost with $B_\theta=I$, equal-length gradient steps, and a training objective
-aligned with acceptance. We now relax these assumptions in three stages---first the start
-distribution, then multi-step LQ control with certificate-capped line search, and finally nonlinear
-CartPole with PPO---to test what transfers and where new effects emerge.
+Sections~\ref{sec:main} and~\ref{sec:finite} rely on a Rayleigh start radius, a one-step quadratic
+cost with $B_\theta=I$, equal-length gradient steps, and a training objective aligned with
+acceptance. We relax these in three stages: the start law, a multi-step LQ simulation, and CartPole
+with PPO.
 
 \subsection{Other start laws}\label{sec:beyond-laws}
 
@@ -15,97 +14,59 @@ acceptance boundary times the boundary start's leverage (Appendix~\ref{app:laws}
 
 However, the shape of the weight curve depends on the start law. A Gaussian start in $\R^n$ retains
 a unimodal hump, but its peak shifts downward with dimension, from \exPeakRate\% ($n=2$) to
-\lawPeakFour\% ($n=4$) and \lawPeakSix\% ($n=6$), approaching $50\%$ as $n\to\infty$. By contrast,
+\lawPeakFour\% ($n=4$) and \lawPeakSix\% ($n=6$), approaching $50\%$ as $n\to\infty$. % SRC: ese6180/discussions/2026-11-30-why-reweight-pairs.md, table of start laws (Gaussian row: peak at t^2 = n+2, toward 50%)
+By contrast,
 a uniform start on a disk or box yields a weight proportional to $p^2$ up to full acceptance and
 zero thereafter, favouring rays closest to full acceptance rather than intermediate difficulty. On a
 fixed-radius start grid, every $p_z\in\{0,1\}$ so coverage is piecewise constant and has no gradient.
 The finite-step constants of Theorem~\ref{thm:comparison} are specific to the Rayleigh acceptance
 function and are not extended here.
 
-\subsection{Multi-step LQ control with certificate-capped steps}\label{sec:beyond-lq}
-
-To test whether boundary targeting still helps beyond one-step full-actuation theory, we revisit our
-multi-step LQ study on two-plant linear families \citep[protocol in Appendix~\ref{app:multistep}]{chen2026midterm}.
-This setting departs from Theorem~\ref{thm:comparison} in four ways: (i)~a ten-step LQ cost
-$\sum_{t=0}^{9}(\|x_t\|^2+0.1\|u_t\|^2)$, including non-identity $B_\theta$ in one family type;
-(ii)~a heuristic targeted law that mixes uniform sampling equally with a hard cost band
-$|J-h|\le0.1h$, rather than $\omega$; (iii)~starts on a fixed-radius circle, where exact coverage
-has no gradient; and (iv)~steps chosen by a certificate-capped Armijo line search
-\citep{armijo1966minimization}, so the two arms can take different step lengths.
-
+% Placed here so that it can float to the top of the page that holds Section 6.3.
 \begin{figure}[t]
   \centering
-  \includegraphics[width=0.78\linewidth]{lq_families}
-  \caption{Multi-step LQ simulation across four two-plant family types (\linFamilies{} families with
-    a shared certificate; Appendix~\ref{app:multistep}): mean coverage difference (targeting minus
-    uniform) and 95\% bootstrap CI at round~1 (filled) and round~3 (open). Gains vanish when plants
-    agree (\emph{Same shape}) and peak when they conflict (\emph{Mirrored}).}
-  \label{fig:lq}
-\end{figure}
-
-Across all \linFamilies{} families with a shared verified certificate, first-round boundary
-targeting gained more coverage than uniform training in \linTarWins{} families, tied in
-\linTies{}, and lost in \linUniWins{} (mean advantage \linMeanGain{} percentage points). Matching
-both arms to the smaller of the two step lengths yields virtually the same advantage
-(\linEqTarWins{} wins, \linEqTies{} ties, \linEqUniWins{} losses across \linEqFamilies{} families
-with nonzero moves), confirming that the improvement comes from step direction rather than step
-size. Crucially, Figure~\ref{fig:lq} shows that the benefit tracks plant conflict: targeting has
-negligible effect when both plants have the same structure (\emph{Same shape}), leads in round~1 on
-\emph{Random} and \emph{Rotated actuator} families (with the lead narrowing by round~3), and grows
-strongest on \emph{Mirrored} families where the two plants pull in opposite directions---echoing the
-tug-of-war mechanism of Sections~\ref{sec:main} and~\ref{sec:finite}.
-
-\subsection{CartPole with PPO}\label{sec:beyond-ppo}
-
-\textbf{Setup.} Finally, we move to a nonlinear control environment with a neural policy trained by
-PPO \citep{schulman2017proximal,raffin2021stable} on Gymnasium's \texttt{CartPole-v1}. Each
-condition cell fixes the pole half-length and initial pole angle (with small random perturbations to
-the remaining state variables). An episode \emph{recovers} if it survives 500 steps with an RMS pole
-angle of at most $5^\circ$ over its final 100 steps, and a cell is \emph{accepted} when its recovery
-rate over \ppoEpisodes{} held-out episodes is at least $0.9$. Starting from a nominal PPO parent
-policy that accepts \ppoParentCells{} of \ppoCells{} reference cells (pole half-lengths
-$0.5\text{--}1.5$\,m), we continue training with identical PPO settings, reward ($+1$ per step
-survived), and seeds under two sampling laws on a \ppoTrainCells-cell training grid: \emph{uniform}
-training assigns equal target transition shares to all training cells, whereas \emph{targeted}
-training mixes uniform sampling equally with the current \emph{frontier}---the rejected neighbours
-of accepted training cells, refreshed every \ppoRound{} transitions (Appendices~\ref{app:cartpole}
-and~\ref{app:dictionary}).
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=0.89\linewidth]{ppo_record}\\[2pt]
-  \includegraphics[width=0.89\linewidth]{ppo_shapes}
-  \caption{CartPole with PPO (three seeds, s0--s2). \emph{Top:} accepted cells (of \ppoCells) and
-    starting cells kept (of \ppoParentCells) vs.\ transitions (dashed: uniform continued past
-    \ppoBudget). \emph{Bottom:} 2D accepted regions (angle vs.\ pole half-length) for uniform (blue)
-    and targeted (orange), with the \ppoParentCells-cell parent outline (black), nominal cell
-    $(0^\circ,0.5\,\mathrm{m})$ ($+$), and corner counts \emph{accepted (kept)}. Targeting expands
-    around the parent outline at \ppoBudget{} and retains much of it at \ppoMidBudget{} after
-    uniform detaches, before both drift to short poles by \ppoLastBudget.}
+  \includegraphics[width=\linewidth]{ppo_summary}
+  \caption{CartPole with PPO. Left: cells accepted by each law at three budgets, shaded by how many
+    of the three seeds accept them, over the parent's \ppoParentCells-cell outline (black; $+$:
+    nominal cell). Right: starting cells kept per seed, in the main runs and in runs whose training
+    shares are held on target (v7 settings); $\times$: collapse, no cell accepted. Per-seed grids and
+    learning curves are in Appendix~\ref{app:cartpole}.}
   \label{fig:ppo}
 \end{figure}
 
-\textbf{Early retention versus late drift.} Comparing the learning curves and 2D accepted regions
-(Figure~\ref{fig:ppo}) reveals a sharp geometric contrast. At the \ppoBudget-transition matched
-budget, both laws accept roughly 45--50 of \ppoCells{} cells, yet targeted runs expand outward
-around the parent outline and keep nearly all \ppoParentCells{} starting cells, whereas uniform runs
-have already eroded a third to half of the starting region along its longer-pole edge. Continuing to
-\ppoLastBudget{} transitions shows that late forgetting is not specific to targeting: both arms end
-with roughly 60 accepted cells and zero collapse, yet both migrate into a disjoint short-pole band
-($\le0.2\text{--}0.3$\,m), rejecting the nominal cell $(0^\circ, 0.5\,\mathrm{m})$. The difference
-is timing: uniform detaches completely by \uniLongZeroBudget{} transitions, whereas targeting still
-retains half to three-quarters of the starting region there and loses the last starting cells only
-at \ppoTarZeroBudget{} (ahead in every seed from \ppoKeptLeadFrom{} to \ppoKeptLeadTo{}; full
-tables in Appendix~\ref{app:cartpole}).
+\subsection{Multi-step LQ simulation}\label{sec:beyond-lq}
 
-\textbf{Why both arms drift, and pilot scope.} Three departures from our linear theory help explain
-why prolonged PPO drifts under both laws: PPO optimizes survival reward ($+1$ per step) rather than
-the $5^\circ$ settling criterion, applies uncertified neural updates with unconstrained function-space
-steps, and exhibits realized exposure drift toward short poles past \ppoBudget{} transitions in both
-arms (65--90\% short-pole transitions while parent cells fall to 1--6\%; Appendix~\ref{app:cartpole}).
-As an empirical caveat, these are three-seed development pilots with \ppoEpisodes-episode point
-estimates per cell; the uniform continuation past \ppoBudget{} was run after seeing the targeted
-runs (via the fixed-arm runner, reproducing the first \ppoBudget{} transitions bit-for-bit). Later
-targeted variants with deficit sampling, retention frontiers, and KL stopping (v6--v8,
-Appendix~\ref{app:cartpole}) showed a few surviving seeds alongside late collapses, confirming that
-sampling direction alone does not prevent drift under prolonged PPO.
+Our midterm study of two-plant linear families \citep{chen2026midterm} departs from the theorems in
+four ways: a ten-step LQ cost, with non-identity $B_\theta$ in one family type; a targeted law that
+mixes uniform sampling equally with a hard cost band instead of $\omega$; starts on a fixed-radius
+circle, where exact coverage has no gradient; and certificate-limited line-search steps whose lengths
+can differ between the arms (protocol in Appendix~\ref{app:multistep}). % SRC: docs/linear-crossed-study.md, "Factors" (H = 10; mixture 0.5, band half-width 0.1 h)
+Across the \linFamilies{} families with a shared verified certificate, first-round targeting gained
+more coverage than uniform training in \linTarWins{} families, tied in \linTies{} and gained less in
+\linUniWins{} (mean advantage \linMeanGain{} percentage points). Giving both arms the smaller of their
+two step lengths leaves the advantage in place (\linEqTarWins, \linEqTies{} and \linEqUniWins{} of the
+\linEqFamilies{} families in which both arms move), so step length does not explain it. These are
+simulation counts without a significance test; Appendix~\ref{app:multistep} breaks them down by
+family type and round.
+
+\subsection{CartPole with PPO}\label{sec:beyond-ppo}
+
+We continued training a PPO policy on Gymnasium's \texttt{CartPole-v1}
+\citep{schulman2017proximal,raffin2021stable}. A condition is a pole half-length and a start angle,
+accepted when at least 90\% of its held-out episodes survive and settle within $5^\circ$. From a
+parent that accepts \ppoParentCells{} of \ppoCells{} cells, one arm trained uniformly over a training
+grid; the other mixed uniform training equally with the current frontier, the rejected neighbours of
+accepted cells, re-evaluated every round as a coarse stand-in for the boundary weight $\omega$.
+
+\emph{What worked.} At an equal budget of \ppoBudget{} transitions both laws accepted about as many
+cells, but they kept different ones: the targeted runs held on to almost all of the starting region,
+while the uniform runs lost a third to a half of it (Figure~\ref{fig:ppo}). Over the whole run, the
+targeted law also reached more cells at its peak, in every seed (a post hoc summary).
+
+\emph{What did not.} Under prolonged training neither law kept the starting region: both drifted
+toward short poles, the uniform runs sooner. Holding each cell's share of training data to its
+target did not change this for uniform training; targeted runs that survived it kept the region,
+but most collapsed outright, and the collapses we replayed were bursts of large updates. Both
+failures lie where the theory is silent: repeated, uncertified steps on a reward that is not the
+acceptance criterion. These are three-seed pilots; Appendix~\ref{app:cartpole} gives every run,
+including two uniform controls whose readings were fixed before they ran.

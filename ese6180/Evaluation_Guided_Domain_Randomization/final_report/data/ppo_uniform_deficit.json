@@ -1,0 +1,1605 @@
+{
+ "schema_version": 1,
+ "generated_utc": "2026-12-08T03:44:31+00:00",
+ "status": "development control, three seeds; descriptive, not confirmatory",
+ "study_id": "cartpole-ppo-boundary-v7-uniform",
+ "label": "v7 settings, uniform",
+ "kind": "adaptive",
+ "source": "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/analysis/summary.json",
+ "source_sha256": "9737d547fdb0fbdb546fa0558076872a828dfd0cf6ae703c36af778e19c5546c",
+ "note": "rows: kept = starting (parent-accepted) reference cells still accepted, of 28; accepted of 273; recovery rate >= 0.90 over 64 deterministic episodes",
+ "design": {
+  "controller": "transition-deficit-phased-v1",
+  "target_rule": "uniform-targets-v1 (1/143 on every discovery cell, every round)",
+  "comparator": "cartpole-ppo-boundary-v7-phased",
+  "stop_rule": "stop a seed when discovery accepts no training cell",
+  "replicates": [
+   0,
+   1,
+   2
+  ],
+  "rounds": 10,
+  "transitions_per_round": 25600
+ },
+ "code": {
+  "branch": "ppo-uniform-deficit",
+  "base_commit": "9aee23e",
+  "launch_commit": "41617bbe92c2ab99ee198a098f857687694793e0",
+  "source_dirty": false,
+  "development_record_flag": true,
+  "first_attempt": {
+   "commit": "d623895",
+   "log": "logs/run-attempt1-failed.log",
+   "failed_stage": "prepare (load_calibration)",
+   "error": "FileNotFoundError: v4-long sampling-calibration raw shards were pruned on 2026-12-03",
+   "study_data_written": "none (no protocol, evaluation or training file)"
+  },
+  "tests": {
+   "command": "PYTHONPATH=$WT/src python -m pytest -q -p no:cacheprovider tests/test_ppo*.py",
+   "commit": "41617bb",
+   "passed": 297,
+   "failed": 0
+  }
+ },
+ "preregistration": {
+  "path": "ese6180/discussions/2026-12-08-ppo-uniform-deficit-preregistration.md",
+  "prefix_sha256": "aaf6c7ed0841b3f8677a6520eb45ded5719f4ac83307cadee24e979d2b8adec2",
+  "prefix_bytes": 12080
+ },
+ "calibration": {
+  "sha256": "f17abd6737847cd12998ed799324b8e83b84be100351392b39bc25674a14d804",
+  "restored_shards_identical": true
+ },
+ "seed_accounting": [
+  {
+   "replicate_id": 0,
+   "completed_transitions": 256000,
+   "unrun_transitions": 0,
+   "stop_reason": null
+  },
+  {
+   "replicate_id": 1,
+   "completed_transitions": 256000,
+   "unrun_transitions": 0,
+   "stop_reason": null
+  },
+  {
+   "replicate_id": 2,
+   "completed_transitions": 256000,
+   "unrun_transitions": 0,
+   "stop_reason": null
+  }
+ ],
+ "checks": {
+  "gates": {
+   "calibration_equals_v7": true,
+   "controller_state_before_first_update_equals_v7": true,
+   "every_target_is_uniform": true,
+   "first_resets_and_initial_policy_equal_v7": true,
+   "initial_discovery_equals_v7": true,
+   "parent_migration_equals_v7": true,
+   "parent_reference_equals_v5": true,
+   "parent_reference_equals_v7": true,
+   "preregistration_recorded_and_tests_passed": true,
+   "reference_episode_seeds_equal_v7": true,
+   "resolved_ppo_and_policy_seed_equal_v7": true,
+   "settings_differ_from_v7_only_in_target_rule": true,
+   "source_clean": true
+  },
+  "parent_reference_cells_equal_v5": true,
+  "parent_reference_cells_equal_v7": true,
+  "all_pass": true
+ },
+ "manipulation": {
+  "rule": "cumulative_tv <= 0.05 in every seed (v7's verify_arm computation)",
+  "cumulative_tv": {
+   "0": 0.03612019230769229,
+   "1": 0.031073508522727257,
+   "2": 0.0379357790646853
+  },
+  "passes": true,
+  "v7_cumulative_tv": {
+   "0": 0.03351882364234014,
+   "1": 0.032286455298174026,
+   "2": 0.029421596325942347
+  }
+ },
+ "primary": {
+  "0": {
+   "collapsed": false,
+   "kept_at_256000": 0
+  },
+  "1": {
+   "collapsed": false,
+   "kept_at_256000": 0
+  },
+  "2": {
+   "collapsed": false,
+   "kept_at_256000": 0
+  }
+ },
+ "reading": {
+  "code": "D2",
+  "label": "uniform still loses the region under exposure control"
+ },
+ "rows": [
+  {
+   "replicate": 0,
+   "transitions": 25600,
+   "accepted": 30,
+   "kept": 28
+  },
+  {
+   "replicate": 0,
+   "transitions": 51200,
+   "accepted": 31,
+   "kept": 27
+  },
+  {
+   "replicate": 0,
+   "transitions": 76800,
+   "accepted": 38,
+   "kept": 24
+  },
+  {
+   "replicate": 0,
+   "transitions": 102400,
+   "accepted": 49,
+   "kept": 19
+  },
+  {
+   "replicate": 0,
+   "transitions": 128000,
+   "accepted": 45,
+   "kept": 15
+  },
+  {
+   "replicate": 0,
+   "transitions": 153600,
+   "accepted": 55,
+   "kept": 11
+  },
+  {
+   "replicate": 0,
+   "transitions": 179200,
+   "accepted": 68,
+   "kept": 7
+  },
+  {
+   "replicate": 0,
+   "transitions": 204800,
+   "accepted": 51,
+   "kept": 4
+  },
+  {
+   "replicate": 0,
+   "transitions": 230400,
+   "accepted": 55,
+   "kept": 0
+  },
+  {
+   "replicate": 0,
+   "transitions": 256000,
+   "accepted": 50,
+   "kept": 0
+  },
+  {
+   "replicate": 1,
+   "transitions": 25600,
+   "accepted": 29,
+   "kept": 28
+  },
+  {
+   "replicate": 1,
+   "transitions": 51200,
+   "accepted": 30,
+   "kept": 28
+  },
+  {
+   "replicate": 1,
+   "transitions": 76800,
+   "accepted": 43,
+   "kept": 24
+  },
+  {
+   "replicate": 1,
+   "transitions": 102400,
+   "accepted": 44,
+   "kept": 15
+  },
+  {
+   "replicate": 1,
+   "transitions": 128000,
+   "accepted": 47,
+   "kept": 6
+  },
+  {
+   "replicate": 1,
+   "transitions": 153600,
+   "accepted": 57,
+   "kept": 2
+  },
+  {
+   "replicate": 1,
+   "transitions": 179200,
+   "accepted": 51,
+   "kept": 0
+  },
+  {
+   "replicate": 1,
+   "transitions": 204800,
+   "accepted": 69,
+   "kept": 0
+  },
+  {
+   "replicate": 1,
+   "transitions": 230400,
+   "accepted": 78,
+   "kept": 3
+  },
+  {
+   "replicate": 1,
+   "transitions": 256000,
+   "accepted": 79,
+   "kept": 0
+  },
+  {
+   "replicate": 2,
+   "transitions": 25600,
+   "accepted": 30,
+   "kept": 28
+  },
+  {
+   "replicate": 2,
+   "transitions": 51200,
+   "accepted": 31,
+   "kept": 26
+  },
+  {
+   "replicate": 2,
+   "transitions": 76800,
+   "accepted": 42,
+   "kept": 19
+  },
+  {
+   "replicate": 2,
+   "transitions": 102400,
+   "accepted": 39,
+   "kept": 11
+  },
+  {
+   "replicate": 2,
+   "transitions": 128000,
+   "accepted": 50,
+   "kept": 7
+  },
+  {
+   "replicate": 2,
+   "transitions": 153600,
+   "accepted": 60,
+   "kept": 4
+  },
+  {
+   "replicate": 2,
+   "transitions": 179200,
+   "accepted": 48,
+   "kept": 4
+  },
+  {
+   "replicate": 2,
+   "transitions": 204800,
+   "accepted": 33,
+   "kept": 0
+  },
+  {
+   "replicate": 2,
+   "transitions": 230400,
+   "accepted": 72,
+   "kept": 0
+  },
+  {
+   "replicate": 2,
+   "transitions": 256000,
+   "accepted": 39,
+   "kept": 0
+  }
+ ],
+ "rows_detailed": [
+  {
+   "replicate": 0,
+   "transitions": 25600,
+   "accepted": 30,
+   "kept": 28,
+   "gained": 2,
+   "lost": 0
+  },
+  {
+   "replicate": 0,
+   "transitions": 51200,
+   "accepted": 31,
+   "kept": 27,
+   "gained": 4,
+   "lost": 1
+  },
+  {
+   "replicate": 0,
+   "transitions": 76800,
+   "accepted": 38,
+   "kept": 24,
+   "gained": 14,
+   "lost": 4
+  },
+  {
+   "replicate": 0,
+   "transitions": 102400,
+   "accepted": 49,
+   "kept": 19,
+   "gained": 30,
+   "lost": 9
+  },
+  {
+   "replicate": 0,
+   "transitions": 128000,
+   "accepted": 45,
+   "kept": 15,
+   "gained": 30,
+   "lost": 13
+  },
+  {
+   "replicate": 0,
+   "transitions": 153600,
+   "accepted": 55,
+   "kept": 11,
+   "gained": 44,
+   "lost": 17
+  },
+  {
+   "replicate": 0,
+   "transitions": 179200,
+   "accepted": 68,
+   "kept": 7,
+   "gained": 61,
+   "lost": 21
+  },
+  {
+   "replicate": 0,
+   "transitions": 204800,
+   "accepted": 51,
+   "kept": 4,
+   "gained": 47,
+   "lost": 24
+  },
+  {
+   "replicate": 0,
+   "transitions": 230400,
+   "accepted": 55,
+   "kept": 0,
+   "gained": 55,
+   "lost": 28
+  },
+  {
+   "replicate": 0,
+   "transitions": 256000,
+   "accepted": 50,
+   "kept": 0,
+   "gained": 50,
+   "lost": 28
+  },
+  {
+   "replicate": 1,
+   "transitions": 25600,
+   "accepted": 29,
+   "kept": 28,
+   "gained": 1,
+   "lost": 0
+  },
+  {
+   "replicate": 1,
+   "transitions": 51200,
+   "accepted": 30,
+   "kept": 28,
+   "gained": 2,
+   "lost": 0
+  },
+  {
+   "replicate": 1,
+   "transitions": 76800,
+   "accepted": 43,
+   "kept": 24,
+   "gained": 19,
+   "lost": 4
+  },
+  {
+   "replicate": 1,
+   "transitions": 102400,
+   "accepted": 44,
+   "kept": 15,
+   "gained": 29,
+   "lost": 13
+  },
+  {
+   "replicate": 1,
+   "transitions": 128000,
+   "accepted": 47,
+   "kept": 6,
+   "gained": 41,
+   "lost": 22
+  },
+  {
+   "replicate": 1,
+   "transitions": 153600,
+   "accepted": 57,
+   "kept": 2,
+   "gained": 55,
+   "lost": 26
+  },
+  {
+   "replicate": 1,
+   "transitions": 179200,
+   "accepted": 51,
+   "kept": 0,
+   "gained": 51,
+   "lost": 28
+  },
+  {
+   "replicate": 1,
+   "transitions": 204800,
+   "accepted": 69,
+   "kept": 0,
+   "gained": 69,
+   "lost": 28
+  },
+  {
+   "replicate": 1,
+   "transitions": 230400,
+   "accepted": 78,
+   "kept": 3,
+   "gained": 75,
+   "lost": 25
+  },
+  {
+   "replicate": 1,
+   "transitions": 256000,
+   "accepted": 79,
+   "kept": 0,
+   "gained": 79,
+   "lost": 28
+  },
+  {
+   "replicate": 2,
+   "transitions": 25600,
+   "accepted": 30,
+   "kept": 28,
+   "gained": 2,
+   "lost": 0
+  },
+  {
+   "replicate": 2,
+   "transitions": 51200,
+   "accepted": 31,
+   "kept": 26,
+   "gained": 5,
+   "lost": 2
+  },
+  {
+   "replicate": 2,
+   "transitions": 76800,
+   "accepted": 42,
+   "kept": 19,
+   "gained": 23,
+   "lost": 9
+  },
+  {
+   "replicate": 2,
+   "transitions": 102400,
+   "accepted": 39,
+   "kept": 11,
+   "gained": 28,
+   "lost": 17
+  },
+  {
+   "replicate": 2,
+   "transitions": 128000,
+   "accepted": 50,
+   "kept": 7,
+   "gained": 43,
+   "lost": 21
+  },
+  {
+   "replicate": 2,
+   "transitions": 153600,
+   "accepted": 60,
+   "kept": 4,
+   "gained": 56,
+   "lost": 24
+  },
+  {
+   "replicate": 2,
+   "transitions": 179200,
+   "accepted": 48,
+   "kept": 4,
+   "gained": 44,
+   "lost": 24
+  },
+  {
+   "replicate": 2,
+   "transitions": 204800,
+   "accepted": 33,
+   "kept": 0,
+   "gained": 33,
+   "lost": 28
+  },
+  {
+   "replicate": 2,
+   "transitions": 230400,
+   "accepted": 72,
+   "kept": 0,
+   "gained": 72,
+   "lost": 28
+  },
+  {
+   "replicate": 2,
+   "transitions": 256000,
+   "accepted": 39,
+   "kept": 0,
+   "gained": 39,
+   "lost": 28
+  }
+ ],
+ "exposure_per_interval": [
+  {
+   "replicate": 0,
+   "interval": [
+    0,
+    25600
+   ],
+   "tv": 0.4639627950174825,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.5499609375,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.0834765625
+  },
+  {
+   "replicate": 0,
+   "interval": [
+    25600,
+    51200
+   ],
+   "tv": 0.4467225743006993,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.5554296875,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.168046875
+  },
+  {
+   "replicate": 0,
+   "interval": [
+    51200,
+    76800
+   ],
+   "tv": 0.44106506774475523,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.52890625,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.12980468750000002
+  },
+  {
+   "replicate": 0,
+   "interval": [
+    76800,
+    102400
+   ],
+   "tv": 0.22804660183566433,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.538828125,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.1050390625
+  },
+  {
+   "replicate": 0,
+   "interval": [
+    102400,
+    128000
+   ],
+   "tv": 0.2284323098776224,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.554140625,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.116796875
+  },
+  {
+   "replicate": 0,
+   "interval": [
+    128000,
+    153600
+   ],
+   "tv": 0.2409298513986014,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.600859375,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.073125
+  },
+  {
+   "replicate": 0,
+   "interval": [
+    153600,
+    179200
+   ],
+   "tv": 0.23641799606643357,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.5787890625,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.0628515625
+  },
+  {
+   "replicate": 0,
+   "interval": [
+    179200,
+    204800
+   ],
+   "tv": 0.2914434003496504,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.6058203125,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.082265625
+  },
+  {
+   "replicate": 0,
+   "interval": [
+    204800,
+    230400
+   ],
+   "tv": 0.26214953015734266,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.5512890625,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.077890625
+  },
+  {
+   "replicate": 0,
+   "interval": [
+    230400,
+    256000
+   ],
+   "tv": 0.2638846700174825,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.55296875,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.0964453125
+  },
+  {
+   "replicate": 1,
+   "interval": [
+    0,
+    25600
+   ],
+   "tv": 0.4390368225524476,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.48046875,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.1734375
+  },
+  {
+   "replicate": 1,
+   "interval": [
+    25600,
+    51200
+   ],
+   "tv": 0.38406304632867133,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.5416796875,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.1155078125
+  },
+  {
+   "replicate": 1,
+   "interval": [
+    51200,
+    76800
+   ],
+   "tv": 0.4378212412587413,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.5868359375,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.0858203125
+  },
+  {
+   "replicate": 1,
+   "interval": [
+    76800,
+    102400
+   ],
+   "tv": 0.23586156031468533,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.597734375,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.06578125
+  },
+  {
+   "replicate": 1,
+   "interval": [
+    102400,
+    128000
+   ],
+   "tv": 0.28793924825174827,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.591171875,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.134375
+  },
+  {
+   "replicate": 1,
+   "interval": [
+    128000,
+    153600
+   ],
+   "tv": 0.2680408653846154,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.632265625,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.0337109375
+  },
+  {
+   "replicate": 1,
+   "interval": [
+    153600,
+    179200
+   ],
+   "tv": 0.24586374562937063,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.5518359375,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.07265625
+  },
+  {
+   "replicate": 1,
+   "interval": [
+    179200,
+    204800
+   ],
+   "tv": 0.25239865603146855,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.528828125,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.1179296875
+  },
+  {
+   "replicate": 1,
+   "interval": [
+    204800,
+    230400
+   ],
+   "tv": 0.2520673076923077,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.4608984375,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.139296875
+  },
+  {
+   "replicate": 1,
+   "interval": [
+    230400,
+    256000
+   ],
+   "tv": 0.2789376638986014,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.57609375,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.08390625
+  },
+  {
+   "replicate": 2,
+   "interval": [
+    0,
+    25600
+   ],
+   "tv": 0.4705252950174825,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.525546875,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.15625
+  },
+  {
+   "replicate": 2,
+   "interval": [
+    25600,
+    51200
+   ],
+   "tv": 0.41828261582167836,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.5728515625,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.0817578125
+  },
+  {
+   "replicate": 2,
+   "interval": [
+    51200,
+    76800
+   ],
+   "tv": 0.4312196787587413,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.55453125,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.10984375
+  },
+  {
+   "replicate": 2,
+   "interval": [
+    76800,
+    102400
+   ],
+   "tv": 0.2425811298076923,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.5888671875,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.07703125
+  },
+  {
+   "replicate": 2,
+   "interval": [
+    102400,
+    128000
+   ],
+   "tv": 0.22507457386363638,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.5615625,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.1080078125
+  },
+  {
+   "replicate": 2,
+   "interval": [
+    128000,
+    153600
+   ],
+   "tv": 0.23514614291958041,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.55546875,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.1226953125
+  },
+  {
+   "replicate": 2,
+   "interval": [
+    153600,
+    179200
+   ],
+   "tv": 0.25428430944055946,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.5731640625,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.0837890625
+  },
+  {
+   "replicate": 2,
+   "interval": [
+    179200,
+    204800
+   ],
+   "tv": 0.2507490166083916,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.539375,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.0821484375
+  },
+  {
+   "replicate": 2,
+   "interval": [
+    204800,
+    230400
+   ],
+   "tv": 0.29003960882867136,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.6134765625,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.0724609375
+  },
+  {
+   "replicate": 2,
+   "interval": [
+    230400,
+    256000
+   ],
+   "tv": 0.2641466346153846,
+   "short_pole_target": 0.5384615384615384,
+   "short_pole_actual": 0.5298046875,
+   "parent_accepted_target": 0.1048951048951049,
+   "parent_accepted_actual": 0.094921875
+  }
+ ],
+ "comparator_v7": {
+  "study_id": "cartpole-ppo-boundary-v7-phased",
+  "seed_accounting": [
+   {
+    "replicate_id": 0,
+    "completed_transitions": 230400,
+    "stop_reason": "no-accepted-conditions"
+   },
+   {
+    "replicate_id": 1,
+    "completed_transitions": 256000,
+    "stop_reason": null
+   },
+   {
+    "replicate_id": 2,
+    "completed_transitions": 256000,
+    "stop_reason": null
+   }
+  ],
+  "primary": {
+   "0": {
+    "collapsed": true,
+    "kept_at_256000": null
+   },
+   "1": {
+    "collapsed": false,
+    "kept_at_256000": 26
+   },
+   "2": {
+    "collapsed": true,
+    "kept_at_256000": null
+   }
+  },
+  "rows_detailed": [
+   {
+    "replicate": 0,
+    "transitions": 25600,
+    "accepted": 27,
+    "kept": 26,
+    "gained": 1,
+    "lost": 2
+   },
+   {
+    "replicate": 0,
+    "transitions": 51200,
+    "accepted": 30,
+    "kept": 28,
+    "gained": 2,
+    "lost": 0
+   },
+   {
+    "replicate": 0,
+    "transitions": 76800,
+    "accepted": 40,
+    "kept": 25,
+    "gained": 15,
+    "lost": 3
+   },
+   {
+    "replicate": 0,
+    "transitions": 102400,
+    "accepted": 44,
+    "kept": 25,
+    "gained": 19,
+    "lost": 3
+   },
+   {
+    "replicate": 0,
+    "transitions": 128000,
+    "accepted": 56,
+    "kept": 25,
+    "gained": 31,
+    "lost": 3
+   },
+   {
+    "replicate": 0,
+    "transitions": 153600,
+    "accepted": 54,
+    "kept": 22,
+    "gained": 32,
+    "lost": 6
+   },
+   {
+    "replicate": 0,
+    "transitions": 179200,
+    "accepted": 66,
+    "kept": 19,
+    "gained": 47,
+    "lost": 9
+   },
+   {
+    "replicate": 0,
+    "transitions": 204800,
+    "accepted": 67,
+    "kept": 19,
+    "gained": 48,
+    "lost": 9
+   },
+   {
+    "replicate": 0,
+    "transitions": 230400,
+    "accepted": 0,
+    "kept": 0,
+    "gained": 0,
+    "lost": 28
+   },
+   {
+    "replicate": 1,
+    "transitions": 25600,
+    "accepted": 27,
+    "kept": 27,
+    "gained": 0,
+    "lost": 1
+   },
+   {
+    "replicate": 1,
+    "transitions": 51200,
+    "accepted": 29,
+    "kept": 28,
+    "gained": 1,
+    "lost": 0
+   },
+   {
+    "replicate": 1,
+    "transitions": 76800,
+    "accepted": 35,
+    "kept": 28,
+    "gained": 7,
+    "lost": 0
+   },
+   {
+    "replicate": 1,
+    "transitions": 102400,
+    "accepted": 41,
+    "kept": 27,
+    "gained": 14,
+    "lost": 1
+   },
+   {
+    "replicate": 1,
+    "transitions": 128000,
+    "accepted": 57,
+    "kept": 27,
+    "gained": 30,
+    "lost": 1
+   },
+   {
+    "replicate": 1,
+    "transitions": 153600,
+    "accepted": 58,
+    "kept": 25,
+    "gained": 33,
+    "lost": 3
+   },
+   {
+    "replicate": 1,
+    "transitions": 179200,
+    "accepted": 58,
+    "kept": 25,
+    "gained": 33,
+    "lost": 3
+   },
+   {
+    "replicate": 1,
+    "transitions": 204800,
+    "accepted": 69,
+    "kept": 21,
+    "gained": 48,
+    "lost": 7
+   },
+   {
+    "replicate": 1,
+    "transitions": 230400,
+    "accepted": 73,
+    "kept": 23,
+    "gained": 50,
+    "lost": 5
+   },
+   {
+    "replicate": 1,
+    "transitions": 256000,
+    "accepted": 93,
+    "kept": 26,
+    "gained": 67,
+    "lost": 2
+   },
+   {
+    "replicate": 2,
+    "transitions": 25600,
+    "accepted": 27,
+    "kept": 26,
+    "gained": 1,
+    "lost": 2
+   },
+   {
+    "replicate": 2,
+    "transitions": 51200,
+    "accepted": 28,
+    "kept": 27,
+    "gained": 1,
+    "lost": 1
+   },
+   {
+    "replicate": 2,
+    "transitions": 76800,
+    "accepted": 33,
+    "kept": 28,
+    "gained": 5,
+    "lost": 0
+   },
+   {
+    "replicate": 2,
+    "transitions": 102400,
+    "accepted": 43,
+    "kept": 27,
+    "gained": 16,
+    "lost": 1
+   },
+   {
+    "replicate": 2,
+    "transitions": 128000,
+    "accepted": 53,
+    "kept": 27,
+    "gained": 26,
+    "lost": 1
+   },
+   {
+    "replicate": 2,
+    "transitions": 153600,
+    "accepted": 60,
+    "kept": 27,
+    "gained": 33,
+    "lost": 1
+   },
+   {
+    "replicate": 2,
+    "transitions": 179200,
+    "accepted": 62,
+    "kept": 27,
+    "gained": 35,
+    "lost": 1
+   },
+   {
+    "replicate": 2,
+    "transitions": 204800,
+    "accepted": 66,
+    "kept": 28,
+    "gained": 38,
+    "lost": 0
+   },
+   {
+    "replicate": 2,
+    "transitions": 230400,
+    "accepted": 71,
+    "kept": 28,
+    "gained": 43,
+    "lost": 0
+   },
+   {
+    "replicate": 2,
+    "transitions": 256000,
+    "accepted": 0,
+    "kept": 0,
+    "gained": 0,
+    "lost": 28
+   }
+  ],
+  "exposure_per_interval": [
+   {
+    "replicate": 0,
+    "interval": [
+     0,
+     25600
+    ],
+    "tv": 0.2972027972027972,
+    "short_pole_target": 0.4358974358974359,
+    "short_pole_actual": 0.4409765625,
+    "parent_accepted_target": 0.05244755244755245,
+    "parent_accepted_actual": 0.05859375
+   },
+   {
+    "replicate": 0,
+    "interval": [
+     25600,
+     51200
+    ],
+    "tv": 0.3085452047952048,
+    "short_pole_target": 0.41208791208791207,
+    "short_pole_actual": 0.4433203125,
+    "parent_accepted_target": 0.08816183816183815,
+    "parent_accepted_actual": 0.0390625
+   },
+   {
+    "replicate": 0,
+    "interval": [
+     51200,
+     76800
+    ],
+    "tv": 0.3001822006118881,
+    "short_pole_target": 0.4567307692307692,
+    "short_pole_actual": 0.4634375,
+    "parent_accepted_target": 0.05244755244755245,
+    "parent_accepted_actual": 0.08140625
+   },
+   {
+    "replicate": 0,
+    "interval": [
+     76800,
+     102400
+    ],
+    "tv": 0.3315808180789798,
+    "short_pole_target": 0.504524886877828,
+    "short_pole_actual": 0.51234375,
+    "parent_accepted_target": 0.1406828465651995,
+    "parent_accepted_actual": 0.165234375
+   },
+   {
+    "replicate": 0,
+    "interval": [
+     102400,
+     128000
+    ],
+    "tv": 0.2595667006604507,
+    "short_pole_target": 0.5192307692307692,
+    "short_pole_actual": 0.4698046875,
+    "parent_accepted_target": 0.13578088578088576,
+    "parent_accepted_actual": 0.175546875
+   },
+   {
+    "replicate": 0,
+    "interval": [
+     128000,
+     153600
+    ],
+    "tv": 0.26498934659090906,
+    "short_pole_target": 0.5442307692307692,
+    "short_pole_actual": 0.6008984375,
+    "parent_accepted_target": 0.12744755244755243,
+    "parent_accepted_actual": 0.09343749999999999
+   },
+   {
+    "replicate": 0,
+    "interval": [
+     153600,
+     179200
+    ],
+    "tv": 0.21411661529260215,
+    "short_pole_target": 0.5587044534412956,
+    "short_pole_actual": 0.563046875,
+    "parent_accepted_target": 0.15771071034228928,
+    "parent_accepted_actual": 0.1748046875
+   },
+   {
+    "replicate": 0,
+    "interval": [
+     179200,
+     204800
+    ],
+    "tv": 0.19590909090909092,
+    "short_pole_target": 0.5874125874125874,
+    "short_pole_actual": 0.5856640625,
+    "parent_accepted_target": 0.16608391608391607,
+    "parent_accepted_actual": 0.1492578125
+   },
+   {
+    "replicate": 0,
+    "interval": [
+     204800,
+     230400
+    ],
+    "tv": 0.21160893793706295,
+    "short_pole_target": 0.5874125874125874,
+    "short_pole_actual": 0.571328125,
+    "parent_accepted_target": 0.16608391608391607,
+    "parent_accepted_actual": 0.218203125
+   },
+   {
+    "replicate": 1,
+    "interval": [
+     0,
+     25600
+    ],
+    "tv": 0.3029067416958042,
+    "short_pole_target": 0.4358974358974359,
+    "short_pole_actual": 0.4254296875,
+    "parent_accepted_target": 0.05244755244755245,
+    "parent_accepted_actual": 0.1034375
+   },
+   {
+    "replicate": 1,
+    "interval": [
+     25600,
+     51200
+    ],
+    "tv": 0.2992368699009324,
+    "short_pole_target": 0.4358974358974359,
+    "short_pole_actual": 0.36078125,
+    "parent_accepted_target": 0.05244755244755245,
+    "parent_accepted_actual": 0.0758203125
+   },
+   {
+    "replicate": 1,
+    "interval": [
+     51200,
+     76800
+    ],
+    "tv": 0.24653308930652681,
+    "short_pole_target": 0.4358974358974359,
+    "short_pole_actual": 0.4261328125,
+    "parent_accepted_target": 0.05244755244755245,
+    "parent_accepted_actual": 0.079140625
+   },
+   {
+    "replicate": 1,
+    "interval": [
+     76800,
+     102400
+    ],
+    "tv": 0.2765502076048951,
+    "short_pole_target": 0.4567307692307692,
+    "short_pole_actual": 0.4926171875,
+    "parent_accepted_target": 0.05244755244755245,
+    "parent_accepted_actual": 0.05859375
+   },
+   {
+    "replicate": 1,
+    "interval": [
+     102400,
+     128000
+    ],
+    "tv": 0.32695631191724944,
+    "short_pole_target": 0.49145299145299143,
+    "short_pole_actual": 0.5175,
+    "parent_accepted_target": 0.08022533022533022,
+    "parent_accepted_actual": 0.09085937499999999
+   },
+   {
+    "replicate": 1,
+    "interval": [
+     128000,
+     153600
+    ],
+    "tv": 0.2551418763528138,
+    "short_pole_target": 0.531135531135531,
+    "short_pole_actual": 0.5576171875,
+    "parent_accepted_target": 0.07625707625707626,
+    "parent_accepted_actual": 0.05859375
+   },
+   {
+    "replicate": 1,
+    "interval": [
+     153600,
+     179200
+    ],
+    "tv": 0.2547749125874126,
+    "short_pole_target": 0.5442307692307692,
+    "short_pole_actual": 0.602421875,
+    "parent_accepted_target": 0.12744755244755243,
+    "parent_accepted_actual": 0.1141796875
+   },
+   {
+    "replicate": 1,
+    "interval": [
+     179200,
+     204800
+    ],
+    "tv": 0.16977928321678323,
+    "short_pole_target": 0.5442307692307692,
+    "short_pole_actual": 0.56953125,
+    "parent_accepted_target": 0.12744755244755243,
+    "parent_accepted_actual": 0.10843749999999999
+   },
+   {
+    "replicate": 1,
+    "interval": [
+     204800,
+     230400
+    ],
+    "tv": 0.1804012784090909,
+    "short_pole_target": 0.5874125874125874,
+    "short_pole_actual": 0.5828515625,
+    "parent_accepted_target": 0.14335664335664333,
+    "parent_accepted_actual": 0.1376953125
+   },
+   {
+    "replicate": 1,
+    "interval": [
+     230400,
+     256000
+    ],
+    "tv": 0.20440049533799534,
+    "short_pole_target": 0.5817307692307692,
+    "short_pole_actual": 0.6009765625,
+    "parent_accepted_target": 0.11494755244755245,
+    "parent_accepted_actual": 0.1133984375
+   },
+   {
+    "replicate": 2,
+    "interval": [
+     0,
+     25600
+    ],
+    "tv": 0.32181545017482516,
+    "short_pole_target": 0.4358974358974359,
+    "short_pole_actual": 0.403984375,
+    "parent_accepted_target": 0.05244755244755245,
+    "parent_accepted_actual": 0.109765625
+   },
+   {
+    "replicate": 2,
+    "interval": [
+     25600,
+     51200
+    ],
+    "tv": 0.3121631883741259,
+    "short_pole_target": 0.38461538461538464,
+    "short_pole_actual": 0.39171875,
+    "parent_accepted_target": 0.12937062937062938,
+    "parent_accepted_actual": 0.14296875
+   },
+   {
+    "replicate": 2,
+    "interval": [
+     51200,
+     76800
+    ],
+    "tv": 0.28929514495920744,
+    "short_pole_target": 0.4358974358974359,
+    "short_pole_actual": 0.4400390625,
+    "parent_accepted_target": 0.05244755244755245,
+    "parent_accepted_actual": 0.040234375
+   },
+   {
+    "replicate": 2,
+    "interval": [
+     76800,
+     102400
+    ],
+    "tv": 0.3066682145979021,
+    "short_pole_target": 0.4567307692307692,
+    "short_pole_actual": 0.4923046875,
+    "parent_accepted_target": 0.05244755244755245,
+    "parent_accepted_actual": 0.05859375
+   },
+   {
+    "replicate": 2,
+    "interval": [
+     102400,
+     128000
+    ],
+    "tv": 0.27809626023647405,
+    "short_pole_target": 0.5060728744939271,
+    "short_pole_actual": 0.489921875,
+    "parent_accepted_target": 0.07876334192123666,
+    "parent_accepted_actual": 0.10550781249999999
+   },
+   {
+    "replicate": 2,
+    "interval": [
+     128000,
+     153600
+    ],
+    "tv": 0.28169061407342655,
+    "short_pole_target": 0.5192307692307692,
+    "short_pole_actual": 0.5378515625,
+    "parent_accepted_target": 0.07744755244755244,
+    "parent_accepted_actual": 0.080625
+   },
+   {
+    "replicate": 2,
+    "interval": [
+     153600,
+     179200
+    ],
+    "tv": 0.22007535433316683,
+    "short_pole_target": 0.531135531135531,
+    "short_pole_actual": 0.509609375,
+    "parent_accepted_target": 0.07625707625707626,
+    "parent_accepted_actual": 0.078515625
+   },
+   {
+    "replicate": 2,
+    "interval": [
+     179200,
+     204800
+    ],
+    "tv": 0.18579484317765566,
+    "short_pole_target": 0.531135531135531,
+    "short_pole_actual": 0.5958984375,
+    "parent_accepted_target": 0.07625707625707626,
+    "parent_accepted_actual": 0.03328125
+   },
+   {
+    "replicate": 2,
+    "interval": [
+     204800,
+     230400
+    ],
+    "tv": 0.19203698645104894,
+    "short_pole_target": 0.5192307692307692,
+    "short_pole_actual": 0.5093359375,
+    "parent_accepted_target": 0.05244755244755245,
+    "parent_accepted_actual": 0.052617187499999996
+   },
+   {
+    "replicate": 2,
+    "interval": [
+     230400,
+     256000
+    ],
+    "tv": 0.22546392805564,
+    "short_pole_target": 0.5083612040133779,
+    "short_pole_actual": 0.4237109375,
+    "parent_accepted_target": 0.05244755244755245,
+    "parent_accepted_actual": 0.101796875
+   }
+  ]
+ },
+ "files_sha256": {
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/protocol/adaptive-protocol.json": "16e774b9717c00f5b12d61783a9ffe6bf490d07996af689ba359c23a32ea7d38",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/protocol/preregistration.json": "64f87872d4def46faad54aef7af3d188a9edd4699f2aa7b0856b3b7b40ffbc92",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/protocol/relaunch.json": "f7990c78ca18d2b70b3b3244f40d52cc6b2c39f03dad711e79bb8b9a7063b8d1",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/restored-v4-long-calibration/restoration.json": "7106d15f8162ea74e0a3613c17662335be378c82535c79bf163971db1fc299d4",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/comparison/integrity.json": "6fe4e1835c0735db6bbc928fc6b403afc2daf23dc2da9932b4fa2ae178090b94",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/comparison/summary.json": "f163ddae163aeee30722ac0edb63dbbdaa735b26b20f498b23ef253c9eb7bd08",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/analysis/summary.json": "9737d547fdb0fbdb546fa0558076872a828dfd0cf6ae703c36af778e19c5546c",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole_ppo_nominal_v1/metrics_v1/summary.json": "e518cd0ce5982128d010f8edbe625f04922b77c47240e4142c936e4c5ff4db23",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/training-complete.json": "eba1a86154310731c4b8c944d2789c1ef10828adbea10cd8fce6a05b2a7e0e2a",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r000-t025600/metrics_v1/summary.json": "257804096178a24e1f98c4a0d1255cf0f5f55362f7b6b002459dfd6825a7a4f5",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r000-t051200/metrics_v1/summary.json": "d0b7b7a68419d6cb429c656d8149916fa4a0885fc4f248dbf3960b2eb12fe16c",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r000-t076800/metrics_v1/summary.json": "9401e96ee651c95204c4008eb3fa28a0b1a67eb6fd63a01e84dd1bc87c888376",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r000-t102400/metrics_v1/summary.json": "3239686f3130f22019b1b7e78422ae0931483df39feea5299b40507e6bee594f",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r000-t128000/metrics_v1/summary.json": "091f47d83f137e2af4ba5d3d6b58661ff7135d20ac825bdfbbd6553bc7e73533",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r000-t153600/metrics_v1/summary.json": "596d1a3170572d5f27490a938fa331869d20afba1200544e92c503daaaf0b05f",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r000-t179200/metrics_v1/summary.json": "38d1b0278dbd593f153ee8289c7f605be186921e95394ba5123c4f7021deeb1f",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r000-t204800/metrics_v1/summary.json": "746ea31e6019d5f71033a37fc5c77743bb7084ae59331317df4bec7f489addf8",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r000-t230400/metrics_v1/summary.json": "a8039ebea5367bf123753974ddbc8291db4fcbfeb14241985504c0a21204bcd2",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r000-t256000/metrics_v1/summary.json": "982a24aa4643f9b5e0f3ed32b12e2f907da809f776aa0282f6d495e87d26d6ed",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r001-t025600/metrics_v1/summary.json": "6b56f33897e8cdb5e848c0c0410b6894e174324417b5eae1892bf47a830226b6",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r001-t051200/metrics_v1/summary.json": "01fbd2c841c2689735eb3194ec724b7883bc46b5f9a38d7fc176c8c17aac6e78",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r001-t076800/metrics_v1/summary.json": "32e7e258d34c3afd31d080aff3c41b962bfe0c91a31609327ee62908eff33c96",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r001-t102400/metrics_v1/summary.json": "a2d317221db62f7cf5da660ec31a3d90d7aea09ee3153ebed3c3ebde526276cf",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r001-t128000/metrics_v1/summary.json": "c5ac0afa208a41e6a6092366af436b1b309ce66cf83a933692f272f8d164ba2b",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r001-t153600/metrics_v1/summary.json": "962c9074808877c7123d1e07fc6c79c3605a53cd1327a7cc3d500962e39676be",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r001-t179200/metrics_v1/summary.json": "f2e5c374d1941e8a49d4ee3955831855d8f9087d2b440121d4395dcb03228c16",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r001-t204800/metrics_v1/summary.json": "86f1f1595018e936d37d88ec905468cd3eef7c6a14fb5b956c6f8dd40785adfd",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r001-t230400/metrics_v1/summary.json": "61826b5afd6f8fabe179a6d9417ded4d9f35918c138c72b046bc1d120066138d",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r001-t256000/metrics_v1/summary.json": "f9f0bc552c777a1ab54230446db670ac7c2193c41db91c772708e796ddafdf47",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r002-t025600/metrics_v1/summary.json": "5624d7ba8b943a921efd7fc05d6b09a2feb900fb1f8d7729380c8e4cccdb5a6f",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r002-t051200/metrics_v1/summary.json": "28b42cea5c35fb49d1757dd2fe8565f21e44a9d6b88ee342d57d49421133125b",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r002-t076800/metrics_v1/summary.json": "cedeb62d993342e1673aac24a18d5048c525a4ca8f9b041da483bef1061c2b59",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r002-t102400/metrics_v1/summary.json": "05366e0d49f0472b77e901070ad92db32623dfe7c5383097dd230d76289e18c2",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r002-t128000/metrics_v1/summary.json": "e68c1ee51c7c6f9c9e2b0d89f0e3dd4ac197fc507249633ca8860af5bf8215bf",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r002-t153600/metrics_v1/summary.json": "49d1da1c6a939f6984132514cabd8842a6acc08635a0d11ea1335fc211418e1f",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r002-t179200/metrics_v1/summary.json": "66442bef0106c681d09edec12c2d061e5a1228419f0101be85bc3bd0f58300c5",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r002-t204800/metrics_v1/summary.json": "a6d58f043a40fb899687a0647201c1b1b9e231645c99462c51ddbdf74725c9b4",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r002-t230400/metrics_v1/summary.json": "b3e93543cf13407b61a9c2ea834ddf81760f045912b1ab497492bb97af7eadef",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/evaluations/reference/cartpole-ppo-boundary-v7-uniform-r002-t256000/metrics_v1/summary.json": "b6971adadfc0c2e555fdb184b12dc30953b732b4aee790fb1283c69339a5022e",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole_ppo_nominal_v1/metrics_v1/summary.json": "082dad671bba89f8a080f2b99fe80fc430fcb7d1abdb1b6168ab5080bd422458",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/training-complete.json": "d06d6b03e24b6b08bb7bb77279636b3da3ba3e60118198f2adf4424e5aa03450",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r000-t025600/metrics_v1/summary.json": "cec70da77ddee33373c7106da4f2529a640e0b4fcdd94b12540a550cbac02161",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r000-t051200/metrics_v1/summary.json": "8dcccdfa53b046294f1cffcb7d6947263dc7fc3b903884eb2920a777e5b5c960",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r000-t076800/metrics_v1/summary.json": "30244e22921d93e3f9e2e7f66427f7e5fe0614494a198e454a5a1f9b43b3a555",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r000-t102400/metrics_v1/summary.json": "e904486dc047763bd048c8a952e93af30ee72e7d2c02ce8ea41bae162ecd2508",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r000-t128000/metrics_v1/summary.json": "72649b002c10923bb1b13875175e18e90ab13569ca05b4decf141cd465f9bbf8",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r000-t153600/metrics_v1/summary.json": "daaf0b7a3e2a5f64e781367c77368d40a1e62d84d687ba3adcd83798ac5a7ed0",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r000-t179200/metrics_v1/summary.json": "c928250bc830bea3051f683d0f175e08fa8c23bab8f966ca43ff265f2624f5ab",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r000-t204800/metrics_v1/summary.json": "ab293339215f26811ee28e14af36bfe6c6560cd0beac7808ed8b9c19bef43eba",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r000-t230400/metrics_v1/summary.json": "9f5ce3125f1bf007b2e7f075c2f7ec4bf61d2b120d4ebc4bbb4e2b6d6a6beb7a",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r001-t025600/metrics_v1/summary.json": "f62aee8ab997c6b251cec317ecda923d9a4eaabf2c785f0b1022d289e05057c8",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r001-t051200/metrics_v1/summary.json": "d772293f21292c8d50e918b581876d1b77d6389853ff7b41a221e4c862ab688c",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r001-t076800/metrics_v1/summary.json": "5427698fd37ed1b694e4e06207b431ae95fb7c028197fe8265df210aa1889735",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r001-t102400/metrics_v1/summary.json": "09de644e981bfb018a489b4f4add26eba77b37dcc2f9a51f581cb944de4194a8",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r001-t128000/metrics_v1/summary.json": "b66b9f4e9287f62077df85959d2df20c827a73a65f81086b34527184862b160c",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r001-t153600/metrics_v1/summary.json": "df799e5a7b83d10e69c1201b55dd3e111cbdf7ac8c094b4cf38f3aa049a79442",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r001-t179200/metrics_v1/summary.json": "d825cdca009ee458c126b32a8f405aaaf2ae23113291298c4bd928940a995fa8",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r001-t204800/metrics_v1/summary.json": "75ca51981435b41b5cbb12d209ec64141a22c8286acfee583d5c29f6c6c9ebc1",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r001-t230400/metrics_v1/summary.json": "6175b005835e204d15d602f9998cee5c5e5f83eafce1d9fb464c9a5191c43939",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r001-t256000/metrics_v1/summary.json": "146da6b5163644cb672c7a65754ecf909c73a05b7db3b1cca46d1951df3b4f34",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r002-t025600/metrics_v1/summary.json": "2bed21693870e0dfdc0706d23fdeb26fabdc661e5d20fcf27ab1a059b99bbbe1",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r002-t051200/metrics_v1/summary.json": "83a4da3ff3829792787f1fe8dbcf5c5be6d0d579440d5550486a18cb1c63b241",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r002-t076800/metrics_v1/summary.json": "9986cd2f405b1591b5a0041de3ec602331bb82541c1de9f402adbf7c6fb1e4a1",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r002-t102400/metrics_v1/summary.json": "e4c397ae5fad1281d319851bc181953bd6da025e21638795a42d482e84af3a08",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r002-t128000/metrics_v1/summary.json": "e9ca9e45371461b9e2baa4343cf7d9fb03d4332627016da7d3309e9594d887e1",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r002-t153600/metrics_v1/summary.json": "f0dcc69c86e383ebb20545070639073529c75203fc7b88429fb667137e0bd637",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r002-t179200/metrics_v1/summary.json": "602fbb305b664eb9598362a89b69969234d46f7ea048127d7ae77f946b74465e",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r002-t204800/metrics_v1/summary.json": "f06667f77389c23f422e19c6cff1a4c26f1656243dbb323d1f2511d12cacde52",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r002-t230400/metrics_v1/summary.json": "e589849fdc1cdc704bcbccdd4ce7fe5a63e44a6a28060eb0ec681c2185e317c6",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/evaluations/reference/cartpole-ppo-boundary-v7-phased-r002-t256000/metrics_v1/summary.json": "d34753ed724747ab5d2269348cdb890afcd33027cc1071f5718bf429248e7f2e",
+  "artifacts/experiments/cartpole-ppo-boundary-v5-adaptive/evaluations/reference/cartpole_ppo_nominal_v1/metrics_v1/summary.json": "1cf5c9b8d517509abaf30089d90f591908d03eee9908913af09e88c341881e77",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-uniform/targets/r000/round-00.json": "bb945f9f613c043478c5bd4676effe52d267b7d9d84ab7de1cbd17e2276af63b",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/targets/r000/round-00.json": "f721a463bb75c602081c543e5522ea0ab3571863795d1b4a0415bc24875bb38a",
+  "artifacts/experiments/cartpole-ppo-boundary-v7-phased/comparison/summary.json": "fb67b9809482f406e74e1da2a5dd201813d1af6941917ec048e579ae60d01e13"
+ }
+}

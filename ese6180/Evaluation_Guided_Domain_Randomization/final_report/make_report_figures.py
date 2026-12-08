@@ -58,6 +58,7 @@ FIGS = HERE / "figs"
 TABLES = HERE / "tables"
 LATER_JSON = HERE / "data" / "ppo_later_studies.json"
 UNIFORM_LONG_JSON = HERE / "data" / "ppo_uniform_long.json"
+UNIFORM_DEFICIT_JSON = HERE / "data" / "ppo_uniform_deficit.json"
 MIDTERM_PROVENANCE_JSON = EGDR / "midterm_assets" / "figure_provenance.json"
 ARTIFACTS = REPO / "artifacts" / "experiments"
 
@@ -74,6 +75,7 @@ LATER_STUDIES = (
     ("cartpole-ppo-boundary-v6-deficit-retention", "v6, deficit + retention", "adaptive"),
     ("cartpole-ppo-boundary-v7-phased", "v7, phased deficit", "adaptive"),
     ("cartpole-ppo-boundary-v8-kl", r"v8, \texttt{target\_kl}", "adaptive"),
+    ("cartpole-ppo-boundary-v7-uniform", "v7 settings, uniform", "adaptive"),
 )
 
 
@@ -535,6 +537,139 @@ def figure_ppo_shapes(records: dict, uniform_long: dict | None) -> None:
     mf.save(fig, "ppo_shapes")
 
 
+def _tint(hex_color: str, strength: float) -> tuple[float, float, float]:
+    """The colour mixed with white: strength 1 is the colour itself."""
+    rgb = np.array([int(hex_color[i : i + 2], 16) / 255 for i in (1, 3, 5)])
+    return tuple(1 - strength * (1 - rgb))
+
+
+def figure_ppo_summary(records: dict, counts: dict, uniform_long: dict | None, later: list) -> None:
+    """Fig 4 of the report. Left: accepted regions of both laws at three budgets, each cell shaded
+    by how many of the three seeds accept it, over the parent's outline. Right: starting cells
+    kept per seed under the length-based controller (the main runs) and with shares held on
+    target (v7 and its uniform control); a cross marks a collapse (no accepted cell)."""
+    studies = {st["study_id"]: st for st in later}
+    if uniform_long is None or "cartpole-ppo-boundary-v7-uniform" not in studies:
+        return
+    seeds = mf.PPO_SEEDS
+    angles, lengths, x_edges, y_edges = _grid_geometry(
+        uniform_long["record"]["reference_conditions"]
+    )
+    parent = records["parent"]
+    parent_mask = _cells_to_mask(parent, angles, lengths)
+    sets = {"uniform": _uniform_accepted_sets(uniform_long), "targeted": records["frontier"]}
+    show = (mf.PPO_MATCHED, 153_600, BUDGETS[-1])
+    titles = ("102k (matched)", "154k", "256k")
+
+    fig = mf.new_figure(14.6, 5.2)
+    left, col_gap, col_w = 0.105, 0.016, 0.128
+    row_h, row_gap, top = 0.275, 0.035, 0.835
+    for r, (arm, color, label_color) in enumerate(
+        (("uniform", mf.UNIFORM, mf.UNIFORM), ("targeted", mf.TARGETED, mf.TARGETED_TEXT))
+    ):
+        y0 = top - (r + 1) * row_h - r * row_gap
+        cmap = ListedColormap([mf.CELL, _tint(color, 0.33), _tint(color, 0.62), _tint(color, 1.0)])
+        fig.text(0.012, y0 + row_h / 2, arm.capitalize(), rotation=90, ha="center", va="center",
+                 fontsize=7.5, fontweight="bold", color=label_color)
+        for c, budget in enumerate(show):
+            ax = fig.add_axes([left + c * (col_w + col_gap), y0, col_w, row_h])
+            seen = sum(_cells_to_mask(sets[arm][s, budget], angles, lengths).astype(int) for s in seeds)
+            ax.pcolormesh(x_edges, y_edges, seen, cmap=cmap, vmin=-0.5, vmax=3.5, rasterized=True)
+            _draw_outline(ax, parent_mask, x_edges, y_edges, color=mf.INK, lw=0.65)
+            _draw_nominal_marker(ax, lengths)
+            ax.set_xlim(x_edges[0], x_edges[-1])
+            ax.set_ylim(-0.5, len(lengths) - 0.5)
+            for spine in ax.spines.values():
+                spine.set_visible(False)
+            ax.tick_params(length=0, pad=1.5, labelsize=5.8)
+            if c == 0:
+                ax.set_yticks([lengths.index(v) for v in (0.02, 0.5, 3.0)], ["0.02", "0.5", "3"])
+            else:
+                ax.set_yticks([])
+            if r == 1:
+                ax.set_xticks([-50, 0, 50], ["−50°", "0°", "50°"])
+                labels = ax.get_xticklabels()
+                labels[0].set_horizontalalignment("left")
+                labels[-1].set_horizontalalignment("right")
+            else:
+                ax.set_xticks([])
+                ax.set_title(titles[c], fontsize=6.5, pad=3,
+                             fontweight="bold" if budget == mf.PPO_MATCHED else "normal",
+                             color=mf.INK if budget == mf.PPO_MATCHED else mf.INK2)
+    maps_mid = top - row_h - row_gap / 2
+    fig.text(0.052, maps_mid, "half-length (m)", rotation=90, ha="center", va="center",
+             fontsize=6.3, color=mf.INK2)
+    fig.text(left + 1.5 * col_w + col_gap, 0.185, "start angle", ha="center", va="top",
+             fontsize=6.3, color=mf.INK2)
+    # Shading key, one line under the maps.
+    fig.text(left, 0.06, "accepted by", fontsize=5.8, va="center", color=mf.INK2)
+    for k in (1, 2, 3):
+        x = left + 0.098 + (k - 1) * 0.06
+        for j, color in enumerate((mf.UNIFORM, mf.TARGETED)):
+            fig.patches.append(plt_rect(fig, x + j * 0.013, 0.042, 0.012, 0.036,
+                                        _tint(color, (0.33, 0.62, 1.0)[k - 1])))
+        fig.text(x + 0.03, 0.06, f"{k}" + (" seeds" if k == 3 else ""), fontsize=5.8,
+                 va="center", color=mf.INK2)
+
+    # Right: starting cells kept.
+    def main_series(arm, seed):
+        if arm == "targeted":
+            return [counts["targeted", seed, b] for b in BUDGETS]
+        return [counts["uniform_long" if b > mf.PPO_MATCHED else "background", seed, b] for b in BUDGETS]
+
+    def study_series(study_id, seed):
+        rows = {r["transitions"]: r for r in studies[study_id]["rows"] if r["replicate"] == seed}
+        return [(rows[b]["accepted"], rows[b]["kept"]) for b in BUDGETS if b in rows]
+
+    panels = (
+        ("main runs", lambda a, s: main_series(a, s)),
+        ("shares held on target",
+         lambda a, s: study_series("cartpole-ppo-boundary-v7-phased" if a == "targeted"
+                                   else "cartpole-ppo-boundary-v7-uniform", s)),
+    )
+    px0, pw, pgap = 0.61, 0.17, 0.04
+    for i, (title, series) in enumerate(panels):
+        ax = fig.add_axes([px0 + i * (pw + pgap), 0.2, pw, 0.635])
+        for arm, color in (("uniform", mf.UNIFORM), ("targeted", mf.TARGETED)):
+            for seed in seeds:
+                points = series(arm, seed)
+                xs = [0] + [b / 1000 for b in BUDGETS[: len(points)]]
+                ys = [len(parent)] + [kept for _, kept in points]
+                ax.plot(xs, ys, color=color, lw=1.0, solid_capstyle="round", clip_on=False)
+                for x, (accepted, _) in zip(xs[1:], points):
+                    if accepted == 0:
+                        ax.plot(x, 0, marker="x", markersize=4.2, markeredgewidth=1.1,
+                                color=color, clip_on=False, zorder=5)
+        ax.axvline(mf.PPO_MATCHED / 1000, color=mf.AXIS, lw=0.6, zorder=0)
+        ax.set_xlim(0, BUDGETS[-1] / 1000)
+        ax.set_ylim(0, len(parent) * 1.04)
+        ax.set_xticks([0, 102.4, 256], ["0", "102", "256"])
+        ax.set_yticks([0, 14, 28])
+        ax.grid(axis="y")
+        ax.set_axisbelow(True)
+        ax.tick_params(labelsize=5.8)
+        ax.set_title(title, fontsize=6.3, pad=3, color=mf.INK2)
+        ax.set_xlabel("transitions (thousands)", fontsize=6.3, labelpad=1.5)
+        if i == 0:
+            ax.set_ylabel("starting cells kept", fontsize=6.3, labelpad=1.5)
+    handles = [
+        Line2D([], [], color=mf.UNIFORM, lw=1.2, label="uniform"),
+        Line2D([], [], color=mf.TARGETED, lw=1.2, label="targeted"),
+        Line2D([], [], color=mf.INK2, lw=0, marker="x", markersize=4, markeredgewidth=1.0,
+               label="collapse"),
+    ]
+    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(px0 + pw + pgap / 2, 1.0), ncols=3,
+               frameon=False, fontsize=6.0, handlelength=1.6, columnspacing=1.2, handletextpad=0.4,
+               borderaxespad=0)
+    mf.save(fig, "ppo_summary")
+
+
+def plt_rect(fig, x, y, w, h, color):
+    from matplotlib.patches import Rectangle
+
+    return Rectangle((x, y), w, h, transform=fig.transFigure, facecolor=color, edgecolor="none")
+
+
 def figure_ppo_loop_full(records: dict) -> None:
     """Appendix E: full 10-round targeted loop showing accepted sets and next-round frontiers."""
     loop_data = json.loads(mf.PPO_LOOP.read_text())
@@ -907,6 +1042,67 @@ def report_numbers(records: dict, counts: dict, uniform_long) -> dict:
     return macros
 
 
+def uniform_deficit_numbers(later: list[dict]) -> dict:
+    """The uniform arm under v7's settings (deficit-phased controller) beside v7's targeted runs,
+    at the last budget. Empty if that study has not been extracted."""
+    if not UNIFORM_DEFICIT_JSON.exists():
+        return {}
+    record = json.loads(UNIFORM_DEFICIT_JSON.read_text())
+    assert record["reading"]["code"] == "D2" and record["manipulation"]["passes"]
+    checks = record["checks"]
+    assert checks["all_pass"] and all(checks["gates"].values()), "integrity checks of v7-uniform"
+    seeds, last = mf.PPO_SEEDS, BUDGETS[-1]
+
+    def final(study_id):
+        study = next(s for s in later if s["study_id"] == study_id)
+        rows = {(r["replicate"], r["transitions"]): r for r in study["rows"]}
+        out = {}
+        for seed in seeds:
+            reached = max(b for (s, b) in rows if s == seed)
+            r = rows[seed, reached]
+            out[seed] = (reached, r["accepted"], r["kept"])
+        return out, rows
+
+    uniform, uniform_rows = final("cartpole-ppo-boundary-v7-uniform")
+    targeted, _ = final("cartpole-ppo-boundary-v7-phased")
+    assert all(uniform[s][0] == last for s in seeds), "a uniform seed stopped early"
+    survivors = [s for s in seeds if targeted[s][1] > 0]
+    assert len(survivors) == 1, "the sentence in Section 6.3 assumes one targeted survivor"
+    return {
+        "uniDefKept": per_seed(uniform[s][2] for s in seeds),
+        "uniDefAccepted": per_seed(uniform[s][1] for s in seeds),
+        "uniDefMinAccepted": f"{min(r['accepted'] for r in uniform_rows.values())}",
+        "uniDefMaxTV": f"{max(record['manipulation']['cumulative_tv'].values()):.3f}",
+        "tarDefSurvivorKept": f"{targeted[survivors[0]][2]}",
+    }
+
+
+def peak_numbers(counts: dict, later: list[dict]) -> dict:
+    """Post-hoc summary: each seed's largest number of accepted cells over all checkpoints, for
+    the main pair (v5 targeted against the uniform arm and its continuation) and, if extracted,
+    for v7 against its uniform control. Collapsed checkpoints count as 0."""
+    seeds = mf.PPO_SEEDS
+
+    def uniform(seed, budget):
+        arm = "uniform_long" if budget > mf.PPO_MATCHED else "background"
+        return counts[arm, seed, budget][0]
+
+    tar = [max(counts["targeted", s, b][0] for b in BUDGETS) for s in seeds]
+    uni = [max(uniform(s, b) for b in BUDGETS) for s in seeds]
+    assert all(t > u for t, u in zip(tar, uni)), "Section 6.3 says 'in every seed'"
+    macros = {"ppoTarPeak": per_seed(tar), "ppoUniPeak": per_seed(uni)}
+    studies = {st["study_id"]: st for st in later}
+    if "cartpole-ppo-boundary-v7-uniform" in studies:
+        def peaks(study_id):
+            rows = studies[study_id]["rows"]
+            return [max(r["accepted"] for r in rows if r["replicate"] == s) for s in seeds]
+        macros |= {
+            "defTarPeak": per_seed(peaks("cartpole-ppo-boundary-v7-phased")),
+            "defUniPeak": per_seed(peaks("cartpole-ppo-boundary-v7-uniform")),
+        }
+    return macros
+
+
 def write_numbers(macros: dict) -> None:
     lines = ["% Generated by final_report/make_report_figures.py; do not edit."]
     lines += [rf"\newcommand{{\{name}}}{{{value}}}" for name, value in macros.items()]
@@ -937,6 +1133,16 @@ def main() -> None:
     mf.figure_ppo_grid(records)
     mf.figure_step_bound(example)
     mf.figure_start_laws(laws)
+    # Fig 3's right panel prints at about 0.34 of the text width: draw it at that size (cm), with
+    # the slide's margins in cm, so its fonts match the two step panels beside it.
+    mf.ANGLES_LABEL = r"uniform step's angle from $\nabla C$"
+    width, height = 5.2, 3.3
+    left, bottom, right, top = 0.85, 0.86, 0.45, 0.34
+    mf.figure_angles(
+        mf.run_check(),
+        size=(width, height),
+        rect=(left / width, bottom / height, 1 - (left + right) / width, 1 - (bottom + top) / height),
+    )
 
     uniform_long = load_uniform_long()
     counts = arm_counts(records, uniform_long)
@@ -944,6 +1150,7 @@ def main() -> None:
     figure_ppo_record(records, counts, uniform_long is not None)
     figure_ppo_shapes(records, uniform_long)
     figure_ppo_loop_full(records)
+    figure_ppo_summary(records, counts, uniform_long, later)
     figure_lq_families()
 
     TABLES.mkdir(exist_ok=True)
@@ -951,9 +1158,13 @@ def main() -> None:
         table_record_rows(counts, later, uniform_long is not None)
     )
     (TABLES / "ppo_later_rows.tex").write_text(table_later_rows(later))
-    write_numbers(report_numbers(records, counts, uniform_long))
+    write_numbers(
+        report_numbers(records, counts, uniform_long)
+        | uniform_deficit_numbers(later)
+        | (peak_numbers(counts, later) if uniform_long is not None else {})
+    )
     print(
-        "wrote figs/{ppo_grid,step_bound,start_laws,ppo_record,ppo_shapes,ppo_loop_full,lq_families}.pdf, "
+        "wrote figs/{ppo_grid,step_bound,start_laws,angles,ppo_record,ppo_shapes,ppo_loop_full,ppo_summary,lq_families}.pdf, "
         "tables/ppo_{record,later}_rows.tex, numbers_report.tex"
         + ("" if uniform_long else " (no uniform continuation yet)")
     )

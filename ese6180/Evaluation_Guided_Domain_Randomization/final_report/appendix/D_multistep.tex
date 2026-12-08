@@ -27,8 +27,8 @@ is excluded or resampled for its outcome. % SRC: docs/linear-family-study.md, "S
     Type & Initial closed loops $G_1,G_2$ & Inputs $B_1,B_2$ \\
     \midrule
     Same-shape & each $\begin{pmatrix}U[0.5,0.9]&U[0.3,0.7]\\0&U[0.4,0.7]\end{pmatrix}$ & $I,I$ \\[8pt]
-    General & each $\rho_g\,g/\mathrm{sr}(g)$; $g$ standard normal, $\rho_g\sim U[0.6,0.9]$ & $I,I$ \\
-    Rotated actuator & as general & $I$, rotation by $\phi\sim U[\pi/4,3\pi/4]$ \\
+    Random & each $\rho_g\,g/\mathrm{sr}(g)$; $g$ standard normal, $\rho_g\sim U[0.6,0.9]$ & $I,I$ \\
+    Rotated actuator & as random & $I$, rotation by $\phi\sim U[\pi/4,3\pi/4]$ \\
     Mirrored & $G_1$ as same-shape, $G_2=-G_1+E$, $E_{ij}\sim N(0,0.08^2)$ & $I,I$ \\
     \bottomrule
   \end{tabular}
@@ -104,10 +104,20 @@ A second archive, indices 200--399 of the same generators, uses a different cert
   \end{tabular}
 \end{table}
 
-\textbf{Later rounds.} The midterm report ran three rounds \citep{chen2026midterm}. Targeting had
-no effect on same-shape families. On general and rotated-actuator families it led after one round,
-but by round 3 the lead was no longer distinguishable from zero. On mirrored families the lead grew
-to about 4 points. % SRC: midterm_report.tex, Section 3, "Targets and families" (Figure 1(c), 95% bootstrap intervals over families)
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\linewidth]{lq_families}
+  \caption{Multi-step LQ simulation by family type (\linFamilies{} families with a shared
+    certificate): mean coverage difference (targeting minus uniform) with 95\% bootstrap intervals
+    over families, after round~1 (filled) and round~3 (open).}
+  \label{fig:lq}
+\end{figure}
+
+\textbf{Family types and later rounds.} Figure~\ref{fig:lq} breaks the advantage down by family
+type. Targeting made almost no difference on same-shape families. In round~1 it led by 1.5--2.4
+points on the other three types. The midterm report ran three rounds \citep{chen2026midterm}: by
+round~3 the 95\% interval included zero on random and rotated-actuator families, while on mirrored
+families, whose plants pull in opposite directions, the lead grew to about 4 points. % SRC: midterm_assets/figure_provenance.json, crossed_study.panel_c_boundary_minus_background_fixed_p (first: 1.50/2.37/1.69; last mirrored 4.09) % SRC: midterm_report.tex, Section 3, "Targets and families" (Figure 1(c), 95% bootstrap intervals over families)
 Nothing in this report is proved about repeated rounds.
 
 \textbf{A retrospective certificate.} Given the two proposed steps of a family, a signed quadratic

@@ -2,7 +2,7 @@
 
 Domain randomization trains one controller across a distribution of plants rather than a single
 nominal model \citep{fujinami2025sample,fujinami2025domain}. The default training distribution
-samples the family uniformly, yet when plants conflict, uniform sampling devotes most of its
+samples the family uniformly, yet when plants conflict, uniform sampling can devote much of its
 gradient signal to the hardest, highest-cost conditions---even when small updates cannot bring them
 within reach. Reinforcement-learning (RL) curricula instead focus training on intermediate-difficulty
 conditions that the policy solves sometimes but not always
@@ -36,13 +36,10 @@ what we study here.
   (Theorem~\ref{thm:gradient}). Below an explicit step size $s_\star$, one update sampled by
   $\omega$ raises coverage and beats an equal-length uniform step (Theorem~\ref{thm:comparison},
   Corollary~\ref{cor:targeting}).
-\item \emph{General start laws and multi-step LQ control} (Sections~\ref{sec:beyond-laws}--\ref{sec:beyond-lq}).
-  Reweighting rays stays exact for any continuous radial start law, though the peak and shape depend
-  on the law. In multi-step LQ simulations with a hard cost band and certificate-capped Armijo
-  steps, targeting beats uniform roughly three times as often as it loses, concentrated where plants
-  conflict.
-\item \emph{CartPole with PPO} (Section~\ref{sec:beyond-ppo}). At a matched budget, frontier
-  targeting and uniform training accept similar total cells, but targeting expands outward around
-  the starting region whereas uniform erodes it early. Under prolonged training both drift into a
-  disjoint short-pole band, targeting later.
+\item \emph{Beyond the model} (Sections~\ref{sec:beyond-laws}--\ref{sec:beyond-lq}). The
+  reweighting stays exact for any radial start law with a density, and in multi-step LQ simulations
+  targeting gained more coverage than uniform about three times as often as it gained less. % SRC: \linTarWins/\linUniWins = 303/105
+\item \emph{CartPole with PPO} (Section~\ref{sec:beyond-ppo}). In a three-seed pilot, frontier targeting
+  kept the starting region that uniform training forgot at an equal budget and reached higher peak
+  coverage; neither law kept it under prolonged training.
 \end{enumerate}

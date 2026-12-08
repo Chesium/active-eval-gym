@@ -1,12 +1,15 @@
 \section{Problem formulation}\label{sec:problem}
 
 \begin{figure}[t]
-  \centering
-  \input{final_report/figs/fig1_loop}
+  \begin{minipage}[c]{0.52\linewidth}
+    \centering\input{final_report/figs/fig1_loop}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.45\linewidth}
   \caption{The two coupled feedback loops: the inner loop runs $u=-Kx$ across plants $\theta$ and
     starts $x_0$; the outer loop evaluates acceptance, chooses $q$, and updates $K$. A learned
     Lyapunov certificate caps step length, while $q$ selects step direction.}
   \label{fig:loop}
+  \end{minipage}
 \end{figure}
 
 \textbf{Plants and conditions.} Let $\Theta$ be a finite set of plants with positive weights
@@ -41,18 +44,12 @@ Figure~\ref{fig:loop}. To isolate the effect of the sampling law from step-size 
 two laws by taking one update of equal Frobenius length $s>0$ from the same $K$ along their unit
 directions $V_q=D_q/\|D_q\|_F$: the targeted step $K+sV_{\mathrm t}$ versus the uniform step
 $K+sV_{\mathrm u}$. To first order, the better law is the one whose direction aligns more closely
-with $\nabla_K C(K)$.
+with $\nabla_K C(K)$. The step length itself can come from a learned Lyapunov certificate, as in the
+midterm stage of this project \citep{chen2026midterm}; a certificate keeps the update stable but does
+not choose its direction.
 
 \textbf{What coverage measures.} Coverage is an average-case proxy for stabilizing the family---the
 domain-randomization sense of ``robust'' in our title---rather than worst-case robust control or a
 count of stabilized plants. In Section~\ref{sec:main}, Proposition~\ref{prop:stability} links each
 plant's ray acceptance rates directly to its one-step contraction factor.
 
-\textbf{Certificates govern step length, not direction.} Earlier stages of this project
-\citep{chen2026midterm} preserved stability via a learned quadratic Lyapunov certificate
-$V_P(x)=x^\top Px$ \citep{boffi2021learning}, verified to have a positive decrease margin on
-retained plants. Allowing updates that use at most a fixed share of that margin caps step
-\emph{length}, not \emph{direction}: because stability does not guarantee meeting threshold $h$ on
-every plant, a certified update with misaligned weights can lower training cost while keeping all
-plants stable yet drop coverage from $1$ to $\tfrac12$. Sections~\ref{sec:main}--\ref{sec:finite}
-isolate the sampling law's choice of direction at equal step length.
