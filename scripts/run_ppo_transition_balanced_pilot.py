@@ -66,8 +66,9 @@ def main() -> None:
     extended = args.long or args.focus or args.uniform_long
     # The uniform-long run must come from a committed source: no development flag.
     dirty = [] if args.uniform_long else ["--allow-dirty"]
-    arm = ["--arm", "background"] if args.uniform_long else []
-    budget = ["--expected-transitions", "256000"] if args.uniform_long else []
+    # Named apart from the arm loop below, which would otherwise rebind them.
+    arm_flags = ["--arm", "background"] if args.uniform_long else []
+    budget_flags = ["--expected-transitions", "256000"] if args.uniform_long else []
     study = args.study
     study.mkdir(parents=True, exist_ok=True)
     logs = study / "logs"
@@ -226,8 +227,8 @@ def main() -> None:
                         "--baseline",
                         str(args.baseline),
                         "--check-prefix",
-                        *arm,
-                        *budget,
+                        *arm_flags,
+                        *budget_flags,
                     ],
                     study / "long-run/prefix-verification.json",
                 )
@@ -269,7 +270,7 @@ def main() -> None:
                 str(study),
                 "--baseline",
                 str(args.baseline),
-                *arm,
+                *arm_flags,
             ],
             study / "long-run/summary.json",
         )
