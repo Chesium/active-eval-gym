@@ -73,6 +73,10 @@ from active_eval_gym.serialization import (
 
 CURRENT_FRONTIER = "current-frontier-v1"
 RETENTION_FRONTIER = "retention-frontier-v1"
+# Matched control: equal target shares on every discovery cell, as v4's background
+# arm. Acceptance, the frontier mask and the stop rule are computed as for
+# CURRENT_FRONTIER; only the target shares differ.
+UNIFORM_TARGETS = "uniform-targets-v1"
 INVERSE_LENGTH_CONTROLLER = "inverse-episode-length-v1"
 DEFICIT_CONTROLLER = "transition-deficit-v1"
 PHASED_DEFICIT_CONTROLLER = "transition-deficit-phased-v1"
@@ -159,7 +163,11 @@ def load_adaptive_study(path: Path) -> tuple[AdaptiveStudySpec, PPOBoundaryStudy
         )
     if settings.transition_controller not in TRANSITION_CONTROLLERS:
         raise ValueError("Unknown adaptive transition controller.")
-    if settings.frontier_rule not in {CURRENT_FRONTIER, RETENTION_FRONTIER}:
+    if settings.frontier_rule not in {
+        CURRENT_FRONTIER,
+        RETENTION_FRONTIER,
+        UNIFORM_TARGETS,
+    }:
         raise ValueError("Unknown adaptive frontier rule.")
     if settings.empty_frontier_action != "stop-seed":
         raise ValueError("This study declares stop-seed for an empty frontier.")
@@ -349,9 +357,10 @@ def select_frontier(base, discovery, *, rule=CURRENT_FRONTIER, reference=None):
     )
     accepted = counts / episodes >= base.acceptance.primary_tau
     mask = frontier_mask(accepted, shape)
-    shares = construct_arms(
+    arms = construct_arms(
         counts, episodes, base.acceptance.primary_tau, base.curriculum, grid_shape=shape
-    )["acceptance_boundary"].probabilities
+    )
+    shares = arms["acceptance_boundary"].probabilities
     retention = {}
     if rule == RETENTION_FRONTIER:
         reference = np.asarray(reference, dtype=bool)
@@ -363,6 +372,8 @@ def select_frontier(base, discovery, *, rule=CURRENT_FRONTIER, reference=None):
         if mask.any():
             mixture = base.curriculum.mixture_lambda
             shares = (1.0 - mixture) / mask.size + mixture * mask / mask.sum()
+    elif rule == UNIFORM_TARGETS:
+        shares = arms["background"].probabilities
     elif rule != CURRENT_FRONTIER:
         raise ValueError(f"Unknown frontier rule {rule!r}.")
     reason = None
