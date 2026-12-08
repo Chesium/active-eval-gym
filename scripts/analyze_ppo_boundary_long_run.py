@@ -19,7 +19,8 @@ from plot_ppo_boundary_shift import (
 from active_eval_gym.policies.artifacts import verify_evaluation_seal
 from active_eval_gym.serialization import read_transition_shard, write_json_new
 
-ARM = "acceptance_boundary"
+DEFAULT_ARM = "acceptance_boundary"
+DEFAULT_EXPECTED_TRANSITIONS = 1_024_000
 PREFIX = 102_400
 
 
@@ -38,13 +39,26 @@ def verify_prefix_arrays(old: dict, extended: dict) -> None:
         )
 
 
-def check_prefix(study: Path, baseline: Path) -> dict:
-    config = read(study / "protocol/resolved-config.json")
+def single_arm_pilot_tier(config: dict, arm: str, expected_transitions: int) -> dict:
+    """Return the pilot tier, refusing any but the predeclared single-arm budget."""
+
     tier = next(t for t in config["tiers"] if t["name"] == "pilot")
-    if tier["arms"] != [ARM] or tier["additional_transitions"] != 1_024_000:
+    if tier["arms"] != [arm] or tier["additional_transitions"] != expected_transitions:
         raise ValueError(
-            "Expected the predeclared single-arm million-transition study."
+            f"Expected the predeclared single-arm {arm} study of "
+            f"{expected_transitions:,} transitions."
         )
+    return tier
+
+
+def check_prefix(
+    study: Path,
+    baseline: Path,
+    arm: str = DEFAULT_ARM,
+    expected_transitions: int = DEFAULT_EXPECTED_TRANSITIONS,
+) -> dict:
+    config = read(study / "protocol/resolved-config.json")
+    tier = single_arm_pilot_tier(config, arm, expected_transitions)
     calibration = read(study / "sampling-calibration/summary.json")
     old_calibration = read(baseline / "sampling-calibration/summary.json")
     for key in ("initial_mean_lengths", "condition_ids", "settings"):
@@ -52,8 +66,8 @@ def check_prefix(study: Path, baseline: Path) -> dict:
             raise ValueError(f"Calibration differs from v4: {key}.")
     records = []
     for replicate in tier["replicate_ids"]:
-        old_id = f"{baseline.name}-pilot-r{replicate:03d}-{ARM}"
-        child_id = f"{config['study_id']}-pilot-r{replicate:03d}-{ARM}"
+        old_id = f"{baseline.name}-pilot-r{replicate:03d}-{arm}"
+        child_id = f"{config['study_id']}-pilot-r{replicate:03d}-{arm}"
         old_directory = baseline / "policies/pilot" / old_id
         directory = study / "policies/pilot" / child_id
         verify_evaluation_seal(old_directory)
@@ -95,12 +109,12 @@ def check_prefix(study: Path, baseline: Path) -> dict:
     }
 
 
-def check_replay(study: Path, baseline: Path) -> dict:
+def check_replay(study: Path, baseline: Path, arm: str = DEFAULT_ARM) -> dict:
     """Verify a denser replay against the original run through both endpoints."""
 
     config = read(study / "protocol/resolved-config.json")
     tier = next(t for t in config["tiers"] if t["name"] == "pilot")
-    if tier["additional_transitions"] != 256_000 or tier["arms"] != [ARM]:
+    if tier["additional_transitions"] != 256_000 or tier["arms"] != [arm]:
         raise ValueError("Expected the predeclared 256,000-transition focused replay.")
     new_calibration = read(study / "sampling-calibration/summary.json")
     old_calibration = read(baseline / "sampling-calibration/summary.json")
@@ -112,12 +126,12 @@ def check_replay(study: Path, baseline: Path) -> dict:
         child = (
             study
             / "policies/pilot"
-            / f"{config['study_id']}-pilot-r{replicate:03d}-{ARM}"
+            / f"{config['study_id']}-pilot-r{replicate:03d}-{arm}"
         )
         original = (
             baseline
             / "policies/pilot"
-            / f"{baseline.name}-pilot-r{replicate:03d}-{ARM}"
+            / f"{baseline.name}-pilot-r{replicate:03d}-{arm}"
         )
         summary = read(child / "training-summary.json")
         old_summary = read(original / "training-summary.json")
@@ -196,7 +210,7 @@ def checkpoint_statistics(
     }
 
 
-def summarize(study: Path) -> dict:
+def summarize(study: Path, arm: str = DEFAULT_ARM) -> dict:
     config = read(study / "protocol/resolved-config.json")
     tier = next(t for t in config["tiers"] if t["name"] == "pilot")
     evaluations = defaultdict(dict)
@@ -207,7 +221,7 @@ def summarize(study: Path) -> dict:
     budgets = [*tier["snapshot_transitions"], tier["additional_transitions"]]
     rows = []
     for replicate in tier["replicate_ids"]:
-        child_id = f"{config['study_id']}-pilot-r{replicate:03d}-{ARM}"
+        child_id = f"{config['study_id']}-pilot-r{replicate:03d}-{arm}"
         reference = evaluations[f"{child_id}-t102400"]
         previous = parent
         for budget in budgets:
@@ -284,7 +298,7 @@ def summarize(study: Path) -> dict:
     }
 
 
-def learning_figure(result: dict, study: Path) -> None:
+def learning_figure(result: dict, study: Path, arm: str = DEFAULT_ARM) -> None:
     figure, axes = plt.subplots(2, 3, figsize=(14.5, 8.5))
     figure.patch.set_facecolor(SURFACE)
     colors = ("#2a78d6", "#eb6834", "#1baf7a")
@@ -362,7 +376,7 @@ def learning_figure(result: dict, study: Path) -> None:
         )
     axes[1, 0].legend(frameon=False, fontsize=8)
     diagnostic = read(study / "sampling-diagnosis/summary.json")
-    intervals = diagnostic["arms"][ARM]["intervals"]
+    intervals = diagnostic["arms"][arm]["intervals"]
     for key, label, color in zip(
         ("lower", "upper", "side"), ("Lower", "Upper", "Sides"), colors, strict=True
     ):
@@ -375,7 +389,7 @@ def learning_figure(result: dict, study: Path) -> None:
             markersize=3,
             label=label,
         )
-    target = diagnostic["arms"][ARM]["groups"]["lower"]["target_transition_share"]
+    target = diagnostic["arms"][arm]["groups"]["lower"]["target_transition_share"]
     axes[1, 1].axhline(target * 100, color=INK, linestyle=":", linewidth=1)
     axes[1, 1].set_xlabel("Training interval midpoint (thousands)", fontsize=9)
     axes[1, 1].legend(frameon=False, fontsize=8)
@@ -403,7 +417,7 @@ def learning_figure(result: dict, study: Path) -> None:
     for axis, title in zip(axes.flat, titles, strict=True):
         axis.set_title(title, loc="left", fontsize=10, color=INK)
     figure.suptitle(
-        "Duration-corrected acceptance-boundary training to "
+        f"Duration-corrected {arm.replace('_', '-')} training to "
         f"{max(r['transitions'] for r in rows):,} transitions",
         x=0.06,
         y=0.98,
@@ -428,21 +442,36 @@ def learning_figure(result: dict, study: Path) -> None:
     save(figure, study / "figures/pilot/long-run-learning-curves")
 
 
-def main() -> None:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--study", type=Path, required=True)
     parser.add_argument("--baseline", type=Path, required=True)
     parser.add_argument("--check-prefix", action="store_true")
     parser.add_argument("--check-replay", action="store_true")
-    args = parser.parse_args()
+    parser.add_argument(
+        "--arm", default=DEFAULT_ARM, help="the single training arm of the study"
+    )
+    parser.add_argument(
+        "--expected-transitions",
+        type=int,
+        default=DEFAULT_EXPECTED_TRANSITIONS,
+        help="the declared pilot budget that --check-prefix requires",
+    )
+    return parser
+
+
+def main() -> None:
+    args = build_parser().parse_args()
     output = args.study / "long-run"
     output.mkdir(exist_ok=True)
     if args.check_replay:
-        result = check_replay(args.study, args.baseline)
+        result = check_replay(args.study, args.baseline, args.arm)
         write_json_new(output / "replay-verification.json", result)
         print("All three focused replays match the original through 256,000 exactly.")
     elif args.check_prefix:
-        result = check_prefix(args.study, args.baseline)
+        result = check_prefix(
+            args.study, args.baseline, args.arm, args.expected_transitions
+        )
         write_json_new(output / "prefix-verification.json", result)
         print("All three 102,400-transition prefixes match v4 exactly.")
     else:
@@ -454,8 +483,8 @@ def main() -> None:
                 else "prefix-verification.json"
             )
         )
-        result = summarize(args.study)
-        learning_figure(result, args.study)
+        result = summarize(args.study, args.arm)
+        learning_figure(result, args.study, args.arm)
         write_json_new(output / "summary.json", result)
         for row in result["aggregate"]:
             print(row)
