@@ -42,7 +42,8 @@ LAST = 256_000
 STARTING = 28
 KEEP_MIN = STARTING // 2  # "kept the region": at least half of the starting cells
 
-# Table rows, grouped by how training transitions are allocated. Each row: (label, study shown,
+# Table rows, grouped by how training transitions are allocated. Each row: (label, internal study
+# code for messages only, never printed;
 # source, expected (kept, lost, collapsed) over seeds 0/1/2).
 V4LONG = "cartpole-ppo-boundary-v4-long"
 GROUPS = (
@@ -51,7 +52,7 @@ GROUPS = (
         (
             ("Refreshed frontier (main)", "v5", "v5", (0, 3, 0)),
             ("Uniform (main control)", "v4 + uniform-long", "uniform-long", (0, 3, 0)),
-            ("Fixed frontier, continued", r"v4-long$^\ast$", V4LONG, (0, 0, 3)),
+            (r"Fixed frontier, continued$^\ast$", "v4-long", V4LONG, (0, 0, 3)),
             ("Retention frontier", "v6-retention", "cartpole-ppo-boundary-v6-retention", (0, 3, 0)),
         ),
     ),
@@ -66,13 +67,13 @@ GROUPS = (
                 (0, 0, 3),
             ),
             (
-                "Refreshed frontier, phased returns",
+                "Phased returns",
                 "v7",
                 "cartpole-ppo-boundary-v7-phased",
                 (1, 0, 2),
             ),
             (
-                r"\ldots{} plus a KL step limit$^\dagger$",
+                r"Phased returns + KL limit$^\dagger$",
                 "v8",
                 "cartpole-ppo-boundary-v8-kl",
                 (2, 0, 1),
@@ -162,7 +163,7 @@ def main() -> None:
     for index, (group, rows) in enumerate(GROUPS):
         if index:
             lines.append(r"    \addlinespace")
-        lines.append(rf"    \multicolumn{{6}}{{@{{}}l}}{{\emph{{{group}}}}} \\")
+        lines.append(rf"    \multicolumn{{5}}{{@{{}}l}}{{\emph{{{group}}}}} \\")
         for label, study, source, expected in rows:
             seeds = classify(sources[source])
             status[source] = [s for s, _ in seeds]
@@ -170,7 +171,7 @@ def main() -> None:
             assert counts == expected, f"{study}: {counts} != {expected}"
             kept = "/".join(r"$\times$" if s == "collapsed" else str(k) for s, k in seeds)
             lines.append(
-                f"    \\quad {label} & {study} & {counts[0]} & {counts[1]} & {counts[2]} & {kept} \\\\"
+                f"    \\quad {label} & {counts[0]} & {counts[1]} & {counts[2]} & {kept} \\\\"
             )
 
     # Claims in Appendix E's paragraph "What we tried against forgetting".

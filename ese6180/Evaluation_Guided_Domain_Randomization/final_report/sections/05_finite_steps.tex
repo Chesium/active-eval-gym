@@ -1,12 +1,4 @@
-\section{Finite steps: targeted beats uniform below an explicit step size}\label{sec:finite}
-
-Because Theorem~\ref{thm:gradient} is a first-order statement about gradient directions, we now
-compare finite equal-length updates $K+sV_{\mathrm t}$ and $K+sV_{\mathrm u}$ and derive an
-explicit step-size radius below which targeting strictly wins. Here
-$V_{\mathrm t}=\nabla_KC/\|\nabla_KC\|_F$, $V_{\mathrm u}=D_{\mu\otimes\nu}/\|D_{\mu\otimes\nu}\|_F$,
-and $\Delta=\langle\nabla_KC(K),V_{\mathrm t}-V_{\mathrm u}\rangle_F$ is the first-order lead of
-targeting over uniform sampling.
-
+% Placed before the heading so that it can float to the top of the next page.
 \begin{figure}[t]
  \centering
  \includegraphics[width=0.31\linewidth]{step_tug}\hfill
@@ -21,6 +13,15 @@ targeting over uniform sampling.
    \chkFamilies{} random plant families (median $\chkAngleMedian^\circ$; Appendix~\ref{app:check}).}
  \label{fig:step}
 \end{figure}
+
+\section{Finite steps: targeted beats uniform below an explicit step size}\label{sec:finite}
+
+Because Theorem~\ref{thm:gradient} is a first-order statement about gradient directions, we now
+compare finite equal-length updates $K+sV_{\mathrm t}$ and $K+sV_{\mathrm u}$ and derive an
+explicit step-size radius below which targeting strictly wins. Here
+$V_{\mathrm t}=\nabla_KC/\|\nabla_KC\|_F$, $V_{\mathrm u}=D_{\mu\otimes\nu}/\|D_{\mu\otimes\nu}\|_F$,
+and $\Delta=\langle\nabla_KC(K),V_{\mathrm t}-V_{\mathrm u}\rangle_F$ is the first-order lead of
+targeting over uniform sampling.
 
 \begin{lemma}[Exact quadratic step]\label{lem:quadratic}
 Let $\|V\|_F=1$ and $t\in\R$. For every ray $z=(\theta,\hat x)$,
@@ -49,14 +50,11 @@ $0<s<s_\star$ the targeted step both improves coverage and beats the uniform ste
 $C(K+sV_{\mathrm t})>C(K)$ and $C(K+sV_{\mathrm t})>C(K+sV_{\mathrm u})$.
 \end{corollary}
 
-\noindent\emph{Proof idea.} By Lemma~\ref{lem:quadratic}, each ray's squared gain has slope at most
-$2(g_{\max}+s)$ and curvature at most $2$ along the step, while $|\pi'|\le4e^{-2}/c$ and
-$|\pi''|\le\kappa/c^2$ uniformly across all families. The chain rule bounds the second derivative
-of $p_z(K+tV)$ by $L(s)$; Taylor's theorem averaged over rays yields the remainder bound, and
-subtracting the two directions gives \eqref{eq:comparison}. Since $\Delta\le2\|\nabla_KC\|_F$, the
-targeted step also strictly improves over $K$ below $s_\star$. Appendix~\ref{app:proofs} gives full
-proofs and extends the comparison to mixtures of uniform and targeted sampling. Unequal step
-lengths and repeated rounds lie outside this guarantee (Section~\ref{sec:discussion}).
+\noindent The proof bounds the curvature of every ray's acceptance rate along the step by one
+constant $L(s)$, valid for all rays (Lemma~\ref{lem:quadratic} gives the gains' slope and curvature),
+and applies Taylor's theorem; Appendix~\ref{app:proofs} also covers mixtures of the two laws. That
+single worst-case constant is why $s_\star$ is conservative. Unequal step lengths and repeated
+rounds lie outside this guarantee (Section~\ref{sec:discussion}).
 
 \paragraph{The two-plant example and random-family check.}
 In the example of Figure~\ref{fig:pair-weight} (exact matrices and constants in

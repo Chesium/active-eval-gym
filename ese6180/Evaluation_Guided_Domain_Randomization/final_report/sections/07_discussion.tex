@@ -32,10 +32,9 @@ collapses can be prevented without losing the starting region.
 ascent in our linear model, whereas uniform sampling lets high-cost rejected conditions steer
 updates away from coverage under plant conflict. Multi-step LQ simulations show that a coarse
 boundary band still outperforms uniform training nearly three times as often as it loses across
-non-tied families, especially when plants conflict. In our three-seed CartPole PPO pilot, frontier
-targeting preserved the starting region longer than uniform training, yet prolonged training broke
-both laws---underscoring that in deep RL, sampling direction must be paired with reward alignment,
-exposure control, and step-size discipline.
+non-tied families. In our three-seed CartPole PPO pilot, frontier
+targeting preserved the starting region longer than uniform training, yet neither law kept it under
+prolonged training: there, the sampling direction alone was not enough.
 
 \textbf{AI use and code.} Codex and Claude assisted with drafting and preliminary derivations. Code,
 configurations, and scripts regenerating every figure and number are available on request.

@@ -21,37 +21,7 @@ fixed-radius start grid, every $p_z\in\{0,1\}$ so coverage is piecewise constant
 The finite-step constants of Theorem~\ref{thm:comparison} are specific to the Rayleigh acceptance
 function and are not extended here.
 
-\subsection{Multi-step LQ simulation}\label{sec:beyond-lq}
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=0.78\linewidth]{lq_families}
-  \caption{Multi-step LQ simulation across four two-plant family types (\linFamilies{} families with
-    a shared verified certificate; Appendix~\ref{app:multistep}): mean coverage difference
-    (targeting minus uniform) with 95\% bootstrap intervals after round~1 (filled) and round~3
-    (open). Gains vanish when plants agree (\emph{Same shape}) and peak when they pull in opposite
-    directions (\emph{Mirrored}).}
-  \label{fig:lq}
-\end{figure}
-
-In a multi-step LQ simulation of two-plant linear families \citep{chen2026midterm}, a coarse
-boundary-band rule still outperforms uniform sampling in most non-tied families even though four
-assumptions of Theorem~\ref{thm:comparison} are relaxed. Specifically, this setting uses a ten-step
-LQ cost (with non-identity $B_\theta$ in one family type), a targeted law mixing uniform sampling
-equally with a hard cost band $|J-h|\le0.1h$ instead of $\omega$, fixed-radius starts where exact
-coverage has no gradient, and certificate-capped Armijo steps whose lengths can differ between arms
-(Appendix~\ref{app:multistep}). Across the \linFamilies{} families with a shared verified
-certificate, first-round targeting gained more coverage than uniform training in \linTarWins{}
-families, tied in \linTies{}, and gained less in \linUniWins{} (mean advantage \linMeanGain{}
-percentage points). Matching both arms to the smaller of their two step lengths preserves the
-pattern (\linEqTarWins{} wins, \linEqTies{} ties, \linEqUniWins{} losses across \linEqFamilies{}
-families with nonzero moves), showing that direction rather than step length drives the gain. These
-are descriptive simulation counts without a significance test; Figure~\ref{fig:lq} shows that the
-benefit tracks plant conflict, vanishing when plants agree and growing strongest on mirrored
-families.
-
-\subsection{CartPole with PPO}\label{sec:beyond-ppo}
-
+% Placed here so that it can float to the top of the page that holds Section 6.3.
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{ppo_summary}
@@ -66,6 +36,25 @@ families.
   \label{fig:ppo}
 \end{figure}
 
+\subsection{Multi-step LQ simulation}\label{sec:beyond-lq}
+
+In a multi-step LQ simulation of two-plant linear families \citep{chen2026midterm}, a coarse
+boundary-band rule still outperforms uniform sampling in most non-tied families even though four
+assumptions of Theorem~\ref{thm:comparison} are relaxed. Specifically, this setting uses a ten-step
+LQ cost (with non-identity $B_\theta$ in one family type), a targeted law mixing uniform sampling
+equally with a hard cost band $|J-h|\le0.1h$ instead of $\omega$, fixed-radius starts where exact
+coverage has no gradient, and certificate-capped Armijo steps whose lengths can differ between arms
+(Appendix~\ref{app:multistep}). Across the \linFamilies{} families with a shared verified
+certificate, first-round targeting gained more coverage than uniform training in \linTarWins{}
+families, tied in \linTies{}, and gained less in \linUniWins{} (mean advantage \linMeanGain{}
+percentage points). Matching both arms to the smaller of their two step lengths preserves the
+pattern (\linEqTarWins{} wins, \linEqTies{} ties, \linEqUniWins{} losses across \linEqFamilies{}
+families with nonzero moves), so step length does not explain the gain. These are descriptive
+simulation counts without a significance test. The gain is near zero in families whose plants agree;
+Appendix~\ref{app:multistep} breaks the counts down by family type and round.
+
+\subsection{CartPole with PPO}\label{sec:beyond-ppo}
+
 To test whether frontier targeting carries over to nonlinear dynamics and neural policies, we
 continued training a PPO policy on Gymnasium's \texttt{CartPole-v1}
 \citep{schulman2017proximal,raffin2021stable} across pole half-lengths and initial angles. A cell is
@@ -78,7 +67,7 @@ linear model's objects to their CartPole counterparts).
 
 \emph{What worked.} At the matched budget of \ppoBudget{} transitions both laws accepted roughly as
 many cells overall, but with markedly different coverage shapes: targeted runs retained nearly all
-of the \ppoParentCells{} starting cells while expanding outward around the parent outline, whereas
+of the \ppoParentCells{} starting cells, whereas
 uniform runs had already eroded a third to half of the starting region (Figure~\ref{fig:ppo}). In
 the main runs, each targeted seed also reached a higher peak accepted count over the full budget
 (a post hoc summary; peaks were mixed across seeds under fixed training shares).

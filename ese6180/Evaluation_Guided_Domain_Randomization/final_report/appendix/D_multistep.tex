@@ -53,13 +53,24 @@ $\|sD\|_2\le0.25$), $s$ shrinks by $0.9$ for up to 200 trials until the Armijo c
 coefficient $0.1$. Because $s$ and $\|D\|_F$ both depend on $q$, the two arms' step lengths can
 differ.
 
+\begin{figure}[tb]
+  \centering
+  \includegraphics[width=0.78\linewidth]{lq_families}
+  \caption{Multi-step LQ simulation across four two-plant family types (\linFamilies{} families with
+    a shared verified certificate; Appendix~\ref{app:multistep}): mean coverage difference
+    (targeting minus uniform) with 95\% bootstrap intervals after round~1 (filled) and round~3
+    (open). Gains are near zero when the plants agree (\emph{Same shape}); the other three types gain
+    in round~1, and by round~3 only \emph{Mirrored} families keep a clear lead.}
+  \label{fig:lq}
+\end{figure}
+
 \textbf{Results and equal-length check.} Table~\ref{tab:app-lq-counts} summarizes first-round
 outcomes on the reference grid (a \emph{joint win} beats both uniform training and $K_0$). Over the
 \linFamilies{} families, targeting achieved a mean advantage of 1.277 percentage points (0.057 on
 same-shape families). To isolate direction from step length, we shortened both arms to the smaller
 of their two Frobenius lengths on every family where both moved (\linEqFamilies{} families; all
-re-passed the Armijo check, and 252 of 265 joint wins persisted). A disjoint batch of 800 families
-(indices 200--399, 664 with a shared certificate under a model-based certificate selector) shows the
+re-passed the Armijo check, and 252 of 265 joint wins persisted). A second, disjoint batch of 800 families
+(664 with a shared certificate under a model-based certificate selector) shows the
 same qualitative split.
 
 \begin{table}[htbp]
@@ -73,14 +84,14 @@ same qualitative split.
     \toprule
     & Families & Targeted more & Tie & Uniform more & Joint wins \\
     \midrule
-    Main batch (indices 0--199) & \linFamilies & \linTarWins & \linTies & \linUniWins & 265 \\
+    Main batch & \linFamilies & \linTarWins & \linTies & \linUniWins & 265 \\
     \quad equal length & \linEqFamilies & \linEqTarWins & \linEqTies & \linEqUniWins & 271 \\
-    Disjoint batch (indices 200--399) & 664 & 284 & 238 & 142 & 238 \\
+    Second, disjoint batch & 664 & 284 & 238 & 142 & 238 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\textbf{Family types and later rounds.} Figure~\ref{fig:lq} in Section~\ref{sec:beyond-lq} breaks
+\textbf{Family types and later rounds.} Figure~\ref{fig:lq} breaks
 the coverage difference down by family type across one and three rounds \citep{chen2026midterm}. Targeting makes virtually no
 difference when plants share structure (\emph{Same-shape}), leads by 1.5--2.4 percentage points in
 round~1 on \emph{Random}, \emph{Rotated actuator}, and \emph{Mirrored} families, and by round~3

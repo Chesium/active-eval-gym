@@ -28,8 +28,9 @@ $p_z=\pi(g_z^2)=1-e^{-h/\bar J_z}$, and $C(K)=\E_{z\sim\mu\otimes\nu}[p_z]$. The
 infinitely differentiable in $K$.
 \end{lemma}
 
-\noindent\emph{Proof sketch.} A start on ray $z$ is accepted iff $\varsigma\le\rho/g_z$; $p_z$ is
-the Rayleigh distribution function at that radius (Appendix~\ref{app:proofs}).
+\noindent A start on ray $z$ is accepted exactly when its radius is at most $\rho/g_z$, so $p_z$ is
+the Rayleigh distribution function at that radius (proofs of all results are in
+Appendix~\ref{app:proofs}).
 
 \begin{proposition}[Stability meaning]\label{prop:stability}
 (i)~$p_z$ is a strictly decreasing function of $g_z$.
@@ -40,9 +41,8 @@ globally exponentially stable at rate $\gamma$, with $V$ as a common Lyapunov fu
 such plants.
 \end{proposition}
 
-\noindent\emph{Proof sketch.} $\pi$ is strictly decreasing and $\sup_{\hat x}g_z=\|G_\theta\|_2$
-(Appendix~\ref{app:proofs}). Thus each ray's acceptance rate scores closed-loop contraction along
-that direction, and coverage averages those directional scores across the family.
+\noindent So a ray's acceptance rate scores how strongly the closed loop contracts in its
+direction, and coverage averages these scores rather than counting stabilized plants.
 
 \paragraph{Training laws.}
 In this model the training objective of Section~\ref{sec:problem} is
@@ -68,28 +68,21 @@ $V_{\mathrm t}=D_{q_\star}/\|D_{q_\star}\|_F$ maximizes the first-order coverage
 $\langle\nabla_KC(K),V\rangle_F$ over all unit directions $\|V\|_F=1$.
 \end{theorem}
 
-\noindent\emph{Proof sketch.} Put $Q=g_z^2$ and $u=c/Q$. For $Q>0$, $\pi'(Q)=-u^2e^{-u}/c$ and
-$\nabla_KQ=-2G_\theta\hat x\hat x^\top$, giving $\nabla_Kp_z=(2/c)\,u^2e^{-u}\,G_\theta\hat x\hat
-x^\top$. Substituting $e^{-u}=1-p_z$ yields $u^2e^{-u}=\omega(p_z)$, and both sides vanish when
-$Q=0$. Averaging over rays (Lemma~\ref{lem:closed}) and noting
-$-\nabla_K\bar J_z=4\sigma^2G_\theta\hat x\hat x^\top$ gives \eqref{eq:gradient}; Cauchy--Schwarz
-gives maximality (Appendix~\ref{app:proofs}).
+\noindent The proof differentiates the closed form of Lemma~\ref{lem:closed}: the slope of the
+Rayleigh distribution at the boundary radius is exactly $\omega(p_z)$, times the ray's cost
+gradient.
 
 \begin{figure}[t]
  \centering
- \begin{minipage}[c]{0.61\linewidth}
-  \includegraphics[width=\linewidth]{pair_weight}
- \end{minipage}\hfill
- \begin{minipage}[c]{0.36\linewidth}
-  \caption{Ray weight $\omega(p)$ of Theorem~\ref{thm:gradient} on a two-plant example at $K=0$:
+ \includegraphics[width=\linewidth]{pair_weight_wide}
+ \caption{Ray weight $\omega(p)$ of Theorem~\ref{thm:gradient} on a two-plant example at $K=0$:
     \exAcceptedOne\% of Plant A's starts are accepted and \exAcceptedTwo\% of Plant B's, which has
     larger gains and opposite sign (Appendix~\ref{app:check}). Dots are
     Gaussian starts coloured by cost; pink ellipses mark accepted starts; each spoke's black segment
     has length $\omega(p_z)$. Plant A's rays are accepted at \exRateLowOne--\exRateHighOne\%, its
     heaviest at the \exPeakRate\% peak (triangle); Plant B's at \exRateLowTwo--\exRateHighTwo\%. So
     targeted sampling draws \exShareOne\% of its rays from Plant A.}
-  \label{fig:pair-weight}
- \end{minipage}
+ \label{fig:pair-weight}
 \end{figure}
 
 \paragraph{Interpreting Theorem~\ref{thm:gradient}.}
