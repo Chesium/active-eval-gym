@@ -351,7 +351,7 @@ def analyze(study, gates_only):
             print("Integrity gates failed: outcomes are not read.")
         return
     verification, exposure = verify_arm(study, CONFIG_NAME)
-    tv = {r["replicate_id"]: r["cumulative_tv"] for r in exposure}
+    tv = {str(r["replicate_id"]): r["cumulative_tv"] for r in exposure}
     manipulation = all(value <= M_LIMIT for value in tv.values())
     parent_cells = reference_cells(V5, PARENT_ID)
     parent_mask = np.array(read(V5 / "targets/r000/round-00.json")["accepted_mask"])
@@ -373,7 +373,7 @@ def analyze(study, gates_only):
                 "exposure": exposure,
             },
             "reading": reading if manipulation else "uninterpretable (M failed)",
-            "primary": per_seed,
+            "primary": {str(k): v for k, v in per_seed.items()},
             "seeds": seeds,
             "outcomes": outcomes,
             "tracking": tracking_rows(study, parent_mask),
