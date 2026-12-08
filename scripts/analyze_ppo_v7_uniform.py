@@ -8,6 +8,7 @@ stopped round.
 """
 
 import argparse
+import csv
 import gzip
 import hashlib
 import json
@@ -35,6 +36,7 @@ STUDY_ID = "cartpole-ppo-boundary-v7-uniform"
 CONFIG_NAME = "cartpole_ppo_boundary_v7_uniform.toml"
 V7 = ROOT / "cartpole-ppo-boundary-v7-phased"
 V5 = ROOT / "cartpole-ppo-boundary-v5-adaptive"
+V4_LONG = ROOT / "cartpole-ppo-boundary-v4-long"
 PARENT_ID = "cartpole_ppo_nominal_v1"
 CALIBRATION_SHA256 = "f17abd6737847cd12998ed799324b8e83b84be100351392b39bc25674a14d804"
 CELLS = 143
@@ -88,16 +90,46 @@ def first_checkpoint(study, replicate):
     return read(study / f"training/r{replicate:03d}.json")["checkpoints"][0]
 
 
-def preregistration_intact(study):
-    """The pre-launch text is an unchanged prefix; appended notes are allowed."""
+def preregistration_intact(study, launch_commit):
+    """The pre-launch text is an unchanged prefix; appended notes are allowed.
+
+    The tests must have passed on the commit that the protocol records.
+    """
 
     record = read(study / "protocol/preregistration.json")
+    relaunch = read(study / "protocol/relaunch.json")
     data = Path(record["path"]).read_bytes()
     prefix = data[: record["bytes"]]
+    tests = relaunch["tests"]
     return (
         hashlib.sha256(prefix).hexdigest() == record["sha256"]
-        and record["tests"]["failed"] == 0
-        and record["tests"]["passed"] > 0
+        and launch_commit.startswith(tests["commit"])
+        and tests["failed"] == 0
+        and tests["passed"] > 0
+    )
+
+
+def restored_calibration_identical(baseline):
+    """v4-long's calibration, its pruned raw shards regenerated bit for bit."""
+
+    summary = read(baseline / "sampling-calibration/summary.json")
+    with gzip.open(V4_LONG / "PRUNED-SHARDS-2026-12-03.tsv.gz", "rt") as file:
+        manifest = {
+            row["path"]: row["sha256"] for row in csv.DictReader(file, delimiter="\t")
+        }
+    return (
+        baseline.name == "restored-v4-long-calibration"
+        and sha256(baseline / "sampling-calibration/summary.json")
+        == sha256(V4_LONG / "sampling-calibration/summary.json")
+        and sha256(baseline / "protocol/provenance.json")
+        == sha256(V4_LONG / "protocol/provenance.json")
+        and len(summary["shards"]) == CELLS
+        and all(
+            sha256(baseline / shard["path"])
+            == shard["sha256"]
+            == manifest[shard["path"]]
+            for shard in summary["shards"]
+        )
     )
 
 
@@ -114,7 +146,9 @@ def gates(study):
     replicates = settings.replicate_ids
     result = {}
 
-    result["preregistration_recorded_and_tests_passed"] = preregistration_intact(study)
+    result["preregistration_recorded_and_tests_passed"] = preregistration_intact(
+        study, protocol["source"]["git_commit"]
+    )
     result["source_clean"] = (
         protocol["source"]["source_dirty"] is False
         and protocol["source"]["changed_paths"] == []
@@ -122,7 +156,8 @@ def gates(study):
         and archive["source_sha256"] == protocol["source_sha256"]
         and archive["archive_sha256"] == sha256(study / "protocol/source.tar.gz")
     )
-    declared = {"study_id", "frontier_rule", "ppo_overrides"}
+    # baseline_study only locates the calibration; G4 checks that it is v4-long's.
+    declared = {"study_id", "frontier_rule", "ppo_overrides", "baseline_study"}
     result["settings_differ_from_v7_only_in_target_rule"] = (
         settings.frontier_rule == UNIFORM_TARGETS
         and settings.ppo_overrides == {}
@@ -139,9 +174,12 @@ def gates(study):
     )
     calibration = Path(protocol["initial_calibration"]["summary_path"])
     result["calibration_equals_v7"] = (
-        protocol["initial_calibration"] == v7_protocol["initial_calibration"]
-        and protocol["initial_calibration"]["sha256"] == CALIBRATION_SHA256
+        protocol["initial_calibration"]["sha256"]
+        == v7_protocol["initial_calibration"]["sha256"]
+        == CALIBRATION_SHA256
         and sha256(calibration) == CALIBRATION_SHA256
+        and calibration.parent.parent == settings.baseline_study
+        and restored_calibration_identical(settings.baseline_study)
     )
     result["initial_discovery_equals_v7"] = same_evaluation(
         study, V7, "discovery", PARENT_ID

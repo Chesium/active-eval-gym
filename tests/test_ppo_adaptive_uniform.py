@@ -39,7 +39,10 @@ def test_uniform_config_differs_from_v7_only_in_the_target_rule():
     assert settings.ppo_overrides == {}
     assert "target_kl" not in base.continuation.hyperparameters
     assert base == phased_base
-    for field in set(vars(settings)) - {"study_id", "frontier_rule"}:
+    assert settings.baseline_study.name == "restored-v4-long-calibration"
+    assert settings.baseline_study.parent.name == settings.study_id
+    assert phased.baseline_study.name == "cartpole-ppo-boundary-v4-long"
+    for field in set(vars(settings)) - {"study_id", "frontier_rule", "baseline_study"}:
         assert getattr(settings, field) == getattr(phased, field)
 
 

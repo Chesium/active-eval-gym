@@ -2,9 +2,11 @@ schema_version = 2
 study_id = "cartpole-ppo-boundary-v7-uniform"
 # As v7-phased, except that the target shares are equal on all 143 discovery
 # cells in every round (matched uniform control). Acceptance, the stop rule, the
-# controller, PPO and evaluation are unchanged.
+# controller, PPO and evaluation are unchanged. The baseline holds v4-long's
+# calibration (same summary bytes), with its pruned raw shards regenerated and
+# verified bit for bit by scripts/restore_v4_long_calibration.py.
 base_config = "cartpole_ppo_boundary_v4_long.toml"
-baseline_study = "../../artifacts/experiments/cartpole-ppo-boundary-v4-long"
+baseline_study = "../../artifacts/experiments/cartpole-ppo-boundary-v7-uniform/restored-v4-long-calibration"
 historical_summary = "../../artifacts/experiments/cartpole-ppo-boundary-v4-focus/long-run/summary.json"
 rounds = 10
 transitions_per_round = 25600
