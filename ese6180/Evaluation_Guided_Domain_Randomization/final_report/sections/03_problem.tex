@@ -1,68 +1,58 @@
-% Owner: W2a. Budget: 1.25 pages including Fig 1, about 550 words. Content: tmp/final-report-plan.md, Section 2.
 \section{Problem formulation}\label{sec:problem}
 
 \begin{figure}[t]
   \centering
-  \begin{minipage}[c]{0.57\linewidth}
-    \centering\input{final_report/figs/fig1_loop}
-  \end{minipage}\hfill
-  \begin{minipage}[c]{0.36\linewidth}
-    \centering\includegraphics[width=0.78\linewidth]{ppo_grid}
-  \end{minipage}
-  \caption{Left: the two feedback loops. Right: the running CartPole example, where a condition
-    is a cell (a pole half-length and a start angle): the \ppoParentCells{} of \ppoCells{} cells
-    that the starting PPO policy accepts (magenta), the \ppoTrainCells{} training cells that uniform
-    training samples equally (dots) and the \ppoFrontierCells{} frontier cells (orange squares).}
+  \input{final_report/figs/fig1_loop}
+  \caption{The two coupled feedback loops: the inner loop runs $u=-Kx$ across plants $\theta$ and
+    starts $x_0$; the outer loop evaluates acceptance, chooses $q$, and updates $K$. A learned
+    Lyapunov certificate caps step length, while $q$ selects step direction.}
   \label{fig:loop}
 \end{figure}
 
-\textbf{Plants and conditions.} Let $\Theta$ be a finite set of plants with weights
-$\mu_\theta>0$ that sum to one. Plant $\theta$ evolves as $x_{t+1}=A_\theta x_t+B_\theta u_t$ with
-$x_t\in\R^n$, and one shared controller $u_t=-Kx_t$ gives the closed loop
-$G_\theta(K)=A_\theta-B_\theta K$. A \emph{condition} $(\theta,x_0)$ is a plant together with a
-start state. Its cost over a horizon $H\ge1$ is
-$J_K(\theta,x_0)=\sum_{t=1}^{H}\|x_t\|_2^2$, with $x_t=G_\theta(K)^t x_0$, and it is
-\emph{accepted} when $J_K(\theta,x_0)\le h$, for a threshold $h>0$, and
-\emph{rejected} otherwise. For $H=1$, acceptance means that one closed-loop step lands in the
-ball of radius $\rho=\sqrt h$.
+\textbf{Plants and conditions.} Let $\Theta$ be a finite set of plants with positive weights
+$\mu_\theta$ summing to one. Plant $\theta$ evolves as $x_{t+1}=A_\theta x_t+B_\theta u_t$ with
+$x_t\in\R^n$, and a shared linear controller $u_t=-Kx_t$ yields the closed-loop matrix
+$G_\theta(K)=A_\theta-B_\theta K$. A \emph{condition} $(\theta,x_0)$ pairs a plant with an initial
+state. Over horizon $H\ge1$, its cost is
+$J_K(\theta,x_0)=\sum_{t=1}^{H}\|x_t\|_2^2$ with $x_t=G_\theta(K)^t x_0$. Given a threshold $h>0$,
+the condition is \emph{accepted} if $J_K(\theta,x_0)\le h$ and \emph{rejected} otherwise. When
+$H=1$, acceptance means that one closed-loop step lands inside the ball of radius $\rho=\sqrt{h}$.
 
-\textbf{Coverage and rays.} With $\theta\sim\mu$ and an independent random start, coverage is the
-probability that a condition is accepted:
+\textbf{Coverage and rays.} Drawing $\theta\sim\mu$ independently of the initial state $x_0$, the
+controller's \emph{coverage} is the probability that a condition is accepted:
 \begin{equation}\label{eq:coverage}
   C(K)=\Pr\big[J_K(\theta,x_0)\le h\big]
   =\sum_{\theta\in\Theta}\mu_\theta\Pr_{x_0}\big[J_K(\theta,x_0)\le h\big].
 \end{equation}
-Write each start as $x_0=\varsigma\hat x$, with radius $\varsigma\ge0$ and unit direction
-$\hat x\sim\nu$ independent of each other. A \emph{ray} $z=(\theta,\hat x)$ is a plant together
-with a start direction; along it only the radius varies. Its \emph{acceptance rate} $p_z$ is the
+Decompose each start state into a radius $\varsigma\ge0$ and an independent unit direction
+$\hat x\sim\nu$, so $x_0=\varsigma\hat x$. We call $z=(\theta,\hat x)$ a \emph{ray}: it fixes the
+plant and start direction, leaving only the radius random. Its \emph{acceptance rate} $p_z$ is the
 probability over $\varsigma$ that $(\theta,\varsigma\hat x)$ is accepted, so
-$C(K)=\E_{z\sim\mu\otimes\nu}[p_z]$. Since $J_K(\theta,\varsigma\hat x)=\varsigma^2J_K(\theta,\hat x)$,
-the costs along one ray, and their gradients in $K$, are parallel.
+$C(K)=\E_{z\sim\mu\otimes\nu}[p_z]$. Because the closed-loop dynamics are linear and the cost is
+quadratic in $x_0$, we have $J_K(\theta,\varsigma\hat x)=\varsigma^2 J_K(\theta,\hat x)$. All
+conditions along a single ray therefore have parallel cost gradients in $K$.
 
-\textbf{Training and the comparison.} Training draws rays from a law $q$ and descends the mean
-cost at unit radius, $F_q(K)=\E_{(\theta,\hat x)\sim q}\,J_K(\theta,\hat x)$, along
-$D_q=-\nabla_KF_q(K)$; other radii only reweight the rays. The \emph{uniform} law is
-$\mu\otimes\nu$. A law that depends on the current acceptance rates must be recomputed after
-every update; this is the outer loop. We compare two laws by one step of equal length $s>0$ from
-the same $K$, along the unit directions $V_q=D_q/\|D_q\|_F$: the targeted step
-$K+sV_{\mathrm t}$ against the uniform step $K+sV_{\mathrm u}$. To first order, the better law
-is the one whose direction is more aligned with $\nabla_KC$. The law chooses the direction; the
-length is set separately (see below). Section~\ref{sec:main} specializes this setting to a
-one-step model in which $p_z$ has a closed form and the targeted law is derived, not chosen.
+\textbf{Training laws and equal-length comparison.} Training draws rays from a sampling law $q$ and
+descends the mean unit-radius cost $F_q(K)=\E_{z\sim q}\,J_K(\theta,\hat x)$ along the negative
+gradient $D_q=-\nabla_K F_q(K)$; varying start radii along a ray only rescales that ray's weight.
+The \emph{uniform} baseline is $q=\mu\otimes\nu$. Any law that weights rays by their current
+acceptance rates depends on $K$ and must be recomputed after each update, closing the outer loop in
+Figure~\ref{fig:loop}. To isolate the effect of the sampling law from step-size tuning, we compare
+two laws by taking one update of equal Frobenius length $s>0$ from the same $K$ along their unit
+directions $V_q=D_q/\|D_q\|_F$: the targeted step $K+sV_{\mathrm t}$ versus the uniform step
+$K+sV_{\mathrm u}$. To first order, the better law is the one whose direction aligns more closely
+with $\nabla_K C(K)$.
 
-\textbf{What coverage measures.} Coverage is an average-case proxy for stabilizing the family,
-the domain-randomization sense of ``robust'' in our title. It is neither a count of stabilized
-plants nor worst-case robust control, which must stabilize every plant of an uncertainty set. In
-the one-step model, Proposition~\ref{prop:stability} ties acceptance rates to contraction, plant
-by plant.
+\textbf{What coverage measures.} Coverage is an average-case proxy for stabilizing the family---the
+domain-randomization sense of ``robust'' in our title---rather than worst-case robust control or a
+count of stabilized plants. In Section~\ref{sec:main}, Proposition~\ref{prop:stability} links each
+plant's ray acceptance rates directly to its one-step contraction factor.
 
-\textbf{Certificates bound the step length, not its direction.} Earlier stages of this project
-keep each update stable with a learned Lyapunov certificate \citep{chen2026midterm}: a quadratic
-$V_P(x)=x^\top Px$, fitted to closed-loop trajectories after \citet{boffi2021learning} and
-verified by a positive decrease margin on the plants it must keep stable. An update is allowed
-only if it uses at most a fixed share of that margin, so the certificate bounds the step
-\emph{length}. It does not choose the \emph{direction}: in a
-two-plant example with hand-set training weights, a certified step lowers the training cost, yet
-coverage falls from 1 to~$\tfrac12$. % SRC: final_presentation/main.tex, backup frame "certificates in this project"; discussions/2026-11-04-safe-descent-coverage-example.md
-The sampling law chooses the direction, and Sections~\ref{sec:main} and~\ref{sec:finite} compare
-two directions at equal length.
+\textbf{Certificates govern step length, not direction.} Earlier stages of this project
+\citep{chen2026midterm} preserved stability via a learned quadratic Lyapunov certificate
+$V_P(x)=x^\top Px$ \citep{boffi2021learning}, verified to have a positive decrease margin on
+retained plants. Allowing updates that use at most a fixed share of that margin caps step
+\emph{length}, not \emph{direction}: because stability does not guarantee meeting threshold $h$ on
+every plant, a certified update with misaligned weights can lower training cost while keeping all
+plants stable yet drop coverage from $1$ to $\tfrac12$. Sections~\ref{sec:main}--\ref{sec:finite}
+isolate the sampling law's choice of direction at equal step length.

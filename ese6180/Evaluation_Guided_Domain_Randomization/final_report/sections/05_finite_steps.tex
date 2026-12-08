@@ -1,27 +1,24 @@
-% Owner: W2b. Budget: 1.5 pages including Fig 3, about 550 words. Content: tmp/final-report-plan.md, Section 2.
-% Source: Report_Sections/08_one_step_contraction.tex (Lemma onestep_step, Theorem onestep_radius,
-% Corollary onestep_targeting). Full proofs: appendix/A_proofs.tex.
-% Fig 3 sits early in the source so that it floats to the top of the page after the section start.
 \section{Finite steps: targeted beats uniform below an explicit step size}\label{sec:finite}
 
-Theorem~\ref{thm:gradient} is a first-order statement. We now compare the targeted and
-uniform steps $K+sV_{\mathrm t}$ and $K+sV_{\mathrm u}$ of equal length $s$
-(Section~\ref{sec:problem}), where $V_{\mathrm t}=\nabla_KC/\|\nabla_KC\|_F$ by
-Theorem~\ref{thm:gradient} and $V_{\mathrm u}=D_{\mu\otimes\nu}/\|D_{\mu\otimes\nu}\|_F$.
-The first-order lead of the targeted step is
+Theorem~\ref{thm:gradient} is a first-order statement about gradient directions. To compare finite
+updates, we evaluate the targeted step $K+sV_{\mathrm t}$ against the uniform step
+$K+sV_{\mathrm u}$ at equal Frobenius length $s>0$, where
+$V_{\mathrm t}=\nabla_KC/\|\nabla_KC\|_F$ and $V_{\mathrm u}=D_{\mu\otimes\nu}/\|D_{\mu\otimes\nu}\|_F$.
+The first-order lead of targeting over uniform sampling is
 $\Delta=\langle\nabla_KC(K),V_{\mathrm t}-V_{\mathrm u}\rangle_F$.
 
 \begin{figure}[t]
  \centering
- \includegraphics[width=0.38\linewidth]{step_tug}\hspace{0.06\linewidth}%
- \includegraphics[width=0.38\linewidth]{step_curve}
- \caption{One step of length \exStep{} from $K=0$ in the example of
- Figure~\ref{fig:pair-weight}. Left: each plant's share of the step's pull, measured along
- $\nabla_KC$. Under uniform sampling plant B pulls against coverage and dominates; under
- targeted sampling the net step is the coverage gradient. Right: coverage after a step of
- each length along the two unit directions (solid), and its first-order prediction
- (dashed). Coverage goes from \exCovStart\% to \exCovUniform\% (uniform) or
- \exCovTargeted\% (targeted).}
+ \includegraphics[width=0.31\linewidth]{step_tug}\hfill
+ \includegraphics[width=0.31\linewidth]{step_curve}\hfill
+ \includegraphics[width=0.34\linewidth]{angles}
+ \caption{Finite-step comparison in the one-step model. Left: each plant's share of the update pull
+   along $\nabla_KC$ in the two-plant example of Figure~\ref{fig:pair-weight}; under uniform
+   sampling Plant B pulls against coverage and dominates, whereas targeted sampling aligns the net
+   step with $\nabla_KC$. Middle: actual coverage (solid) and first-order prediction (dashed) versus
+   step length $s$; at $s=\exStep$, coverage moves from \exCovStart\% to \exCovUniform\% (uniform)
+   or \exCovTargeted\% (targeted). Right: angle between $V_{\mathrm u}$ and $\nabla_KC$ across
+   \chkFamilies{} random plant families (median $\chkAngleMedian^\circ$; Appendix~\ref{app:check}).}
  \label{fig:step}
 \end{figure}
 
@@ -34,56 +31,52 @@ $k_z=\|V\hat x\|_2^2$ satisfy $|a_z|\le2g_z$ and $0\le k_z\le1$.
 \begin{theorem}[Explicit-radius comparison]\label{thm:comparison}
 Let $\kappa=(3+\sqrt3)^3(1+\sqrt3)\,e^{-(3+\sqrt3)}\approx\exKappa$,
 $g_{\max}=\max_\theta\|G_\theta(K)\|_2$, and
-$L(s)=\frac{4\kappa}{c^2}(g_{\max}+s)^2+\frac{8e^{-2}}{c}$. For every $V$ with
-$\|V\|_F=1$ and every $s\ge0$,
-$\big|C(K+sV)-C(K)-s\langle\nabla_KC(K),V\rangle_F\big|\le\tfrac12s^2L(s)$. Hence, for
-unit directions $V_1,V_0$ and $\Delta=\langle\nabla_KC(K),V_1-V_0\rangle_F$,
+$L(s)=\frac{4\kappa}{c^2}(g_{\max}+s)^2+\frac{8e^{-2}}{c}$. For every unit direction $V$ and
+every $s\ge0$, $\big|C(K+sV)-C(K)-s\langle\nabla_KC(K),V\rangle_F\big|\le\tfrac12s^2L(s)$. Hence,
+for any unit directions $V_1,V_0$ with $\Delta=\langle\nabla_KC(K),V_1-V_0\rangle_F$,
 \begin{equation}\label{eq:comparison}
  C(K+sV_1)-C(K+sV_0)\ \ge\ s\Delta-s^2L(s)\qquad(s\ge0).
 \end{equation}
 If $\Delta>0$, let $s_\star$ be the unique positive root of $sL(s)=\Delta$. Then
-$C(K+sV_1)>C(K+sV_0)$ for every $0<s<s_\star$, and
-$s_\star\ge\min\{g_{\max},\,\Delta/L(g_{\max})\}$.
+$C(K+sV_1)>C(K+sV_0)$ for every $0<s<s_\star$, and $s_\star\ge\min\{g_{\max},\,\Delta/L(g_{\max})\}$.
 \end{theorem}
 
 \begin{corollary}[Targeting beats uniform]\label{cor:targeting}
-Suppose $\nabla_KC(K)\ne0$ (so $C(K)<1$ and $V_{\mathrm t}$ is defined),
-$D_{\mu\otimes\nu}\ne0$ and $V_{\mathrm u}\ne V_{\mathrm t}$. Then
+Suppose $\nabla_KC(K)\ne0$ (so $C(K)<1$ and $V_{\mathrm t}$ is defined), $D_{\mu\otimes\nu}\ne0$,
+and $V_{\mathrm u}\ne V_{\mathrm t}$. Then
 $\Delta=\tfrac12\|\nabla_KC(K)\|_F\,\|V_{\mathrm t}-V_{\mathrm u}\|_F^2>0$, and for every
-$0<s<s_\star$ the targeted step both raises coverage and beats the uniform step:
+$0<s<s_\star$ the targeted step both improves coverage and beats the uniform step:
 $C(K+sV_{\mathrm t})>C(K)$ and $C(K+sV_{\mathrm t})>C(K+sV_{\mathrm u})$.
 \end{corollary}
 
-\noindent\emph{Proof idea.} By Lemma~\ref{lem:quadratic}, each ray's squared gain has
-slope at most $2(g_{\max}+s)$ and curvature at most $2$ along the step, and
-$|\pi'|\le4e^{-2}/c$, $|\pi''|\le\kappa/c^2$ for every family. The chain rule bounds
-the curvature of each $p_z$ by $L(s)$; Taylor's theorem, averaged over rays, gives the
-remainder bound, and subtraction gives \eqref{eq:comparison}. Since
-$\Delta\le2\|\nabla_KC\|_F$, the targeted gain is positive below $s_\star$. Appendix~\ref{app:proofs}
-has the proofs and the same comparison for mixtures of the two laws.
+\noindent\emph{Proof idea.} By Lemma~\ref{lem:quadratic}, each ray's squared gain has slope at most
+$2(g_{\max}+s)$ and curvature at most $2$ along the step, while $|\pi'|\le4e^{-2}/c$ and
+$|\pi''|\le\kappa/c^2$ uniformly across all families. The chain rule bounds the second derivative
+of $p_z(K+tV)$ by $L(s)$; Taylor's theorem averaged over rays yields the remainder bound, and
+subtracting the two directions gives \eqref{eq:comparison}. Since $\Delta\le2\|\nabla_KC\|_F$, the
+targeted step also strictly improves over $K$ below $s_\star$. Appendix~\ref{app:proofs} gives full
+proofs and extends the comparison to mixtures of uniform and targeted sampling.
 
-The scope is narrow on purpose. ``Targeted beats uniform'' means one update, at equal
-step length, below $s_\star$, in this model. A longer uniform step can overturn a
-better direction, and nothing is proved about repeated rounds.
+Corollary~\ref{cor:targeting} compares a single equal-length update from a shared gain in the
+one-step model; unequal step lengths and multi-round trajectories lie outside this guarantee
+(Section~\ref{sec:discussion}).
 
-\paragraph{The example.}
-Two plants of equal weight, $K=0$, $\rho=\exRho\,\sigma$. One step scales a start by
-\exGainLowOne--\exGainHighOne{} (plant A) or \exGainLowTwo--\exGainHighTwo{} (plant B, which
-also flips its sign), depending on the direction. Both closed loops contract before and after
-either step (largest one-step gain \exGainNow, then at most \exGainAfter;
-Proposition~\ref{prop:stability}). At step length \exStep, coverage goes from \exCovStart\%
-to \exCovUniform\% (uniform) or \exCovTargeted\% (targeted; Figure~\ref{fig:step}); the
-targeted step trades plant B (\exAcceptedTwo\% to \exTarAcceptedTwo\%) for plant A
-(\exAcceptedOne\% to \exTarAcceptedOne\%). With $\Delta=\exDelta$, $g_{\max}=\exGainNow$ and
-$c=\exThreshold$, Theorem~\ref{thm:comparison} gives $s_\star=\exRadius$ (closed form
-\exRadiusClosed), yet the actual lead lasts to step \exRange.
+\paragraph{The two-plant example and random-family check.}
+In the example of Figure~\ref{fig:pair-weight} (exact matrices and constants in
+Appendix~\ref{app:check}), both closed loops contract before and after either step
+(Proposition~\ref{prop:stability}), yet Plant B's larger error gradients dominate uniform training.
+At step length $s=\exStep$, uniform sampling lowers coverage from \exCovStart\% to \exCovUniform\%,
+whereas targeted sampling shifts weight onto Plant A---trading a small drop on Plant B for a large
+gain on Plant A---and raises coverage to \exCovTargeted\% (Figure~\ref{fig:step}, left and middle).
+Theorem~\ref{thm:comparison} guarantees a targeted lead up to $s_\star=\exRadius$, while the actual
+lead persists to $s=\exRange$.
 
-\paragraph{How typical is this?}
-Appendix~\ref{app:check} repeats the computation on \chkFamilies{} random families; the
-bounds of Theorem~\ref{thm:comparison} never fail. The guaranteed step is conservative:
-where the targeted lead ends before step \chkMaxStep{} (\chkEnded{} families), the median ratio of
-$s_\star$ to the step where it ends is $\chkRatio$, because $L(s)$ bounds every ray by the
-worst one. The example is atypical: its uniform step lowers coverage, but across the
-families the uniform direction's angle to $\nabla_KC$ has quartiles $\chkAngleLow^\circ$,
-$\chkAngleMedian^\circ$ and $\chkAngleHigh^\circ$, and only \chkOverNinety{} uniform steps
-lower coverage at first order; usually it also raises coverage, but more slowly.
+To test how typical this behaviour is, Appendix~\ref{app:check} evaluates Theorem~\ref{thm:comparison}
+across \chkFamilies{} random five-plant families. Every theoretical bound holds with zero
+violations. Because $L(s)$ bounds curvature by the worst ray and worst direction simultaneously,
+$s_\star$ is conservative---typically roughly four orders of magnitude smaller than the step where
+the targeted lead actually ends (median ratio $\chkRatio$). The two-plant example is also
+deliberately sharp: across the \chkFamilies{} random families, the uniform direction sits at a
+median angle of $\chkAngleMedian^\circ$ from $\nabla_KC$ (Figure~\ref{fig:step}, right), and only
+\chkOverNinety{} uniform steps actually lower coverage at first order. In most families uniform
+sampling still improves coverage, just more slowly per unit step than targeting.

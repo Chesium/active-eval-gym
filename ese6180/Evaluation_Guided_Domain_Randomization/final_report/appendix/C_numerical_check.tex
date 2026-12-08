@@ -31,31 +31,22 @@ any result was read, and every family is reported.
  bisection. A dip shorter than the grid spacing would be missed.
 \end{itemize}
 
-\begin{figure}[ht]
+\begin{figure}[htbp]
  \centering
- \begin{minipage}[b]{0.5\linewidth}
-  \centering
-  \includegraphics[width=\linewidth]{angles}
- \end{minipage}\hfill
- \begin{minipage}[b]{0.44\linewidth}
-  \centering
-  \includegraphics[width=\linewidth]{step_bound}
- \end{minipage}
- \caption{Left: angle between the uniform direction $V_{\mathrm u}$ and the coverage gradient
- in \chkFamilies{} random families (seed \chkSeed); the vertical line is the median,
- $\chkAngleMedian^\circ$. Right: in the example of Section~\ref{sec:finite}, the actual lead
- $C(K+sV_{\mathrm t})-C(K+sV_{\mathrm u})$ (solid) and its guaranteed lower bound
- $s\Delta-s^2L(s)$ from \eqref{eq:comparison} (dashed), on log axes, each drawn while
- positive. The bound is positive up to $s_\star=\exRadius$; the actual lead lasts to
- \exRange. The dot is the step of length \exStep{} in Figure~\ref{fig:step} (labelled ``step
- on slide 3'' in the plot).}
+ \includegraphics[width=0.62\linewidth]{step_bound}
+ \caption{In the two-plant example of Sections~\ref{sec:main} and~\ref{sec:finite}, the actual
+ targeted lead $C(K+sV_{\mathrm t})-C(K+sV_{\mathrm u})$ (solid) and its guaranteed lower bound
+ $s\Delta-s^2L(s)$ from \eqref{eq:comparison} (dashed), on log axes, each drawn while positive.
+ The bound is positive up to $s_\star=\exRadius$; the actual lead lasts to \exRange. The dot marks
+ the step of length \exStep{} shown in Figure~\ref{fig:step}.}
  \label{fig:app-check}
 \end{figure}
 
-\begin{table}[ht]
+\begin{table}[htbp]
  \centering
+ \small
  \caption{Results of the check on \chkFamilies{} random families (seed \chkSeed), and the
- example of Section~\ref{sec:finite}.}
+ two-plant example of Sections~\ref{sec:main} and~\ref{sec:finite}.}
  \label{tab:app-check}
  \begin{tabular}{@{}lr@{}}
   \toprule
@@ -70,11 +61,14 @@ any result was read, and every family is reported.
   \quad median step at which it ends & \chkRangeMedian\\
   \quad median of $s_\star$ divided by that step & $\chkRatio$\\
   \midrule
-  \multicolumn{2}{@{}l}{\emph{Example} ($K=0$, $\rho=\exRho\,\sigma$, $c=\exThreshold$)}\\
-  First-order lead $\Delta$ and largest gain $g_{\max}$ & \exDelta, \exGainNow\\
+  \multicolumn{2}{@{}l}{\emph{Two-plant example} ($K=0$, $\rho=\exRho\,\sigma$, $c=\exThreshold$)}\\
+  One-step gain ranges: Plant A / Plant B (sign-flipped) & \exGainLowOne--\exGainHighOne{} / \exGainLowTwo--\exGainHighTwo\\
+  Initial acceptance rates: Plant A / Plant B (overall) & \exAcceptedOne\% / \exAcceptedTwo\% (\exCovStart\%)\\
+  After step $s=\exStep$: uniform / targeted (Plant A, B) & (\exUniAcceptedOne\%, \exUniAcceptedTwo\%) / (\exTarAcceptedOne\%, \exTarAcceptedTwo\%)\\
+  Largest one-step gain before / after either step & \exGainNow{} / $\le\exGainAfter$\\
+  First-order lead $\Delta$ and angle between $V_{\mathrm u}$ and $\nabla_KC$ & \exDelta, $\exAngle^\circ$\\
   Guaranteed step $s_\star$ (rounded down); closed-form lower bound & \exRadius; \exRadiusClosed\\
   Step at which the targeted lead ends & \exRange\\
-  Angle between $V_{\mathrm u}$ and $\nabla_KC$ & $\exAngle^\circ$\\
   \bottomrule
  \end{tabular}
 \end{table}
@@ -88,7 +82,7 @@ before step $5$, $s_\star$ is a median $\chkRatio$ of the step where it ends; in
 that $L(s)$ bounds the curvature of every ray by the worst case over all rays and all unit
 directions. The example of Section~\ref{sec:finite} is atypical in one respect: its uniform
 step points $\exAngle^\circ$ from $\nabla_KC$ and lowers coverage. In the random families the
-median angle is $\chkAngleMedian^\circ$ (Figure~\ref{fig:app-check}, left), and only
+median angle is $\chkAngleMedian^\circ$ (Figure~\ref{fig:step}, right), and only
 \chkOverNinety{} of \chkFamilies{} uniform steps lower coverage at first order. In most
 families the uniform step also raises coverage, but less per unit step than the targeted one.
 

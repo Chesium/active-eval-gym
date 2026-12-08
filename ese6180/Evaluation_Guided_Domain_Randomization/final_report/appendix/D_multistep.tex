@@ -17,7 +17,7 @@ give 800 families. % SRC: docs/linear-crossed-study.md, "Factors"
 Each family has its own seed stream, \texttt{SeedSequence([master\_seed, type, index])}. No family
 is excluded or resampled for its outcome. % SRC: docs/linear-family-study.md, "Status of this design" and "Plant families"
 
-\begin{table}[h]
+\begin{table}[htbp]
   \centering
   \footnotesize
   \caption{The four family types of the multi-step simulation. $U[a,b]$ is uniform on $[a,b]$,
@@ -87,7 +87,7 @@ joint wins remain joint wins. % SRC: ese6180/discussions/2026-11-18-t3-certifica
 A second archive, indices 200--399 of the same generators, uses a different certificate rule
 (\texttt{model\_grid}); its counts are in the last row of the table. % SRC: ese6180/discussions/2026-11-18-t3-certificate-strength.md, "What changed on the archived families"
 
-\begin{table}[h]
+\begin{table}[htbp]
   \centering
   \small
   \caption{First round of the multi-step simulation: which training gained more coverage. Equal
@@ -117,10 +117,10 @@ original plant-wide first-order bound certified 33. % SRC: ese6180/discussions/2
 This check is retrospective and per family. It is not the step guarantee of
 Section~\ref{sec:finite}, and it is not part of the claim of Section~\ref{sec:beyond-lq}.
 
-\textbf{What is not claimed.} The families are designed test families, and ``typical'' means
-typical of these sampling rules; the mirrored type is deliberately extreme. There is no significance
-test and no correction for multiplicity. Uniform training does better in \linUniWins{} of the
-\linFamilies{} families. No result here extends to nonlinear plants or to PPO.
+\textbf{Scope.} The four family types are synthetic test families, and the mirrored type is
+deliberately extreme. No formal hypothesis test or multiplicity correction is applied to the win
+counts, uniform training wins in \linUniWins{} of the \linFamilies{} families, and no guarantee
+here extends to nonlinear plants or PPO.
 
 \textbf{Reproduction.} The runs come from \texttt{scripts/linear\_crossed\_study.py}; the counts above
 come from \texttt{scripts/t3\_targeting\_certificate\_audit.py} (add \texttt{--disjoint} for the second

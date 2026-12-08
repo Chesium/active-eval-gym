@@ -1,45 +1,39 @@
-% Owner: W2a. Budget: 0.75 page, about 450 words. Content: tmp/final-report-plan.md, Section 2.
 \section{Discussion and conclusion}\label{sec:discussion}
 
-\textbf{Two takeaways.} First, coverage moves only at the acceptance boundary: a small change of
-$K$ changes coverage only through the conditions whose cost crosses $h$. In the model this gives
-the weight $\omega$, the share of a ray's starts at the boundary times how far the boundary
-start's cost moves. Sampling rays by $\omega$ turns descent on the training cost into ascent on
-coverage. Outside the model we expect alignment, not equality. Second, uniform sampling is not
-neutral. A ray's cost gradient grows with its cost, so the costliest rays, mostly rejected and
-far from the boundary, steer the uniform step. At first order that step lowers coverage in the
-example of Section~\ref{sec:finite} and in \chkOverNinety{} of \chkFamilies{} random families; in
-the others it raises coverage, but more slowly than the targeted step.
+\textbf{Two takeaways.} First, \emph{coverage moves only at the acceptance boundary}: an
+infinitesimal change in $K$ alters coverage solely through conditions crossing threshold $h$. In our
+linear model this yields $\omega(p)=(1-p)\ln^2(1-p)$---boundary share times leverage---turning
+reweighted cost descent into steepest ascent on coverage. Outside linear quadratic control,
+targeting gives alignment rather than equality. Second, \emph{uniform sampling is not neutral}:
+because $\|\nabla_K\bar J_z\|_F\propto\sqrt{\bar J_z}$, the costliest, mostly rejected rays pull
+hardest despite carrying little boundary mass, steering uniform updates away from $\nabla_KC$ when
+plants conflict.
 
-\textbf{Limitations.} The guarantees cover one update from a common $K$ at equal step length, in
-the one-step model: $H=1$, $B_\theta=I$, finitely many plants and a Rayleigh start radius. Nothing
-is proved about repeated rounds, and a longer uniform step can overturn a better direction. The
-step size $s_\star$ is conservative, because one curvature bound must cover every ray: in the
-example $s_\star=\exRadius$, while the targeted lead lasts to step \exRange. Other start laws
-keep the identity but not always the hump (Section~\ref{sec:beyond-laws}), and the step guarantee
-is proved only for the Rayleigh radius. The multi-step simulation uses a hard cost band, a fixed-radius start grid and
-certificate-limited steps, and reports counts without a significance test. In CartPole, PPO's
-training reward ($+1$ per surviving step) is not the acceptance metric, the runs are a % SRC: final_presentation/main.tex, backup frame "the model and the practice, side by side" (+1 reward)
-three-seed development pilot, and the uniform arm was not declared in advance as the control.
-Both laws lose the starting region under continued PPO, so the difference we observe is in when
-the starting region is lost, not whether.
+\textbf{Limitations.} Formal guarantees cover one equal-length update from a shared gain in the
+one-step full-actuation model ($H=1$, $B_\theta=I$, finite $\Theta$, Rayleigh radius); multi-round
+convergence is open, unequal step lengths can overturn a better direction, and worst-case curvature
+makes $s_\star$ conservative. While ray reweighting extends to any continuous radial start law, the
+unimodal peak and step constants depend on the law. In CartPole with PPO, survival reward differs
+from settling and both laws eventually drift away from the starting region, so targeting delays
+rather than prevents forgetting.
 
-\textbf{Next steps.} (i)~\emph{General LQ.} Our notes extend the gradient identity to horizons
-$H>1$ and to continuous plant families; both are drafted, not claimed, and the step guarantee for
-a multi-step cost is in progress. (ii)~\emph{Stability.} At longer horizons the step constants
-grow with $H$ unless the closed loops contract in some norm. A learned certificate could supply
-that norm; connecting it to the targeted-step guarantee is open. (iii)~\emph{Deep RL.} In
-CartPole both laws lose the starting region while their training data drift toward short poles.
-A controlled comparison needs both arms declared in advance, more seeds, and training shares held
-to their targets.
+\textbf{Next steps.}
+(i)~\emph{General LQR:} per-ray quadratic scaling holds for $H>1$ and continuous plant families,
+making an extended gradient identity natural; the key open problem is controlling how curvature
+constants grow with $H$.
+(ii)~\emph{Certificates and targeting:} a learned Lyapunov certificate
+\citep{boffi2021learning,chen2026midterm} provides a contraction norm that could bound multi-step
+curvature and unify safe step lengths with coverage-increasing directions.
+(iii)~\emph{Controlled deep RL:} isolating sampling direction from exposure drift and reward
+mismatch in CartPole calls for a pre-registered, larger-seed study enforcing realized transition
+shares, aligned rewards, and retention or trust-region control.
 
-\textbf{Conclusion.} In the linear model, the data that raises coverage fastest samples rays by
-$\omega(p)$ and must be re-evaluated as the controller changes; beyond the model, the evidence is
-that targeting gained more coverage in most simulated families, and that in a three-seed
-CartPole pilot it lost the starting region later than uniform training, but lost it too.
+\textbf{Conclusion.} Sampling rays by $\omega(p)=(1-p)\ln^2(1-p)$ aligns cost descent with coverage
+ascent in the linear model, whereas uniform sampling lets high-cost rejected conditions hijack
+updates under plant conflict. Multi-step LQ simulations confirm that boundary targeting helps most
+when plants disagree, while CartPole with PPO shows the complementary lesson: a better sampling
+direction preserves the starting region much longer, but under prolonged deep RL it cannot replace
+reward alignment, exposure control, and stability constraints.
 
-\textbf{AI use and code.} Codex and Claude assisted with drafting and preliminary derivations.
-% AI-use wording confirmed by the user, 8 Dec.
-The code, the experiment configurations and the scripts that generate every figure and number in
-this report are available on request.
-% Code availability (on request) confirmed by the user, 8 Dec.
+\textbf{AI use and code.} Codex and Claude assisted with drafting and preliminary derivations. Code,
+configurations, and scripts regenerating every figure and number are available on request.

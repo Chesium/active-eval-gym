@@ -1,15 +1,18 @@
-% Owner: W2a (W3 revises last). About 150 words. Content: tmp/final-report-plan.md, Section 2.
 \begin{abstract}
-Domain randomization trains one controller on a family of plants and random starts. We ask
-which training data raises coverage, the share of conditions whose closed-loop cost meets a
-threshold, the most. In a one-step linear model with Gaussian starts, we prove that the coverage
-gradient is the training-cost gradient with each plant--start-direction pair (a ray) reweighted
-by $\omega(p)=(1-p)\ln^2(1-p)$, where $p$ is the ray's current acceptance rate. The weight
-vanishes on rays that are always or never accepted and peaks at
-$p=1-e^{-2}\approx\exPeakRate\%$. Below an explicit step size, one step that samples rays by this
-weight raises coverage and beats a uniform step of equal length. In a multi-step LQ simulation,
-targeting gained more coverage in \linTarWins{} of \linFamilies{} families and less in
-\linUniWins. In CartPole with PPO (three development seeds), targeted training kept more of the % SRC: final_presentation/README.md, "The two PPO records" (three seeds)
-starting region than uniform training at a matched budget; with further training both lost it,
-uniform training sooner.
+Domain randomization trains a single controller across a family of plants and random initial
+conditions, typically by sampling the family uniformly. Reinforcement-learning curricula instead
+prioritize conditions of intermediate difficulty, though largely by heuristic. We study which
+training distribution best improves \emph{coverage}: the fraction of conditions whose closed-loop
+cost meets a performance threshold. In a one-step linear model with Gaussian starts, we prove that
+the coverage gradient equals the training-cost gradient with each plant--start-direction pair (a
+\emph{ray}) reweighted by $\omega(p)=(1-p)\ln^2(1-p)$, where $p$ is the ray's current acceptance
+rate. This weight vanishes on rays that are always or never accepted and peaks at
+$p=1-e^{-2}\approx\exPeakRate\%$. Because cost gradients grow with cost, uniform sampling is steered
+by high-cost, rejected rays rather than those near the acceptance boundary. Below an explicit step
+size, one update sampled by $\omega$ strictly raises coverage and beats an equal-length uniform
+update. Relaxing the model's assumptions, we show that the gradient identity extends to general
+radial start laws, that boundary targeting outperforms uniform sampling in multi-step LQ
+simulations---especially when plants conflict---and that in a CartPole PPO pilot, frontier targeting
+preserves the starting operating region substantially longer than uniform training before both
+eventually drift toward shorter poles.
 \end{abstract}

@@ -27,8 +27,8 @@
   \draw[->,black!70] (eval) -- (pick);
   \draw[->,black!70] (pick) -- (train);
   \draw[->,black!70] (train.north) -- node[lab,right] {new $K$} (train.north |- ctrl.south);
-  \node[lab,text=colWt,anchor=north,align=center] at ([yshift=-0.5mm]pick.south)
+  \node[lab,text=colWt,anchor=north,align=center] at ([yshift=-1.5mm]pick.south)
     {outer loop:\\[-1pt]this report};
-  \node[lab,text=black!55,anchor=north,align=center] at ([yshift=-0.5mm]train.south)
+  \node[lab,text=black!55,anchor=north,align=center] at ([yshift=-1.5mm]train.south)
     {step length: learned\\[-1pt]Lyapunov certificate};
 \end{tikzpicture}
