@@ -158,6 +158,8 @@ def gates(study):
     )
     # baseline_study only locates the calibration; G4 checks that it is v4-long's.
     declared = {"study_id", "frontier_rule", "ppo_overrides", "baseline_study"}
+    # base_config is an absolute path (the worktree's here); compare name and digest.
+    located = declared | {"base_config"}
     result["settings_differ_from_v7_only_in_target_rule"] = (
         settings.frontier_rule == UNIFORM_TARGETS
         and settings.ppo_overrides == {}
@@ -169,8 +171,12 @@ def gates(study):
         and protocol["base_spec"] == v7_protocol["base_spec"]
         and protocol["base_config_sha256"] == v7_protocol["base_config_sha256"]
         and protocol["runtime_packages"] == v7_protocol["runtime_packages"]
-        and {k: v for k, v in protocol["settings"].items() if k not in declared}
-        == {k: v for k, v in v7_protocol["settings"].items() if k not in declared}
+        and {k: v for k, v in protocol["settings"].items() if k not in located}
+        == {k: v for k, v in v7_protocol["settings"].items() if k not in located}
+        and Path(protocol["settings"]["base_config"]).name
+        == Path(v7_protocol["settings"]["base_config"]).name
+        and sha256(protocol["settings"]["base_config"])
+        == v7_protocol["base_config_sha256"]
     )
     calibration = Path(protocol["initial_calibration"]["summary_path"])
     result["calibration_equals_v7"] = (
