@@ -33,7 +33,7 @@ ZERO_SCORE_FALLBACK = "zero-score-normalizer"
 DISTRIBUTIONS_DIRECTORY = "distributions"
 DISTRIBUTIONS_FILENAME = "distributions.json"
 CONTRAST_FILENAME = "contrast-report.json"
-LATER_EVALUATION_CAMPAIGNS = ("pilot", "confirmatory")
+LATER_EVALUATION_CAMPAIGNS = ("pilot", "pilot-snapshots", "confirmatory")
 
 
 @dataclass(frozen=True)
@@ -67,6 +67,19 @@ def frontier_mask(accepted: np.ndarray, grid_shape: tuple[int, int]) -> np.ndarr
     neighbour[:, 1:] |= grid[:, :-1]
     neighbour[:, :-1] |= grid[:, 1:]
     return (neighbour & ~grid).ravel()
+
+
+def retention_frontier_mask(
+    accepted: np.ndarray, reference: np.ndarray, grid_shape: tuple[int, int]
+) -> np.ndarray:
+    """Mark the current frontier, regressed reference cells, and the outer rim.
+
+    Equals `dilate(reference | accepted) & ~accepted`. Subtracting only the current
+    set keeps a forgotten reference cell in the target; treating it as accepted
+    would hide exactly the cells that need relearning.
+    """
+
+    return frontier_mask(accepted | reference, grid_shape) | (reference & ~accepted)
 
 
 def construct_arms(
@@ -270,6 +283,9 @@ def build_distributions(
         thin_band_min_conditions=spec.curriculum.thin_band_min_conditions,
         condition_ids=condition_ids,
     )
+    if spec.sampling is not None:
+        distributions["sampling_unit"] = "transition"
+        distributions["sampling"] = spec.sampling
     output.mkdir(parents=True)
     write_json_new(output / DISTRIBUTIONS_FILENAME, distributions)
     write_json_new(output / CONTRAST_FILENAME, report)

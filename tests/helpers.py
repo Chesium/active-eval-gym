@@ -1,5 +1,7 @@
 """Shared constructors for rollout-schema tests."""
 
+import os
+import time
 from pathlib import Path
 
 import gymnasium as gym
@@ -20,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG_ROOT = ROOT / "configs" / "envs"
 STUDY_CONFIG = ROOT / "configs/experiments/cartpole_ppo_boundary_v1.toml"
 STUDY_CONFIG_V2 = ROOT / "configs/experiments/cartpole_ppo_boundary_v2.toml"
+STUDY_CONFIG_V3 = ROOT / "configs/experiments/cartpole_ppo_boundary_v3.toml"
 PARENT_DESIGN = ROOT / "configs/policies/cartpole_ppo_nominal_v1.toml"
 DISCOVERY_ANGLES = "[-50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50]"
 REFERENCE_ANGLES = """[
@@ -45,6 +48,13 @@ CONFIG_NAMES = {
     "Pendulum-v1": "pendulum_v1_nominal.toml",
     "MiniGrid-Empty-8x8-v0": "minigrid_empty8x8_v0_nominal.toml",
 }
+
+
+def record_pid_and_wait(path: str) -> None:
+    """Pool job that announces its worker, then outlasts any test deadline."""
+
+    Path(path).write_text(str(os.getpid()))
+    time.sleep(120)
 
 
 def rollout_provenance(env: gym.Env, env_id: str):

@@ -819,7 +819,7 @@ record outstanding.**
   declared number of checkpoint–condition pairs.
 
 **`S3`: run discovery and construct targets. Paused on the stop rule, then v2
-adopted 4 November 2026. The study's real v2 record awaits a commit.**
+adopted and gate passed 4 November 2026.**
 
 - Work: run the parent on all 143 conditions with 32 role-1 episodes each, then
   serialize the three `q` vectors with their masks and provenance. Reference
@@ -879,12 +879,17 @@ adopted 4 November 2026. The study's real v2 record awaits a commit.**
   Total-variation distances are 0.448 and 0.483 from `background` and 0.367
   between the targeted arms. `intermediate` has effective support 14.7 and puts
   18.5% of episodes on one condition (0 degrees, 0.3 m).
-- Remaining: commit v2, then run `prepare`, `evaluate`, `analyze`, and `targets`
-  for `artifacts/experiments/cartpole-ppo-boundary-v2`. The script now defaults
-  to the v2 config. `S6` may then start once `S4`–`S5` are complete.
+- Real v2 record: `prepare`, `evaluate`, `analyze`, and `targets` ran at clean
+  commit `7e8c534` into `artifacts/experiments/cartpole-ppo-boundary-v2`. It is
+  not a development record. Its 143 jobs and 4,576 episodes match every v1
+  trajectory digest, and its contrast figures equal the preview above. The
+  researcher reviewed those figures. No smoke, pilot, or reference data exist.
+  The script now defaults to the v2 config. `S6` may start once `S4`–`S5` are
+  complete.
 
-**`S4`: build the reset-level condition sampler.** The current recovery wrapper
-fixes length and angle at construction, so per-episode conditions need new code.
+**`S4`: build the reset-level condition sampler. Gate passed 5 November 2026;
+committed at `9e00a43`.** The current recovery wrapper fixes length and angle at
+construction, so per-episode conditions need new code.
 
 - Work: move the angle, length, `polemass_length`, and cutoff logic into one
   shared function used by both the fixed wrapper and the sampler. Place the
@@ -895,8 +900,17 @@ fixes length and angle at construction, so per-episode conditions need new code.
   episode, the observation Box is common, auto-resets follow the declared stream,
   and every other Section 10 sampler check passes. Existing fixed-wrapper
   trajectories must not change.
+- Result: added `CartPoleRecoveryTask` in `envs/perturbations.py`, now used by
+  both the fixed wrapper and `CartPoleRecoveryConditionSampler` in
+  `envs/condition_sampler.py`. The sampler uses one uniform draw per episode
+  through the arm's inverse CDF, so arms share their underlying draws. Sixty
+  sampled episodes, crossing many conditions in one environment, match fresh
+  fixed-wrapper episodes exactly.
+- Existing trajectories: replaying all 143 `S3` conditions after the refactor
+  reproduced all 4,576 stored trajectory digests.
 
-**`S5`: build continuation, capture, and sealing.**
+**`S5`: build continuation, capture, and sealing. Gate passed 5 November 2026;
+committed at `9e00a43`.**
 
 - Work: add the Section 6 migration, the `train` subcommand, raw transition
   shards, rollout-level policy hashes, child artifacts, `evaluation-ready.json`,
@@ -907,8 +921,42 @@ fixes length and angle at construction, so per-episode conditions need new code.
   the new-transition count is exact; the same seed twice gives identical final
   weights; chunked and single-call runs give identical weights, or the chunking
   is dropped; the parent hash is unchanged; a regressing child seals and loads.
+- Result: added `ppo_boundary_training.py`, the `train` subcommand, transition
+  shards in `serialization.py`, and seals in `policies/artifacts.py`. Evaluation
+  now plans the parent plus every sealed child, and the command line opens
+  `smoke` and `pilot`. A tier campaign refuses to start until all its children
+  are sealed. Confirmatory training and collection stay refused until the `S7`
+  lock. All 328 tests pass, and 65 deliberately broken safeguards each fail a test.
+- Gaps those broken safeguards exposed, now closed: no test showed that a job
+  trains on its own arm's distribution, or that replicates apply their own seed.
+  Without `seed=`, SB3 reuses the parent's stored seed, so runs stay repeatable
+  while every replicate shares one action stream. Seals also now hash the model
+  file itself, not just the digest recorded in the manifest.
+- Real-parent run, pilot budget and replicate 0, temporary storage, development
+  source, no child evaluated:
+  - The first optimizer step used LR 0.0003 and clip 0.2, replacing the restored
+    -9.6e-07. Each arm gained exactly 102,400 transitions and 8,000 updates.
+  - Two runs with the same seed, and chunked against single-call training, gave
+    identical weights, optimizer state, and transition data. Chunking stays.
+  - The parent hash is unchanged. Snapshots equal the next rollout's recorded
+    behavior policy, which confirms that they are post-update.
+  - Cost: about 7,500 transitions/s on one core, 92 bytes/transition, and 9.5 MB
+    per child. `S6` supplies the formal measurement.
+- Point for `S7` review: realized episode shares match `q` to within sampling
+  noise (total-variation distance 0.13-0.19, against about 0.16 expected for
+  background). Transition shares differ more (0.27-0.38), because surviving
+  conditions run longer, as Section 5 expects. Arms also differ in episode count:
+  1,008 for `acceptance_boundary`, 879 for `background`, and 458 for `intermediate`.
+  PPO's updates therefore see less contrast than `q` suggests.
+- Layout: children go in `policies/<tier>/<policy_id>/`, with snapshots under
+  `snapshots/`, and transitions in `training_raw/<tier>/<policy_id>/`. An
+  interrupted attempt moves to `training_raw/<tier>/abandoned/` and reruns from
+  the parent with the same seeds. Publishing a sealed policy marks completion.
+- Scope limits: real children have not been evaluated. Pilot snapshots are not
+  yet in evaluation planning, pending the D3 decision in `S6`. `S6` needs these
+  changes committed, because `train` and `evaluate` refuse uncommitted source.
 
-**`S6`: smoke tier.** This is replicate 900 with all three arms, 8,192
+**`S6`: smoke tier. Gate passed 5 November 2026.** This is replicate 900 with all three arms, 8,192
 transitions each, and evaluation on the 11-point support. It makes no scientific
 claim.
 
@@ -918,10 +966,92 @@ claim.
   transitions/s, evaluation transitions/s, bytes/transition in the final format,
   and training-shard size. Re-forecast `S7` and `S8` using these values, and
   settle the D3 storage condition.
+- Result: `train`, `evaluate`, and `analyze` ran at clean commit `9e00a43` into
+  `artifacts/experiments/cartpole-ppo-boundary-v2`, reusing its `S3` protocol and
+  targets. That gave 3 sealed children, 44 of 44 jobs, 352 episodes, and no
+  failures. The study holds `smoke/`, `policies/smoke/`, `training_raw/smoke/`, and
+  `metrics_v1/smoke/`. Recovery was not compared across arms.
+- Control: a separate scratch study ran `prepare` through `analyze` uninterrupted
+  at the same commit. Fresh discovery shards matched byte for byte, and fresh
+  targets matched the frozen `q` vectors.
+- Interruptions: `SIGKILL` during the second training job left one sealed child;
+  the rerun skipped it, shelved the attempt, and trained the remaining two.
+  `SIGKILL` at 20 of 44 shards left a `.partial` file and no completion record.
+  `analyze` refused the incomplete campaign, and the resume ran only the other 24
+  jobs. Further `train` and `evaluate` calls ran nothing.
+- Checks against the control, with one-off scripts outside the repository:
+  - Every child's weights, optimizer state, and transition columns match. All 352
+    trajectory digests and all episode metrics match.
+  - All 11 parent shards match byte for byte. The 33 child shards and
+    `model.zip` files do not, and this is expected. SB3 embeds wall-clock
+    `start_time`, Monitor episode times, zip timestamps, and memory addresses in
+    the zip's `data` member. Shards then carry that model hash in their metadata.
+    So the same child trained twice has equal behavior but a different
+    `model_sha256`. Compare reruns by `final_policy_sha256` and trajectory digests.
+  - Each seal verifies. Each child gained exactly 8,192 transitions, 32 rollouts,
+    and 640 updates, starting at LR 0.0003 and clip 0.2.
+  - Training resets follow the role-2 stream and stay on each arm's support.
+  - Recovery and survival recomputed from stored states match all 44 cells. All
+    four checkpoints share identical resets at each of the 88 condition-seed pairs.
+  - The parent hash is unchanged.
+- Measured costs, from runs of only seconds, so `S7` must confirm them:
 
-**`S7`: pilot tier and protocol lock.** This is replicates 0–2, with 102,400
+  | Quantity | Measured |
+  |---|---|
+  | Evaluation, one core | 9,300 transitions/s, including per-job setup and compression |
+  | Evaluation, 12 workers | 57,600 transitions/s, 6.2× one core |
+  | Evaluation storage | 85 bytes/transition overall; 84.1 at most on 500-step shards |
+  | Compression | 494 to 85 bytes/transition, 5.8× |
+  | Training, one core | 6,100-8,200 transitions/s |
+  | Training storage | 93 bytes/transition; 0.76 MB per smoke child |
+
+- Re-forecast, replacing Section 13.1: every episode is taken as 500 steps at 84.1
+  bytes/transition. Totals include training shards and metrics at 150 bytes/episode
+  plus 3.5 KB/job. Core-hours use 9,300 and 6,100 transitions/s.
+
+  | Stage | Storage, max | Core-hours | Wall-clock at 12 workers |
+  |---|---|---|---|
+  | `S7` primary | 7.5 GB | 2.6 | 0.4 h |
+  | `S7` snapshots (D3) | 19.9 GB | 7.0 | 1.1 h |
+  | `S8` | 46.0 GB | 16.3 | 2.6 h |
+  | Total | 73.4 GB | 25.9 | 4.2 h |
+
+- D3 settled: there is room, so pilot snapshots proceed. With the twofold margin
+  the total needs 146.9 GB against 163.0 GB free, leaving 16 GB. Without snapshots
+  it needs 107.0 GB. Rechecking disk at `S7` still matters: these children barely
+  trained, so full-budget trajectories may compress differently.
+- Parallel runs, in scratch storage: training with 3 workers gave identical weights,
+  and evaluation with 6 workers gave all 352 trajectory digests.
+- Both `S7` prerequisites found here are done, as uncommitted code. They must be
+  committed before `S7` collects data, because `train` and `evaluate` refuse
+  uncommitted source:
+  - Snapshot evaluation is now its own `pilot-snapshots` campaign in
+    `pilot_snapshots/`. It uses the pilot's support, seed role, and episode list,
+    so its resets pair with `pilot`. It requires every child and snapshot sealed.
+    Keeping it apart leaves `pilot` at 2,730 jobs with its own `pair_alpha`, and
+    its summary is labelled `development-diagnostic`. The 27 checkpoints give the
+    7,371 jobs already in `job-accounting.json`. The config stays unchanged, so
+    the protocol hash holds; it still reads `if-s6-headroom`, settled above.
+  - Pool workers now exit when their parent dies, because a resume could otherwise
+    overlap them. In the `S6` scratch test they had finished about 12 queued jobs
+    and then idled until stopped. This covers both `train` and `evaluate`.
+- Verification of those changes: all 341 tests pass, and 14 deliberately broken
+  safeguards each fail a test. On the real parent, in scratch storage, on
+  uncommitted source:
+  - Smoke reproduced `S6` exactly: all 44 jobs by trajectory digest, plus weights,
+    optimizer state, transitions, and recovery and survival counts.
+  - Killing only the parent, during parallel training and parallel evaluation, left
+    no workers, and the shard count stopped at the kill. Resumes completed.
+  - A cut-down `pilot-snapshots` campaign through the command line, on an unassigned
+    seed role, planned and wrote the accounted 2,457 jobs and 4,914 episodes.
+    Pilot seeds were not used, and no recovery results were read.
+
+**`S7`: pilot tier and protocol lock. Pilot complete 5 November 2026; gate not
+passed, no lock written, researcher decision pending.** This is replicates 0–2, with 102,400
 transitions per arm, and evaluation at 64 role-4 episodes per reference condition.
 
+- Campaigns: `evaluate` runs `pilot` and, per D3, `pilot-snapshots`, each analyzed
+  separately.
 - Review: realized episode and transition shares, regressions, failure causes,
   and whether the Section 10 checks hold at full budget.
 - Reward check: decide here whether the Section 11 reward ablation moves ahead of
@@ -935,6 +1065,326 @@ transitions per arm, and evaluation at 64 role-4 episodes per reference conditio
 - Gate: write a lock record containing the commit, resolved-config hash, parent
   hash, vector-environment backend, seed plan, and forecast. Pilot metrics are
   never pooled with confirmatory results. **The researcher signs the lock.**
+- Result: `train`, `evaluate`, and `analyze` ran at clean commit `74f0666` with no
+  failures: 9 children, 27 snapshots, 2,730 `pilot` jobs with 174,720 episodes, and
+  7,371 `pilot-snapshots` jobs with 471,744 episodes. Everything is development data.
+- Integrity: recovery and survival recomputed from stored states match all 10,101
+  cells. Seals, budgets (102,400 transitions, 8,000 updates), first-update values,
+  and paired resets all hold. The parent reproduced `S3` on independent seeds: the
+  same 15 of 143 conditions accepted, with mean rate difference 0.002.
+- Main finding: continuation is unstable. Most children lost the parent's
+  competence, and coverage swings between checkpoints in every arm. Recovery
+  coverage at tau = 0.9, against 0.103 for the parent:
+
+  | New transitions | `background` | `acceptance_boundary` | `intermediate` | Zero coverage | Above parent |
+  |---|---|---|---|---|---|
+  | 25,600 | 0.000, 0.183, 0.212 | 0.256, 0.000, 0.150 | 0.282, 0.000, 0.242 | 3 of 9 | 6 of 9 |
+  | 51,200 | 0.000, 0.315, 0.000 | 0.000, 0.000, 0.289 | 0.293, 0.278, 0.341 | 4 of 9 | 5 of 9 |
+  | 76,800 | 0.000, 0.348, 0.000 | 0.000, 0.000, 0.000 | 0.150, 0.000, 0.000 | 7 of 9 | 2 of 9 |
+  | 102,400 (final) | 0.000, 0.000, 0.293 | 0.000, 0.000, 0.040 | 0.117, 0.000, 0.000 | 6 of 9 | 2 of 9 |
+
+  - Each cell lists replicates 0, 1, and 2. These three replicates cannot rank the
+    arms, and the 51,200 row is one post hoc row among four, not a finding.
+  - Coverage fell by at least 0.10 on 10 of 36 steps. Six of nine finals have zero
+    coverage, and six recover at 0 of 64 at nominal, where the parent recovers 64
+    of 64. Only one final, `r000-intermediate`, kept any of the parent's 28 accepted
+    conditions, and it kept 10.
+  - Mean survival falls with recovery: 0.199 for the parent, and at most 0.009 in
+    five of the six zero-coverage finals. So this is not only a settling problem.
+    The sixth, `r002-intermediate`, survives at 0.137 without recovering.
+  - The best final, `r002-background`, gained 80 conditions and lost all 28, so
+    its coverage moved rather than extended.
+- This is real policy behavior, not an evaluation artifact. Training trajectories
+  show it without the evaluator: in the affected runs episodes shorten and
+  time-limit survivals fall, in some runs to none. Last-quarter truncations and
+  final mean survival agree only moderately across children (Spearman 0.61, n = 9).
+- Mechanism, partly established:
+  - `cart_limit` is the leading failure in five of the six zero-coverage finals;
+    `r001-acceptance_boundary` fails mostly by angle. On the parent's states, five
+    of the six move `P(right)` from 0.52 to between 0.19 and 0.70, in either
+    direction. That fits a cart drifting off the track.
+  - Mean policy entropy is 0.03-0.21 against 0.16 for the parent, so policies stay
+    nearly deterministic. Weight norms stay at 28-30 against 27, so this is not
+    divergence.
+  - Untested hypothesis: constant LR 0.0003 with 20 epochs removes the annealing
+    that froze the parent, and half of each `q` is background, mostly hopeless
+    conditions. No run here separates these.
+- Consequence for `S8`: final-budget outcomes look close to all-or-nothing and depend
+  on where each run happens to stop. Ten replicates would then mostly measure that
+  instability, not targeting. Section 6 forbids selecting a better checkpoint.
+- Other review items:
+  - Sampling: episode shares match `q` with total-variation distance 0.12-0.21.
+    Transition shares differ more, at 0.27-0.44. Episodes run 458-1,127 per child.
+  - Reward check: the parent has 22 conditions that survive at 0.9 without being
+    accepted, and `r002-background` has 17. But survival itself collapses, so the
+    ablation would not address the main problem and should not move first yet.
+  - At 64 episodes, 64 of 64 has a simultaneous lower limit of 0.834, so no pilot
+    cell can be confidently accepted. All lower coverage bounds are zero, as designed.
+- Costs: training took 30 s for 9 children at 4,700-7,800 transitions/s each, with
+  9.5 MB per child. `pilot` took 6.8 minutes and 1.95 GB at 87.7 bytes/transition,
+  mean episode length 128. Snapshots took 23 minutes and 6.7 GB, mean length 166.
+- Forecast check passes: scaling `pilot` gives `S8` about 12 GB and 42 minutes at 12
+  workers, and the 46 GB worst case with twofold margin fits 154 GB free. Longer-
+  surviving children would cost more, up to that worst case.
+- Options for the researcher. Any change is a new versioned configuration for all
+  arms, and no role-3 data exist, so all remain open:
+  1. Stabilize continuation first, by testing a lower LR and fewer epochs or an
+     annealed schedule on all arms and pilot seeds. Recommended.
+  2. Run `S8` unchanged. It is valid, and instability would itself be the result,
+     but it probably cannot answer the targeting question.
+  3. Make continuation stability the question, comparing how often each arm
+     collapses. This redefines the primary outcome.
+- Decision, 5 November 2026: the researcher chose option 1, stabilize first.
+
+### 13.5 Continuation stability sweep
+
+This development sweep picks continuation settings for a v3 configuration. It runs
+under `S7`, before any lock. The rule below was written before any candidate
+trained. Results are development records, and the choice is the researcher's.
+
+- Context: the parent's LR fell linearly from 0.001 to zero and its clip range
+  from 0.2 to zero, so its last updates barely moved it. Continuation holds LR
+  0.0003 and clip 0.2 throughout. This motivates the sweep without proving a cause.
+- Candidates, each changing one setting from v2:
+
+  | Candidate | LR | `n_epochs` |
+  |---|---|---|
+  | `lr1e-4` | 0.0001 | 20 |
+  | `lr3e-5` | 0.00003 | 20 |
+  | `epochs5` | 0.0003 | 5 |
+
+  Clip range, budgets, targets, seeds, and grids stay as in v2. A true annealed
+  schedule needs new code, so it follows only if no candidate passes.
+- Design: replicates 0-2, all three arms, 102,400 transitions, and snapshots at the
+  same three points. Evaluation uses all 273 reference conditions at 16 episodes,
+  on the first 16 role-4 resets, which pair with the v2 pilot. Each candidate has
+  its own study under `artifacts/experiments/cartpole-ppo-boundary-v3dev/`.
+- Scoring is pooled across arms, so the choice cannot favor one curriculum. The
+  36 checkpoints are the 27 snapshots and 9 finals of a candidate.
+  - A checkpoint is **collapsed** if its nominal recovery (0 degrees, 0.5 m) is
+    below 0.90, or its tau = 0.9 coverage is below half the parent's 0.103.
+  - **Stability gate:** at most 1 of 9 finals and at most 3 of 36 checkpoints
+    collapsed. Without this, a run can pass by stopping at a lucky moment.
+  - **Learning gate:** pooled mean recovery of the finals is at least 0.02 above
+    the parent's 0.120. Without this, a frozen policy would pass.
+- Selection: among candidates passing both gates, take the highest pooled mean
+  final recovery. If none passes, stop and report, then test annealing.
+- Limits: three replicates give pilot-grade evidence only. The sweep does not test
+  targeting, and per-arm results stay unread until the v3 pilot.
+- Result, 5 November 2026: all three candidates ran with no failures, as
+  development records on uncommitted source. Recovery and survival recomputed from
+  stored states match all 30,303 cells. Budgets, LR, and update counts hold, and
+  `q` vectors equal v2's. The parent's 16-episode trajectories equal the first 16
+  of the v2 pilot in all 273 cells. The rule's report is `stability-report.json` in
+  the sweep directory. Results below stay pooled across arms.
+
+  | Setting | Collapsed finals | Collapsed checkpoints | Mean final recovery | Mean final coverage | SD of final coverage | Parent conditions kept | Rule |
+  |---|---|---|---|---|---|---|---|
+  | v2, LR 0.0003, 20 epochs | 8 of 9 | 22 of 36 | 0.070 | 0.050 | 0.099 | 4% | Fails both gates |
+  | `lr3e-5` | 0 of 9 | 0 of 36 | 0.162 | 0.141 | 0.015 | 41% | Passes |
+  | `epochs5` | 1 of 9 | 3 of 36 | 0.213 | 0.182 | 0.097 | 50% | **Selected** |
+  | `lr1e-4` | 2 of 9 | 7 of 36 | 0.252 | 0.214 | 0.116 | 57% | Fails stability |
+
+- Reading: lowering the update strength removes the collapse, so its link to
+  update strength now has direct support, though annealing itself stays untested.
+  Stronger settings gain more recovery but keep more instability.
+- The selection is fragile. `epochs5` sits exactly on both stability limits, and one
+  of its finals has exactly 14 accepted conditions, the collapse line. One fewer
+  would have failed it and selected `lr3e-5`. Final coverage also has about six
+  times the spread of `lr3e-5`, and the rule did not consider spread.
+- `lr3e-5` keeps all 36 checkpoints above the line, and its pooled coverage is flat
+  from 51,200 transitions (0.146, 0.157, 0.141). It may leave less room for
+  arms to differ, which the pooled data cannot show.
+- The v3 settings are the researcher's decision. Departing from the rule's pick is
+  allowed but must be recorded as a departure, because it follows these results.
+- Decision, 5 November 2026: the researcher adopted `lr3e-5` for v3. **This departs
+  from the declared rule, which selected `epochs5`,** and it was made after seeing
+  the pooled scores. Reasons: `epochs5` passed with zero margin, and `lr3e-5` has
+  about one-sixth of its spread in final coverage, which matters more for detecting
+  arm differences. Per-arm results were not read. The cost is less recovery gain
+  (0.042 against 0.094), and possibly less room for arms to differ.
+- `configs/experiments/cartpole_ppo_boundary_v3.toml` differs from v2 only in study
+  ID and learning rate, which a test enforces. The v2 config and its records stay
+  as they are, and the v2 pilot remains development data. v3 restarts from `S5`.
+
+### 13.6 v3 stages `S5`-`S7`
+
+Status on 5 November 2026: the v3 pilot is complete and its review found no blocker.
+**No lock exists yet, and the researcher has not signed one.** All v3 records are
+in `artifacts/experiments/cartpole-ppo-boundary-v3`, at clean commit `d66424b`.
+
+- Protocol and targets: all 143 discovery conditions reproduce v2's trajectory
+  digests, and the `q` vectors equal v2's.
+- Smoke: passed. Killing only the parent during parallel training and parallel
+  evaluation left no workers, and resumes completed exactly. `analyze` refused the
+  incomplete campaign. There are 3 sealed children and 44 jobs with 352 episodes.
+- Pilot accounting: no failures. 9 children and 27 snapshots are sealed, with 2,730
+  `pilot` jobs and 7,371 `pilot-snapshots` jobs. Recovery and survival recomputed from
+  stored states match all 10,101 cells. All 9 children reproduce the sweep's `lr3e-5`
+  weights, optimizer state, and transitions exactly.
+- Stability: this fixed the collapse. The Section 13.5 rule gives 0 of 36 checkpoints
+  collapsed. All nine finals recover 64 of 64 at nominal. No coverage step falls by
+  0.10; the largest fall is 0.037.
+- Finals, against a parent at coverage 0.103 and mean recovery 0.120. This is
+  development data from three replicates, and it does not rank the arms:
+
+  | Arm | Coverage, replicates 0-2 | Mean coverage | Mean recovery | Mean survival |
+  |---|---|---|---|---|
+  | `background` | 0.121, 0.125, 0.158 | 0.134 | 0.164 | 0.230 |
+  | `acceptance_boundary` | 0.154, 0.132, 0.158 | 0.148 | 0.156 | 0.203 |
+  | `intermediate` | 0.154, 0.132, 0.139 | 0.142 | 0.166 | 0.223 |
+
+  Paired differences from `background` disagree across outcomes. For
+  `acceptance_boundary`, coverage is +0.033, +0.007, 0.000 while mean recovery is
+  -0.006, -0.014, -0.003. For `intermediate`, coverage is +0.033, +0.007, -0.018.
+- Main finding: coverage moved rather than extended, in the same way in every arm.
+  - Every final gained 26-29 conditions and lost 13-21 of the parent's 28, for a
+    net gain of 5-15.
+  - The same conditions change. Conditions gained by at least five finals are all
+    at half-lengths 0.2-0.3. Conditions lost by at
+    least five finals are at 0.5-1.5 m, nearly all at 0.75-1.0 m, and 13 are lost by
+    all nine.
+  - Losses are real: 88% of lost cells fall below a 10% recovery rate, and survival
+    in lost cells is 0.058. So coverage alone would hide this, and gains and losses
+    must stay in the `S9` report, as Section 9 requires.
+  - All arms show it, including `background`, so drift is not exclusive to targeted
+    training. Its cause, and any amplification by targeting, remain untested.
+  - `scripts/plot_ppo_boundary_shift.py` draws this from saved results into
+    `figures/pilot/` in the v3 study: `coverage-shift-maps` and `coverage-shift-bands`.
+  - Follow-up sampling audit: the boundary arm is uniform across its 15 frontier
+    cells at episode reset, but the lower five receive 50.5% of training
+    transitions and the upper five only 4.3%. Their completed episodes average
+    500 versus 41.8 steps. This establishes uneven exposure, while its causal
+    contribution to drift remains untested. See
+    [the sampling diagnosis](2026-11-04-cartpole-ppo-sampling-diagnosis.md).
+- Arms did train on different data. Between arms, transition shares differ by
+  total-variation distance 0.46-0.66, against 0.21 between replicates of one arm.
+  Half-length 0.3 receives 54-57% of transitions in the targeted arms and 18% in
+  `background`. So a tie in `S8` would be informative, not an empty comparison.
+- Other review items:
+  - Sampling: episode shares match `q` at total-variation distance 0.15-0.20.
+    Transition shares differ more, at 0.41-0.56. Episodes run 414-828 per child.
+  - Failure causes: finals are evenly split, with 46-49% of failures at the cart
+    limit against 59% for the parent. The v2 cart-drift pattern is gone.
+  - Signed asymmetry: positive angles recover more than negative in all nine
+    finals, as in the parent.
+  - Reward check: 6-28 conditions survive at 0.9 without being accepted, against 22
+    for the parent. Survival barely moved while recovery rose. This keeps the
+    reward question open but does not block `S8`, so the ablation stays after `S9`.
+- Point to watch: on average the final is 0.016 below the 76,800 snapshot (SD 0.014),
+  and steps between checkpoints have SD 0.020, about five conditions. That is similar
+  in size to the arm differences above. Section 6's fixed final budget stays, and
+  this noise limits how small a difference `S8` can resolve.
+- Costs: training took 31 s. `pilot` took 7.8 minutes and 2.21 GB at 85.0
+  bytes/transition, mean length 149. Snapshots took 19.8 minutes and 5.70 GB.
+- Forecast check passes: scaling `pilot` gives `S8` about 14 GB and 48 minutes of
+  evaluation at 12 workers. The 46 GB worst case with twofold margin fits 139 GB free.
+- Needed before `S8`: confirmatory `train` and `evaluate` still refuse
+  unconditionally, because no lock check exists. That code must be added and
+  committed first, so the lock record can bind the commit that runs `S8`.
+
+### 13.7 Transition-balanced development pilot (v4)
+
+The researcher requested an inverse-episode-length sampling experiment after the
+v3 exposure audit. Implementation and the complete development pilot are done;
+v3 remains unchanged and no confirmatory lock has been written.
+
+- Config: `configs/experiments/cartpole_ppo_boundary_v4.toml`. Frozen arm vectors,
+  parent, rewards, seeds, budgets, and evaluation grids match v3. Their unit is
+  now desired transition shares; reset probabilities adapt using stochastic
+  frozen-parent calibration and completed training episode lengths.
+- Exposure: boundary lower/upper/side transition shares changed from
+  50.5%/4.3%/13.7% to 18.4%/17.5%/17.2%, against 18.4% each intended.
+- Retention: boundary final losses of parent-accepted conditions are 3, 4, 1,
+  versus v3's 13, 18, 13. Mean accepted counts are close (40.7 versus 40.3),
+  because corrected runs gain fewer new short-pole conditions. The five upper
+  frontier cells still recover at 0/64 in every corrected boundary final.
+- Accounting: 9 children, 27 snapshots, all 10,101 checkpoint-condition cells,
+  and 646,464 pilot/snapshot evaluation episodes; no failed jobs. All checkpoints
+  retain 64/64 nominal recovery. Raw schedule replay, seals, seeds, budgets,
+  launch source hashes, and the unchanged parent verify.
+- The complete run took 32.6 minutes, within the 30–45 minute estimate. Coverage
+  shift maps and v3/v4 comparisons are in the v4 study's `figures/pilot/`.
+- Interpretation: balancing exposure reduced forgetting in these development
+  runs, but did not establish uniform outward expansion or a confirmatory arm
+  ranking. See the [protocol and full results](2026-11-04-cartpole-ppo-transition-balanced-pilot.md).
+
+### 13.8 Longer corrected-boundary training
+
+The researcher requested a 1,024,000-transition extension of the corrected
+boundary arm. All three pilot seeds were run with unchanged v4 targets, reward,
+PPO settings, and duration correction. The first 102,400 transitions reproduce
+the earlier runs exactly, including weights, optimizer, sampler state/raw data,
+and all 819 corresponding reference evaluation cells.
+
+- The promising short-budget result does not persist: accepted counts of
+  43, 44, 35 at 102,400 become 0, 0, 0 at 256,000 and remain zero at 512,000,
+  768,000, 896,000, and 1,024,000. Nominal recovery falls to 0/64 in all runs.
+- Mean final recovery is 0.000458, 0, 0.005895. Survival also collapses. Training
+  trajectories independently show no completed 500-step survivals in blocks
+  from 204,800 onward. Cart-limit failure is most common in the final evaluations.
+- Frontier transition exposure remains near-balanced: 18.2% lower, 19.8% upper,
+  19.0% sides. The late accepted sets are persistently empty; similarity 1 between
+  empty sets must not be interpreted as convergence to competent control.
+- All 18 checkpoints and 5,187 evaluation jobs / 331,968 episodes are retained.
+  The workflow took 13.2 minutes; there were no collection failures. The issue is
+  long-horizon learning stability, despite correcting the exposure imbalance.
+- Config: `configs/experiments/cartpole_ppo_boundary_v4_long.toml`. See the
+  [full long-run report and figures](2026-11-04-cartpole-ppo-boundary-long-run.md).
+  No mitigation or best-checkpoint selection was performed, and no confirmatory
+  lock or data were created.
+
+### 13.9 Dense checkpoints around the collapse
+
+A requested replay saves checkpoints every 25,600 transitions from 102,400
+through 256,000. All three original seeds reproduce the original trajectory
+exactly through 256,000, including all raw columns and policy/optimizer/sampler
+state at the two shared endpoints. All 1,638 shared endpoint evaluation cells
+also reproduce exactly.
+
+- Accepted counts at 128,000 are 50, 56, 42; at 153,600 they are 47, 59, 0;
+  by 179,200 all are zero. Nominal recovery collapses in the same sampled
+  interval for each seed. This narrows the first observed collapse to
+  (128,000, 153,600] for replicate 2 and (153,600, 179,200] for replicates 0/1.
+- Mean maps can hide this seed variation. Both mean/exposure maps and per-seed
+  maps are saved under `cartpole-ppo-boundary-v4-focus/figures/pilot/`.
+- All 6,006 pilot/snapshot jobs and 384,384 episodes completed in a 14.9-minute
+  workflow. All 21 learned checkpoint seals and launch source hashes verify.
+- The frontier target remains frozen; only duration-corrected reset probabilities
+  adapt. The unchanged black outline is the parent reference region. A repeated
+  discovery/retargeting curriculum remains a separate, unrun extension.
+- See the [focused replay report](2026-11-04-cartpole-ppo-collapse-focus.md) for
+  all checkpoints, exposure transients, verification, and figure links. These
+  development results do not establish the cause of collapse or select a model.
+
+### 13.10 Adaptive frontier pilot
+
+The researcher chose 10 rounds of 25,600 transitions, original parent, all three
+existing seeds, unchanged PPO/duration correction, historical controls only, and
+a stop if discovery acceptance becomes empty. The adaptive loop is implemented
+and the complete development experiment is done. All seeds used the full budget;
+none triggered the stop. Training state persists across discovery evaluations,
+and reference evaluation begins only after all training is sealed.
+
+- Final reference acceptance is 61, 68, 58 versus 0, 0, 0 in the fixed-frontier
+  historical run. However, all three lose all 28 parent-accepted conditions and
+  achieve 0/64 nominal recovery. By 230,400 the original region is fully lost.
+- Final acceptance concentrates at pole half-lengths 0.04–0.10 m, with four
+  additional 0.20 m conditions in seed 1. Refresh avoids zero total coverage
+  through this horizon but still permits pronounced drift and forgetting.
+- Exposure tracking also deteriorates: final-round original discovery-accepted
+  cells receive 0.86% actual transitions versus 9.78% intended. Mean interval
+  target/exposure total variation grows from 0.255 to 0.529. Frontier movement
+  and tracking error are observed together; causality is not isolated.
+- All 12,467 discovery/reference jobs and 669,760 evaluation episodes completed
+  without failures in a 43.8-minute workflow. All 30 checkpoint seals, raw
+  schedules, discovery-only targeting, and launch source hashes verify. The
+  first 25,600 training transitions and 1,092 shared reference cells reproduce
+  v4 exactly. All 390 tests and lint passed before launch.
+- Config: `configs/experiments/cartpole_ppo_boundary_v5_adaptive.toml`.
+  Per-seed maps show changing discovery outlines and desired/actual interval
+  exposure. See the [protocol, full results, and figures](2026-11-04-cartpole-ppo-adaptive-frontier-pilot.md).
+  No retention intervention, additional experiment, or confirmatory lock was run.
 
 **`S8`: confirmatory tier.** This is replicates 100–109 with all three arms.
 

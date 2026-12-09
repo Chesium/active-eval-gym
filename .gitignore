@@ -20,3 +20,6 @@ artifacts/
 
 tmp
 .vscode/
+
+# Worktree link to the main checkout's artifacts (a symlink, so artifacts/ misses it)
+/artifacts

@@ -36,6 +36,9 @@ SOURCE_PATHS = ("src", "configs", "scripts", "pyproject.toml", "uv.lock")
 SOURCE_SUFFIXES = {".py", ".toml", ".json", ".lock"}
 RECORDED_PACKAGES = ("gymnasium", "numpy", "scipy", "stable-baselines3", "torch")
 PROTOCOL_SCHEMA_VERSION = 1
+POLICIES_DIRECTORY = "policies"
+SNAPSHOT_DIRECTORY = "snapshots"
+SNAPSHOT_ROLE = "diagnostic-snapshot"
 
 MAX_ROLE = 10
 MAX_OUTER_ROUND = 100
@@ -114,6 +117,36 @@ def condition_seed_sequence(
     )
 
 
+def tier_children(
+    spec: PPOBoundaryStudySpec, tier_name: str
+) -> tuple[dict[str, Any], ...]:
+    """Return one tier's planned children in a fixed replicate and arm order."""
+
+    tier = spec.tier(tier_name)
+    return tuple(
+        {
+            "policy_id": f"{spec.study_id}-{tier.name}-r{replicate:03d}-{arm}",
+            "tier": tier.name,
+            "arm": arm,
+            "replicate_id": replicate,
+        }
+        for replicate in tier.replicate_ids
+        for arm in (tier.arms if tier.arms is not None else spec.curriculum.arms)
+    )
+
+
+def child_artifact_dir(study_dir: Path, tier_name: str, policy_id: str) -> Path:
+    """Return where a child's sealed artifact is published."""
+
+    return study_dir / POLICIES_DIRECTORY / tier_name / policy_id
+
+
+def snapshot_label(transitions: int) -> str:
+    """Return the label naming a child's snapshot at a transition count."""
+
+    return f"t{transitions:06d}"
+
+
 def support_conditions(
     spec: PPOBoundaryStudySpec, name: str
 ) -> tuple[SweepCondition, ...]:
@@ -146,9 +179,9 @@ def job_accounting(spec: PPOBoundaryStudySpec) -> dict[str, Any]:
     """Return exact planned jobs and worst-case volume for every tier."""
 
     steps = spec.parent_design.environment.max_episode_steps
-    arms = len(spec.curriculum.arms)
     tiers: dict[str, Any] = {}
     for tier in spec.tiers:
+        arms = len(tier.arms if tier.arms is not None else spec.curriculum.arms)
         conditions = len(support_conditions(spec, tier.evaluation_support))
         children = len(tier.replicate_ids) * arms
         snapshots: dict[str, Any] = {"status": tier.snapshot_evaluation}
