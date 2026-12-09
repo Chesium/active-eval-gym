@@ -1,19 +1,3 @@
-% Placed before the heading so that it can float to the top of the next page.
-\begin{figure}[t]
- \centering
- \includegraphics[width=0.31\linewidth]{step_tug}\hfill
- \includegraphics[width=0.31\linewidth]{step_curve}\hfill
- \includegraphics[width=0.34\linewidth]{angles}
- \caption{Finite-step comparison in the one-step model. Left: each plant's share of the update pull
-   along $\nabla_KC$ in the two-plant example of Figure~\ref{fig:pair-weight}; under uniform
-   sampling Plant B pulls against coverage and dominates, whereas targeted sampling aligns the net
-   step with $\nabla_KC$. Middle: actual coverage (solid) and first-order prediction (dashed) versus
-   step length $s$; at $s=\exStep$, coverage moves from \exCovStart\% to \exCovUniform\% (uniform)
-   or \exCovTargeted\% (targeted). Right: angle between $V_{\mathrm u}$ and $\nabla_KC$ across
-   \chkFamilies{} random plant families (median $\chkAngleMedian^\circ$; Appendix~\ref{app:check}).}
- \label{fig:step}
-\end{figure}
-
 \section{Finite steps: targeted beats uniform below an explicit step size}\label{sec:finite}
 
 Because Theorem~\ref{thm:gradient} is a first-order statement about gradient directions, we now
@@ -62,9 +46,9 @@ Appendix~\ref{app:check}), both closed loops contract before and after either st
 (Proposition~\ref{prop:stability}), yet Plant B's larger error gradients dominate uniform training.
 At step length $s=\exStep$, uniform sampling lowers coverage from \exCovStart\% to \exCovUniform\%,
 whereas targeted sampling shifts weight onto Plant A---trading a small drop on Plant B for a large
-gain on Plant A---and raises coverage to \exCovTargeted\% (Figure~\ref{fig:step}, left and middle).
+gain on Plant A---and raises coverage to \exCovTargeted\%.
 Theorem~\ref{thm:comparison} guarantees a targeted lead up to $s_\star=\exRadius$, while the actual
-lead persists to $s=\exRange$.
+lead persists to $s=\exRange$ (Figure~\ref{fig:app-check} in Appendix~\ref{app:check}).
 
 Across \chkFamilies{} random five-plant families, Theorem~\ref{thm:comparison} holds with zero
 violations, showing that the guaranteed radius $s_\star$ is conservative and that uniform steps
@@ -73,5 +57,5 @@ $L(s)$ bounds curvature by the worst ray and worst direction simultaneously, $s_
 roughly four orders of magnitude smaller than the step where the targeted lead actually ends (median
 ratio $\chkRatio$). The two-plant example is also deliberately sharp: across the \chkFamilies{}
 random families, the uniform direction sits at a median angle of $\chkAngleMedian^\circ$ from
-$\nabla_KC$ (Figure~\ref{fig:step}, right), and only \chkOverNinety{} uniform steps lower coverage
+$\nabla_KC$, and only \chkOverNinety{} uniform steps lower coverage
 at first order.

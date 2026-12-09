@@ -24,6 +24,10 @@
 % Generated table rows (final_report/tables/): the TeX primitive \input stays expandable, so a
 % \bottomrule may follow the rows; LaTeX's \input would end the alignment row first.
 \makeatletter\newcommand{\inputrows}[1]{\@@input #1 }\makeatother
+% Side captions (a caption in a minipage beside its figure): the class's hanging-list caption wastes
+% width there and stretches word spaces, so set them as plain ragged-right paragraphs instead.
+\makeatletter\newcommand{\sidecaptionstyle}{%
+  \long\def\@makecaption##1##2{\vskip 10pt\raggedright ##1: ##2\par}}\makeatother
 
 % Colours of the presentation figures, for any TikZ figure that must match them.
 \definecolor{colUni}{HTML}{2A78D6}
@@ -47,8 +51,9 @@
 \input{final_report/sections/03_problem}
 \input{final_report/sections/04_main_result}
 \input{final_report/sections/05_finite_steps}
-\input{final_report/sections/06_beyond}
-\input{final_report/sections/07_discussion}
+\input{final_report/sections/06_start_laws}
+\input{final_report/sections/07_empirical}
+\input{final_report/sections/08_discussion}
 \label{final_body_end}
 
 \clearpage

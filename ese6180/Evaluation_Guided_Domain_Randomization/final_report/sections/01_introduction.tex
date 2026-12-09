@@ -35,16 +35,17 @@ assumptions are relaxed:
   In a one-step linear model with Gaussian starts, the coverage gradient equals the training-cost
   gradient with each plant--start-direction pair (a \emph{ray}) reweighted by
   $\omega(p)=(1-p)\ln^2(1-p)$, peaking at $p=1-e^{-2}\approx\exPeakRate\%$
-  (Theorem~\ref{thm:gradient}). Below an explicit step size $s_\star$, one update sampled by
-  $\omega$ raises coverage and beats an equal-length uniform step (Theorem~\ref{thm:comparison},
-  Corollary~\ref{cor:targeting}).
-\item \emph{General start laws and multi-step LQ control} (Sections~\ref{sec:beyond-laws}--\ref{sec:beyond-lq}).
-  Ray reweighting stays exact for any continuous radial start law, though the peak and shape depend
-  on the distribution. In multi-step LQ simulations with a coarse boundary band and
-  certificate-capped steps, targeting outperformed uniform nearly three times as often as it lost
-  across non-tied families, with roughly two-fifths tied and almost no gain when the
-  plants agree.
-\item \emph{CartPole with PPO} (Section~\ref{sec:beyond-ppo}). In a three-seed pilot, frontier
-  targeting retained nearly all of the starting region at an equal budget while uniform training
-  eroded a third to half of it; under prolonged training, neither law kept it.
+  (Theorem~\ref{thm:gradient}). We obtain the guarantee that below an explicit step size $s_\star$,
+  one update sampled by this reweighting raises coverage and beats an equal-length uniform update
+  (Theorem~\ref{thm:comparison}, Corollary~\ref{cor:targeting}).
+\item \emph{Exact gradient under general start laws} (Section~\ref{sec:laws}). We extend the exact
+  coverage-gradient identity of contribution~1 to any start law with a continuous radial density along
+  each ray: each ray's weight is still its boundary share times leverage, though the weight's peak
+  and shape depend on the law.
+\item \emph{Empirical tests beyond the model} (Section~\ref{sec:empirical}). In multi-step LQ
+  simulations of linear plant families, with a coarse boundary band and certificate-capped steps,
+  targeting outperformed uniform nearly three times as often as it lost across non-tied families,
+  with roughly two-fifths tied and almost no gain when the plants agree. In a three-seed pilot on
+  nonlinear CartPole with a PPO policy, frontier targeting retained nearly all of the starting region
+  at an equal budget while uniform training eroded a third to half of it.
 \end{enumerate}

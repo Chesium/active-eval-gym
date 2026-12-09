@@ -1,0 +1,16 @@
+\section{Extension: general start laws}\label{sec:laws}
+
+Sections~\ref{sec:main} and~\ref{sec:finite} assume a Rayleigh start radius. We extend
+Theorem~\ref{thm:gradient} beyond it: reweighting rays still yields the exact coverage gradient for
+any start distribution with a continuous radial density along each ray, because the theorem uses
+the Rayleigh law only through that density (Appendix~\ref{app:laws}). Each ray's weight remains the share of its
+starts at the acceptance boundary multiplied by the boundary start's leverage.
+
+However, the shape of the weight curve depends on the start law. A Gaussian start in $\R^n$ retains
+a unimodal hump, but its peak shifts downward with dimension, from \exPeakRate\% ($n=2$) to
+\lawPeakFour\% ($n=4$) and \lawPeakSix\% ($n=6$), approaching $50\%$ as $n\to\infty$. By contrast,
+a uniform start on a disk or box yields a weight proportional to $p^2$ up to full acceptance and
+zero thereafter, favouring rays closest to full acceptance rather than intermediate difficulty. On a
+fixed-radius start grid, every $p_z\in\{0,1\}$ so coverage is piecewise constant and has no gradient.
+The finite-step constants of Theorem~\ref{thm:comparison} are specific to the Rayleigh acceptance
+function and are not extended here.

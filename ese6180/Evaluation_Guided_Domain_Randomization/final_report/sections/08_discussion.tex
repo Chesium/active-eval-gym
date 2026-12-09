@@ -1,0 +1,45 @@
+\section{Discussion and conclusion}\label{sec:discussion}
+
+We have shown that sampling training conditions by their position relative to the acceptance
+boundary, implemented here as ray reweighting by $\omega(p)=(1-p)\ln^2(1-p)$, is provably better
+than uniform sampling in the one-step linear model: it gives the steepest first-order ascent on
+coverage, and below an explicit step size one such update beats an equal-length uniform update. The
+same idea showed an empirical advantage in more general settings: as a coarse boundary band in
+multi-step LQ control, and as frontier targeting in a nonlinear CartPole PPO pilot, where it
+preserved far more of the starting region than uniform training at an equal budget.
+
+\textbf{Two takeaways.} First, \emph{coverage moves only at the acceptance boundary}: an
+infinitesimal change in $K$ alters coverage solely through conditions crossing threshold $h$. In our
+linear model this yields the weight $\omega$, boundary share times leverage, turning reweighted cost
+descent into steepest ascent on coverage; outside the model we expect alignment rather than
+equality. Second, \emph{uniform sampling is imbalanced}: because
+$\|\nabla_K\bar J_z\|_F\propto\sqrt{\bar J_z}$, the costliest rays---i.e., the worst-performing,
+mostly rejected cases---pull hardest
+despite carrying little boundary mass, and can steer uniform updates away from $\nabla_KC$ when
+plants conflict.
+
+\textbf{Limitations.} Formal guarantees cover one equal-length gradient update from a shared
+controller, with a one-step horizon, full actuation, finitely many plants, and a Rayleigh-distributed
+start radius (such as two-dimensional Gaussian starts). Multi-round convergence is open, unequal step
+lengths can overturn a better direction, and worst-case curvature makes the guaranteed step size
+conservative. The CartPole pilot uses three seeds per sampling law and a survival reward that
+differs from the settling criterion. Under prolonged training, both laws lost the starting region,
+and several targeted runs collapsed.
+
+\textbf{Next steps.} Three research directions follow directly from these findings.
+(i)~\emph{General LQR:} per-ray quadratic scaling holds for $H>1$ and continuous plant families,
+making an extended gradient identity natural; the key open problem is controlling how curvature
+constants grow with $H$.
+(ii)~\emph{Certificates and targeting:} a learned Lyapunov certificate
+\citep{boffi2021learning,chen2026midterm} could supply a contraction norm that bounds multi-step
+curvature, joining safe step lengths to coverage-raising directions.
+(iii)~\emph{Stable targeted deep RL:} our targeted PPO curriculum was unstable under long training
+and often collapsed. Stabilizing it, for example by aligning the reward with acceptance and limiting
+how far each update can move the policy, is a direct next step, as is a more general theory of
+boundary targeting that applies to nonlinear dynamics and neural policies.
+
+% Extra stretch lets the unbreakable repository link start its own line.
+{\emergencystretch=2em \textbf{AI use and code.} Codex and Claude assisted with drafting and preliminary derivations. Code,
+configurations, and scripts regenerating every figure and number are available at
+\href{https://github.com/Chesium/active-eval-gym}{\texttt{github.com/Chesium/active-eval-gym}}.\par}
+% AI-use wording confirmed by the user, 8 Dec; public repository link requested by the course, 10 Dec.

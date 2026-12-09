@@ -1137,18 +1137,16 @@ def write_numbers(macros: dict) -> None:
     lines += [rf"\newcommand{{\{name}}}{{{value}}}" for name, value in macros.items()]
     (HERE / "numbers_report.tex").write_text("\n".join(lines) + "\n")
 
-def figure_pair_weight_wide(example: dict) -> None:
-    """Fig 2 for the report: the slide's ``pair_weight`` laid out in one row at the text width
-    (15.2 cm), so that the caption can sit underneath. Left: one disk per plant, as on the slide.
-    Right: the weight formula, the hump (a ray's acceptance rate -> the length of its black part)
-    and the key. Drawing and data are the slide's (``mf.figure_pair_weight``); only the layout
-    differs, and the slide figure itself is unchanged."""
+def figure_pair_weight_split(example: dict) -> None:
+    """Fig 2 for the report, in two pieces. ``pair_weight_plants``: one disk per plant, side by
+    side at the text width (15.2 cm). ``pair_weight_key``: the weight formula, the hump (a ray's
+    acceptance rate -> the length of its black part) and the key, drawn for half the text width so
+    that the caption can sit beside it. Drawing and data are the slide's
+    (``mf.figure_pair_weight``, same random starts); only the layout differs, and the slide figure
+    itself is unchanged."""
     family = example["family"]
     threshold = mf.EXAMPLE_RHO**2
     rng = np.random.default_rng(mf.PAIR_SEED)
-    width, height = 15.2, 4.1
-    side, gap, left, bottom = 3.65, 0.15, 0.3, 0.05
-    fig = mf.new_figure(width, height)
     count = len(family.dirs)
     closed = np.r_[np.arange(count), 0]
 
@@ -1162,9 +1160,13 @@ def figure_pair_weight_wide(example: dict) -> None:
         "peak": int(between[example["w"][0][between].argmax()]),
     }
 
+    # Plants: two disks, each centred in one half of the text width.
+    width, side, bottom, title = 15.2, 6.3, 0.0, 0.45
+    height = bottom + side + title
+    fig = mf.new_figure(width, height)
     for i, plant in enumerate(mf.EXAMPLE_PLANTS):
         G, dirs = family.A[i], family.dirs
-        x0 = left + i * (side + gap)
+        x0 = (i + 0.5) * width / 2 - side / 2
         ax = fig.add_axes([x0 / width, bottom / height, side / width, side / height])
         pattern = dirs * (mf.PAIR_SCALE * example["w"][i] / mf.OMEGA_MAX)[:, None]
         for k in range(0, count, count // mf.PAIR_RAYS):
@@ -1173,11 +1175,11 @@ def figure_pair_weight_wide(example: dict) -> None:
                     zorder=1)
             ax.plot([0, tip[0]], [0, tip[1]], color=mf.INK, lw=mf.PAIR_LINE,
                     solid_capstyle="round", zorder=1)
-        ax.plot(*pattern[closed].T, color=mf.INK, lw=1.0, ls=mf.PAIR_DASH, zorder=2)
+        ax.plot(*pattern[closed].T, color=mf.INK, lw=1.2, ls=mf.PAIR_DASH, zorder=2)
         starts = rng.standard_normal((mf.PAIR_STARTS, 2))
         cost = ((starts @ G.T) ** 2).sum(axis=1)
         ax.scatter(*starts.T, c=mf.cost_shade(np.log10(cost / threshold)), cmap=mf.TRAFFIC_MAP,
-                   vmin=0, vmax=1, s=3.0, alpha=0.7, linewidths=0, zorder=3)
+                   vmin=0, vmax=1, s=6.0, alpha=0.7, linewidths=0, zorder=3)
         radius = np.sqrt(threshold / ((dirs @ G.T) ** 2).sum(axis=1))
         ax.fill(*(dirs * radius[:, None]).T, color=mf.COVERAGE, alpha=0.26, lw=0, zorder=4)
         if i == 0:
@@ -1187,16 +1189,18 @@ def figure_pair_weight_wide(example: dict) -> None:
         ax.set_ylim(-mf.PAIR_LIMIT, mf.PAIR_LIMIT)
         ax.set_aspect("equal")
         ax.axis("off")
-        fig.text((x0 + side / 2) / width, (bottom + side + 0.02) / height,
+        fig.text((x0 + side / 2) / width, (bottom + side + 0.05) / height,
                  f"plant {plant['name']}: {100 * example['now']['plants'][i]:.0f}% accepted",
-                 ha="center", va="bottom", fontsize=7, fontweight="bold")
+                 ha="center", va="bottom", fontsize=8, fontweight="bold")
+    mf.save(fig, "pair_weight_plants")
 
-    # Right block: formula, hump, key.
-    block_left, block_width = 8.6, 6.6
-    fig.text((block_left + block_width / 2) / width, 3.88 / height,
+    # Key: formula, hump, and the legend for the disks.
+    width, height = 7.4, 4.9
+    fig = mf.new_figure(width, height)
+    fig.text(width / 2 / width, 4.7 / height,
              r"weight of a ray:  $\omega(p)=(1-p)\,\ln^2(1-p)$", ha="center", va="center",
              fontsize=7.5, color=mf.TARGETED_TEXT)
-    hump = fig.add_axes([(block_left + 0.75) / width, 1.95 / height, 5.0 / width, 1.3 / height])
+    hump = fig.add_axes([1.25 / width, 2.25 / height, 5.7 / width, 1.85 / height])
     rate = np.linspace(0, 1, 1001)
     with np.errstate(divide="ignore", invalid="ignore"):
         omega = np.where(rate < 1, (1 - rate) * np.log1p(-np.minimum(rate, 1 - 1e-12)) ** 2, 0)
@@ -1220,9 +1224,9 @@ def figure_pair_weight_wide(example: dict) -> None:
         fig.text(x_cm / width, y_cm / height, text, ha=ha, va=va, fontsize=6.5, color=color)
 
     # Key, left column: the dots.
-    bar_left, bar_width = block_left + 0.1, 2.9
-    key_text(bar_left, 0.92, "dots: starts, by cost")
-    bar = fig.add_axes([bar_left / width, 0.46 / height, bar_width / width, 0.085 / height])
+    bar_left, bar_width = 0.35, 3.1
+    key_text(bar_left, 1.05, "dots: starts, by cost")
+    bar = fig.add_axes([bar_left / width, 0.56 / height, bar_width / width, 0.09 / height])
     bar.imshow(mf.cost_shade(np.linspace(-mf.TRAFFIC_SPAN, mf.TRAFFIC_SPAN, 256))[None, :],
                aspect="auto", cmap=mf.TRAFFIC_MAP, vmin=0, vmax=1,
                extent=(-mf.TRAFFIC_SPAN, mf.TRAFFIC_SPAN, 0, 1))
@@ -1231,18 +1235,17 @@ def figure_pair_weight_wide(example: dict) -> None:
     for x, align, text, color in ((0, "left", "low", mf.INK2),
                                   (bar_width / 2, "center", "threshold", mf.COVERAGE),
                                   (bar_width, "right", "high", mf.INK2)):
-        key_text(bar_left + x, 0.4, text, ha=align, color=color)
+        key_text(bar_left + x, 0.48, text, ha=align, color=color)
     # Key, right column: the accepted region and the rays.
-    col = bar_left + bar_width + 0.45
-    patch = fig.add_axes([col / width, 0.6 / height, 0.42 / width, 0.26 / height])
+    col = bar_left + bar_width + 0.5
+    patch = fig.add_axes([col / width, 0.72 / height, 0.42 / width, 0.26 / height])
     patch.fill([0, 1, 1, 0], [0, 0, 1, 1], color=mf.COVERAGE, alpha=0.26, lw=0)
     patch.set_xlim(0, 1)
     patch.set_ylim(0, 1)
     patch.axis("off")
-    key_text(col + 0.55, 0.73, "accepted starts", va="center")
-    key_text(col, 0.25, "rays: one per direction", va="center")
-    mf.save(fig, "pair_weight_wide")
-
+    key_text(col + 0.55, 0.85, "accepted starts", va="center")
+    key_text(col, 0.35, "rays: one per direction", va="center")
+    mf.save(fig, "pair_weight_key")
 
 # ----------------------------------------------------------------------------
 def main() -> None:
@@ -1260,26 +1263,15 @@ def main() -> None:
     mf.LENGTH_LABEL = "half-length (m)"
     mf.LENGTH_ARROW = "pole half-length →"
     mf.PAIR_RATE_LABEL = "acceptance rate of a ray"
-    mf.EXAMPLE_STEP_LABEL = "example step (Fig. 3)"
+    mf.EXAMPLE_STEP_LABEL = "example step"
     mf.style()
 
     records = mf.ppo_records()
     example, laws = mf.example_numbers(), mf.run_law_check()
     mf.figure_ppo_grid(records)
-    figure_pair_weight_wide(example)
+    figure_pair_weight_split(example)
     mf.figure_step_bound(example)
     mf.figure_start_laws(laws)
-    # Fig 3's right panel prints at about 0.34 of the text width: draw it at that size (cm), with
-    # the slide's margins in cm, so its fonts match the two step panels beside it.
-    mf.ANGLES_LABEL = r"uniform step's angle from $\nabla C$"
-    width, height = 5.2, 3.3
-    left, bottom, right, top = 0.85, 0.86, 0.45, 0.34
-    mf.figure_angles(
-        mf.run_check(),
-        size=(width, height),
-        rect=(left / width, bottom / height, 1 - (left + right) / width, 1 - (bottom + top) / height),
-    )
-
     uniform_long = load_uniform_long()
     counts = arm_counts(records, uniform_long)
     later = load_later()
@@ -1300,7 +1292,7 @@ def main() -> None:
         | (peak_numbers(counts, later) if uniform_long is not None else {})
     )
     print(
-        "wrote figs/{ppo_grid,step_bound,start_laws,angles,ppo_record,ppo_shapes,ppo_loop_full,ppo_summary,lq_families}.pdf, "
+        "wrote figs/{ppo_grid,pair_weight_plants,pair_weight_key,step_bound,start_laws,ppo_record,ppo_shapes,ppo_loop_full,ppo_summary,lq_families}.pdf, "
         "tables/ppo_{record,later}_rows.tex, numbers_report.tex"
         + ("" if uniform_long else " (no uniform continuation yet)")
     )

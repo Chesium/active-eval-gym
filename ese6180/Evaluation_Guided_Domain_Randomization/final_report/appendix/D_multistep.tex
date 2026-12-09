@@ -1,7 +1,7 @@
 \section{Multi-step LQ simulation: protocol and breakdown}\label{app:multistep}
 
 This appendix gives the experimental protocol and family-level breakdown for the multi-step LQ
-simulation summarized in Section~\ref{sec:beyond-lq} \citep{chen2026midterm}.
+simulation summarized in Section~\ref{sec:empirical-lq} \citep{chen2026midterm}.
 
 \textbf{Families.} Each family consists of two plants with state and input in $\R^2$,
 $x_{t+1}=A_\theta x_t+B_\theta u_t$ and $u_t=-Kx_t$, parameterized via their initial closed loops
@@ -36,7 +36,7 @@ evaluated by the finite-horizon LQ cost
 and accepted when $J_K\le h$. The reference law places equal mass on both plants and 256 equally
 spaced directions per plant (512 conditions); the training grid uses 64 directions per plant. The
 threshold $h$ is the $53.9\%$ quantile of reference costs at $K_0$. Because the start radius is
-fixed, coverage is a step function of $K$ (Section~\ref{sec:beyond-laws}).
+fixed, coverage is a step function of $K$ (Section~\ref{sec:laws}).
 
 \textbf{Training laws.} Both laws are computed from costs at the current gain and held fixed during
 the line search. Uniform training puts equal mass on the training grid; targeted training uses

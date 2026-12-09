@@ -4,7 +4,7 @@
   \begin{minipage}[c]{0.52\linewidth}
     \centering\input{final_report/figs/fig1_loop}
   \end{minipage}\hfill
-  \begin{minipage}[c]{0.45\linewidth}
+  \begin{minipage}[c]{0.45\linewidth}\sidecaptionstyle
   \caption{The two coupled feedback loops: the inner loop runs $u=-Kx$ across plants $\theta$ and
     starts $x_0$; the outer loop evaluates acceptance, chooses $q$, and updates $K$. A learned
     Lyapunov certificate caps step length, while $q$ selects step direction.}
@@ -21,6 +21,19 @@ $J_K(\theta,x_0)=\sum_{t=1}^{H}\|x_t\|_2^2$ with $x_t=G_\theta(K)^t x_0$. Given 
 the condition is \emph{accepted} if $J_K(\theta,x_0)\le h$ and \emph{rejected} otherwise. When
 $H=1$, acceptance means that one closed-loop step lands inside the ball of radius $\rho=\sqrt{h}$.
 
+\textbf{Training laws and equal-length comparison.} Domain randomization draws training conditions
+from a sampling law $q$ and descends their mean cost $F_q(K)=\E_{(\theta,x_0)\sim q}\,J_K(\theta,x_0)$
+along the negative gradient $D_q=-\nabla_K F_q(K)$. The \emph{uniform} baseline draws conditions from
+the evaluation distribution itself. Any law that weights conditions by how often the current
+controller accepts them depends on $K$ and must be recomputed after each update, closing the outer
+loop in Figure~\ref{fig:loop}. To isolate the effect of the sampling law from step-size tuning, we
+compare two laws by taking one update of equal Frobenius length $s>0$ from the same $K$ along their
+unit directions $V_q=D_q/\|D_q\|_F$: the targeted step $K+sV_{\mathrm t}$ versus the uniform step
+$K+sV_{\mathrm u}$. To first order, the better law is the one whose direction aligns more closely
+with the gradient of coverage, the evaluation objective defined next. The step length itself can
+come from a learned Lyapunov certificate, as in the midterm stage of this project
+\citep{chen2026midterm}; a certificate keeps the update stable but does not choose its direction.
+
 \textbf{Coverage and rays.} Drawing $\theta\sim\mu$ independently of the initial state $x_0$, the
 controller's \emph{coverage} is the probability that a condition is accepted:
 \begin{equation}\label{eq:coverage}
@@ -33,22 +46,15 @@ plant and start direction, leaving only the radius random. Its \emph{acceptance 
 probability over $\varsigma$ that $(\theta,\varsigma\hat x)$ is accepted, so
 $C(K)=\E_{z\sim\mu\otimes\nu}[p_z]$. Because the closed-loop dynamics are linear and the cost is
 quadratic in $x_0$, we have $J_K(\theta,\varsigma\hat x)=\varsigma^2 J_K(\theta,\hat x)$. All
-conditions along a single ray therefore have parallel cost gradients in $K$.
-
-\textbf{Training laws and equal-length comparison.} Training draws rays from a sampling law $q$ and
-descends the mean unit-radius cost $F_q(K)=\E_{z\sim q}\,J_K(\theta,\hat x)$ along the negative
-gradient $D_q=-\nabla_K F_q(K)$; varying start radii along a ray only rescales that ray's weight.
-The \emph{uniform} baseline is $q=\mu\otimes\nu$. Any law that weights rays by their current
-acceptance rates depends on $K$ and must be recomputed after each update, closing the outer loop in
-Figure~\ref{fig:loop}. To isolate the effect of the sampling law from step-size tuning, we compare
-two laws by taking one update of equal Frobenius length $s>0$ from the same $K$ along their unit
-directions $V_q=D_q/\|D_q\|_F$: the targeted step $K+sV_{\mathrm t}$ versus the uniform step
-$K+sV_{\mathrm u}$. To first order, the better law is the one whose direction aligns more closely
-with $\nabla_K C(K)$. The step length itself can come from a learned Lyapunov certificate, as in the
-midterm stage of this project \citep{chen2026midterm}; a certificate keeps the update stable but does
-not choose its direction.
+conditions along a single ray therefore have parallel cost gradients in $K$, so a training law
+affects the update direction only through the total weight it puts on each ray. We therefore write
+training laws over rays, with $F_q(K)=\E_{z\sim q}\,J_K(\theta,\hat x)$ the mean unit-radius cost and
+the uniform baseline $q=\mu\otimes\nu$.
 
 \textbf{What coverage measures.} Coverage is an average-case proxy for stabilizing the family---the
 domain-randomization sense of ``robust'' in our title---rather than worst-case robust control or a
-count of stabilized plants. In Section~\ref{sec:main}, Proposition~\ref{prop:stability} links each
+count of stabilized plants. Rays refine this average: $p_z$ grades how reliably $K$
+handles plant $\theta$ from start direction $\hat x$, and coverage averages these grades.
+Section~\ref{sec:main-interpret} explains why weighting whole rays is enough to steer an update
+exactly along $\nabla_KC$, and Proposition~\ref{prop:stability} links each
 plant's ray acceptance rates directly to its one-step contraction factor.

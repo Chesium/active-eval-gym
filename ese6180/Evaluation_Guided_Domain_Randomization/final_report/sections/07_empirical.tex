@@ -1,0 +1,64 @@
+% Placed before the heading so that it can float to the top of the next page.
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{ppo_summary}
+  \caption{CartPole with PPO (three seeds). Left: cells accepted at three budgets, shaded by how
+    many seeds accept them, over the parent's \ppoParentCells-cell outline (black; $+$: nominal
+    cell). Targeting preserves far more of the starting outline at \ppoBudget{} and \ppoMidBudget{}
+    transitions; with prolonged training both laws drift to short poles. Right: starting cells kept
+    per seed in the main runs and with training shares held on target (deficit sampler), where
+    surviving targeted runs keep the region while uniform runs lose it; $\times$: collapse (0
+    accepted). Per-seed grids and full tables are in Appendix~\ref{app:cartpole}.}
+  \label{fig:ppo}
+\end{figure}
+
+\section{Empirical tests beyond the one-step model}\label{sec:empirical}
+
+The results of Sections~\ref{sec:main}--\ref{sec:laws} also rely on a one-step quadratic cost with
+$B_\theta=I$, sampling by the exact weight $\omega$, equal-length gradient steps, and a training
+objective aligned with acceptance. We relax these in two simulation studies, each further from the
+model: a multi-step LQ simulation that keeps linear plants, and CartPole with PPO, which adds
+nonlinear dynamics and a neural policy.
+
+\subsection{Multi-step LQ simulation}\label{sec:empirical-lq}
+
+In a multi-step LQ simulation of two-plant linear families \citep{chen2026midterm}, a coarse
+boundary-band rule still outperforms uniform sampling in most non-tied families even though four
+assumptions of Theorem~\ref{thm:comparison} are relaxed. Specifically, this setting uses a ten-step
+LQ cost (with non-identity $B_\theta$ in one family type), a targeted law mixing uniform sampling
+equally with a hard cost band $|J-h|\le0.1h$ instead of $\omega$, fixed-radius starts where exact
+coverage has no gradient, and certificate-capped Armijo steps whose lengths can differ between arms
+(Appendix~\ref{app:multistep}). Across the \linFamilies{} families with a shared verified
+certificate, first-round targeting gained more coverage than uniform training in \linTarWins{}
+families, tied in \linTies{}, and gained less in \linUniWins{} (mean advantage \linMeanGain{}
+percentage points). Matching both arms to the smaller of their two step lengths preserves the
+pattern (\linEqTarWins{} wins, \linEqTies{} ties, \linEqUniWins{} losses across \linEqFamilies{}
+families with nonzero moves), so step length does not explain the gain. The gain is near zero in
+families whose plants agree;
+Appendix~\ref{app:multistep} breaks the counts down by family type and round.
+
+\subsection{CartPole with PPO}\label{sec:empirical-ppo}
+
+To test whether frontier targeting carries over to nonlinear dynamics and neural policies, we
+continued training a PPO policy, with three seeds per law, on Gymnasium's \texttt{CartPole-v1}
+\citep{schulman2017proximal,raffin2021stable} across pole half-lengths and initial angles. A cell is
+accepted when at least 90\% of its held-out episodes survive 500 steps and settle within $5^\circ$
+RMS angle. Starting from a nominal parent that accepts \ppoParentCells{} of \ppoCells{} cells, one
+arm trained uniformly over a \ppoTrainCells-cell training grid, while the targeted arm mixed uniform
+sampling equally with the current \emph{frontier}---the rejected neighbours of accepted cells,
+refreshed every round as a simple proxy for $\omega$ (Appendix~\ref{app:dictionary} maps the
+linear model's objects to their CartPole counterparts).
+
+At the matched budget of \ppoBudget{} transitions both laws accepted roughly as many cells overall,
+but with different coverage shapes: targeted runs retained nearly all of the \ppoParentCells{}
+starting cells, whereas uniform runs had already lost a third to half of them
+(Figure~\ref{fig:ppo}).
+
+With prolonged training both laws drifted toward short poles and lost the starting region, uniform
+runs sooner. Because this happens under either law, we attribute it to the training procedure rather
+than to targeting: PPO maximizes a survival reward ($+1$ per step) rather than the settling
+criterion, and the realized training data shifted toward short poles. Holding each cell's share of
+training data on target did not stop uniform runs from losing the region, while targeted runs that
+survived kept it; most targeted runs, however, collapsed in short bursts of large PPO updates. Both
+effects concern parts our theory leaves open: repeated, uncertified steps and a reward that differs
+from acceptance. Appendix~\ref{app:cartpole} documents all runs.
