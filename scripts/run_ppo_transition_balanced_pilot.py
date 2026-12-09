@@ -23,6 +23,11 @@ def main() -> None:
     mode.add_argument(
         "--focus", action="store_true", help="reconstruct the 102,400–256,000 interval"
     )
+    mode.add_argument(
+        "--uniform-long",
+        action="store_true",
+        help="extend only the background arm to 256,000 from committed source",
+    )
     parser.add_argument(
         "--config",
         type=Path,
@@ -37,14 +42,16 @@ def main() -> None:
     )
     parser.add_argument("--workers", type=int, default=12)
     args = parser.parse_args()
-    version = "v4_focus" if args.focus else "v4_long" if args.long else "v4"
-    study_id = (
-        "cartpole-ppo-boundary-v4-focus"
+    version = (
+        "v4_focus"
         if args.focus
-        else "cartpole-ppo-boundary-v4-long"
+        else "v4_long"
         if args.long
-        else "cartpole-ppo-boundary-v4"
+        else "v4_uniform_long"
+        if args.uniform_long
+        else "v4"
     )
+    study_id = "cartpole-ppo-boundary-" + version.replace("_", "-")
     args.config = args.config or Path(
         f"configs/experiments/cartpole_ppo_boundary_{version}.toml"
     )
@@ -53,9 +60,15 @@ def main() -> None:
         "cartpole-ppo-boundary-v4-long"
         if args.focus
         else "cartpole-ppo-boundary-v4"
-        if args.long
+        if args.long or args.uniform_long
         else "cartpole-ppo-boundary-v3"
     )
+    extended = args.long or args.focus or args.uniform_long
+    # The uniform-long run must come from a committed source: no development flag.
+    dirty = [] if args.uniform_long else ["--allow-dirty"]
+    # Named apart from the arm loop below, which would otherwise rebind them.
+    arm_flags = ["--arm", "background"] if args.uniform_long else []
+    budget_flags = ["--expected-transitions", "256000"] if args.uniform_long else []
     study = args.study
     study.mkdir(parents=True, exist_ok=True)
     logs = study / "logs"
@@ -123,7 +136,7 @@ def main() -> None:
             str(args.config),
             "--output",
             str(study),
-            "--allow-dirty",
+            *dirty,
         ],
         study / "protocol/provenance.json",
     )
@@ -140,7 +153,7 @@ def main() -> None:
                 campaign,
                 "--workers",
                 str(args.workers),
-                "--allow-dirty",
+                *dirty,
             ],
             study / directory / "collection.json",
         )
@@ -161,7 +174,7 @@ def main() -> None:
     evaluate("discovery")
     stage(
         "targets",
-        cli + ["targets", *common, "--allow-dirty"],
+        cli + ["targets", *common, *dirty],
         study / "distributions/distributions.json",
     )
     baseline = json.loads(
@@ -179,13 +192,13 @@ def main() -> None:
     )
     stage(
         "calibration",
-        cli + ["calibrate", *common, "--allow-dirty"],
+        cli + ["calibrate", *common, *dirty],
         study / "sampling-calibration/summary.json",
     )
     for tier in ("smoke", "pilot"):
         stage(
             f"{tier}-training",
-            cli + ["train", *common, "--tier", tier, "--workers", "3", "--allow-dirty"],
+            cli + ["train", *common, "--tier", tier, "--workers", "3", *dirty],
             study / "policies" / tier / "training.json",
         )
         if tier == "pilot":
@@ -203,7 +216,7 @@ def main() -> None:
                     ],
                     study / "long-run/replay-verification.json",
                 )
-            if args.long:
+            if args.long or args.uniform_long:
                 stage(
                     "prefix-verification",
                     [
@@ -214,6 +227,8 @@ def main() -> None:
                         "--baseline",
                         str(args.baseline),
                         "--check-prefix",
+                        *arm_flags,
+                        *budget_flags,
                     ],
                     study / "long-run/prefix-verification.json",
                 )
@@ -236,20 +251,16 @@ def main() -> None:
             "scripts/plot_ppo_boundary_shift.py",
             "--study",
             str(study),
-            *(
-                []
-                if args.long or args.focus
-                else ["--compare-study", str(args.baseline)]
-            ),
+            *([] if extended else ["--compare-study", str(args.baseline)]),
         ],
         study
         / (
             "figures/pilot/coverage-shift-maps.pdf"
-            if args.long or args.focus
+            if extended
             else "figures/pilot/coverage-shift-comparison.pdf"
         ),
     )
-    if args.long or args.focus:
+    if extended:
         stage(
             "long-run-outcomes",
             [
@@ -259,6 +270,7 @@ def main() -> None:
                 str(study),
                 "--baseline",
                 str(args.baseline),
+                *arm_flags,
             ],
             study / "long-run/summary.json",
         )
